@@ -6,6 +6,15 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Load Optimal draws enough fuel for the next leg from the
+  named supply fleet when fuel is available (#109).
+- **Host results:** Pending transport orders retain their named supplier across
+  turns (#113). Orders to transfer to a scrapped fleet are canceled (#122).
+- **Host results:** Large fleets use their full capacity to calculate Fill Up
+  to and Wait for percentage thresholds (#118).
+- **Host results:** Loading from a mining fleet draws from its hold first and
+  then from the eligible planet surface, conserving cargo (#120).
+
 - Home, End, Up and Down navigate the fleet battle-plan dropdown.
   Return applies the highlighted plan, and Escape cancels the open list (#108).
 
