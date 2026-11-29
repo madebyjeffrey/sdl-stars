@@ -24,6 +24,17 @@ battle-plan combo was the keyboard target. Escape could close the Fleets
 report while the list remained open. The focused combo now receives those
 navigation keys and handles Escape while its list is open (#108).
 
+## Fleet transport orders misread their supply — fixed
+
+`SatisfyOrders` now transfers the missing fuel for Load Optimal before checking
+for a shortage (#109). Pending transfers retain their fleet target across saves
+and wait at their current location when separated from the supplier (#113).
+Transfers to destroyed fleets are canceled (#122).
+
+Fill and wait thresholds now multiply before division for large fleets (#118).
+Mining pickups draw from the fleet's hold before eligible surface stock and
+count the amount actually transferred (#120).
+
 ## Game library rejects combined player turns — fixed
 
 After a missed deadline, the host appends a new turn segment to the
