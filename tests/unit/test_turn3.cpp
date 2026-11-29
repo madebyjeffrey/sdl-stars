@@ -306,6 +306,36 @@ static void test_pending_transport_keeps_named_supplier(void) {
         TEST_CHECK(pending.id == supplierId);
         TEST_CHECK(pending.grTask == grTaskXfer);
     }
+
+    // Removing the freighter's onward leg must leave only its transfer task.
+    // Refilling the supplier and sending it away must not make the freighter follow.
+    receiver->cord = receiver->lpplord->iordMac = 1;
+    const int32_t hold = LGetFleetStat(app, receiver, 2);
+    supplier->rgwtMin[0] = hold - receiver->rgwtMin[0];
+    supplier->lpplord = LpplReAlloc(app, supplier->lpplord, 2);
+    supplier->cord = supplier->lpplord->iordMac = 2;
+    ORDER &departure = supplier->lpplord->rgord()[1];
+    departure = {};
+    departure.grobj = grobjOther;
+    departure.iWarp = 4;
+    departure.pt = start;
+    departure.pt.x += 12;
+    const POINT16 destination = departure.pt;
+    receiver->rgwtMin[4] = LGetFleetStat(app, receiver, 1);
+    supplier->rgwtMin[4] = LGetFleetStat(app, supplier, 1);
+
+    TEST_ASSERT(FStarsTestSaveHost(app));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    receiver = LpflFromId(app, receiverId);
+    supplier = LpflFromId(app, supplierId);
+    TEST_ASSERT(receiver && supplier);
+    TEST_CHECK(receiver->rgwtMin[0] == hold);
+    TEST_CHECK(receiver->cord == 1);
+    TEST_CHECK(receiver->pt.x == start.x && receiver->pt.y == start.y);
+    TEST_CHECK(receiver->lpplord->rgord()[0].grTask == grTaskNone);
+    TEST_CHECK(receiver->lpplord->rgord()[0].grobj == grobjPlanet);
+    TEST_CHECK(supplier->pt.x == destination.x && supplier->pt.y == destination.y);
 }
 
 static void test_transport_rejects_destroyed_supplier(void) {
@@ -400,6 +430,8 @@ static void test_mining_supplier_loads_fleet_and_surface(void) {
     TEST_ASSERT(capacity > 14);
     supplier->rgwtMin[0] = 4;
     home->rgwtMin[0] = capacity - 14;
+    order.grobj = grobjFleet;
+    order.id = supplier->id;
     order.grTask = grTaskXfer;
     order.txp.rgia[0].SetIAction(iActionWaitPercent);
     order.txp.rgia[0].SetCQuan(100);
@@ -410,6 +442,22 @@ static void test_mining_supplier_loads_fleet_and_surface(void) {
     TEST_CHECK(supplier->rgwtMin[0] == 0);
     TEST_CHECK(home->rgwtMin[0] == 0);
     TEST_CHECK(order.grTask == grTaskNone);
+
+    // Set Waypoint calculates its adjustment from the surface stock.
+    receiver->rgwtMin[0] = 8;
+    supplier->rgwtMin[0] = 12;
+    home->rgwtMin[0] = 2;
+    order.grobj = grobjFleet;
+    order.id = supplier->id;
+    order.grTask = grTaskXfer;
+    order.txp.rgia[0].SetIAction(iActionSetWaypoint);
+    order.txp.rgia[0].SetCQuan(10);
+
+    SatisfyOrders(app, 1);
+
+    TEST_CHECK(receiver->rgwtMin[0] == 0);
+    TEST_CHECK(supplier->rgwtMin[0] == 20);
+    TEST_CHECK(home->rgwtMin[0] == 2);
 }
 
 static void test_bulk_transport_uses_full_capacity_for_percentage(void) {
