@@ -176,7 +176,7 @@ std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::
                     lpfl->fDead = 1;
                 } else {
                     lpord = lpfl->lpplord->rgord();
-                    if (lpord->grobj == grobjFleet) {
+                    if (lpord->grobj == grobjFleet && lpord->grTask != grTaskXfer) {
                         if (FFindNearestObject(app, lpord->pt, static_cast<GrobjClass>(grobjPlanet | mdExact), &scan)) {
                             lpord->grobj = grobjPlanet;
                             lpord->id = scan.idpl;
