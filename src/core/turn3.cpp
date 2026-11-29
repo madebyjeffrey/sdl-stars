@@ -9,7 +9,7 @@
 #include "research_io.h"
 #include "race_query_io.h"
 
-void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
+static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheckSetAmount) {
     SCANNERRANGERESULT scannerRange;
     TECHLEARNRESULT techLearnResult;
     std::int16_t        fMining;
@@ -80,12 +80,15 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
             lpfl = app.state.rglpfl[ifltcur];
             if (!app.state.rglpfl[ifltcur])
                 break;
-            if (iPass == 1) {
+            if (iPass == 1 && !fRecheckSetAmount) {
                 lpfl->SetFCompChg(0);
                 lpfl->SetFTargeted(0);
             }
             if (!lpfl->fDead && !lpfl->fSkipped()) {
                 ord = lpfl->lpplord->rgord()[0];
+                if (fRecheckSetAmount &&
+                    (ord.grTask != grTaskXfer || std::ranges::none_of(ord.txp.rgia, [](const ITEMACTION &ia) { return ia.iAction() == iActionSetAmount; })))
+                    continue;
                 if (ord.grTask == grTaskXfer) {
                     fFulfilled = 1;
                     fDone = 1;
@@ -184,7 +187,8 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                 LTryDunnage:
                     for (j = 0; j < 5; j++) {
                         action = static_cast<XferActionType>(ord.txp.rgia[j].iAction());
-                        if (action != iActionNone && (fDunnage != 2 || action == iActionLoadDunnage) &&
+                        if (action != iActionNone && (!fRecheckSetAmount || action == iActionSetAmount) &&
+                            (fDunnage != 2 || action == iActionLoadDunnage) &&
                             (j != 4 || ord.grobj == grobjFleet || ord.grobj == grobjOther) && (j < 3 || ord.grobj != grobjThing)) {
                             amountWP = 0;
                             switch (ord.grobj) {
@@ -439,7 +443,8 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                 if (amount != 0) {
                                     l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -amount, {});
                                 }
-                                ord.txp.rgia[j].SetIAction(iActionNone);
+                                if (action != iActionSetAmount)
+                                    ord.txp.rgia[j].SetIAction(iActionNone);
                                 continue;
                             }
                         }
@@ -921,4 +926,13 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
         }
     }
     return;
+}
+
+void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
+    SatisfyOrdersPass(app, iPass, false);
+    if ((iPass & 1) != 0) {
+        // A later fleet may have unloaded onto a fleet already visited. Return
+        // any new surplus before the load pass can complete the Set Amount task.
+        SatisfyOrdersPass(app, iPass, true);
+    }
 }

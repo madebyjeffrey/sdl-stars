@@ -376,6 +376,102 @@ static void test_transport_rejects_destroyed_supplier(void) {
     TEST_CHECK(order.grTask == grTaskNone);
 }
 
+static void test_set_amount_after_deliveries(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    int16_t ihs;
+
+    const struct {
+        const char *pszName;
+        const char *pszDir;
+        bool fLate;
+        int32_t wtInitial;
+    } rgCase[] = {{"lower-ID suppliers", "set_amount_early", false, 0},
+                  {"higher-ID suppliers", "set_amount_late", true, 0},
+                  {"another delivery after a Set Amount unload", "set_amount_preloaded", true, 6}};
+    for (const auto &[pszName, pszDir, fLate, wtInitial] : rgCase) {
+        TEST_CASE(pszName);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir(pszDir, szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        const PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        const int16_t ish = IshColonyDesign(app, 0, &ihs);
+        TEST_ASSERT(ish >= 0);
+
+        FLEET *rglpfl[5];
+        for (FLEET *&lpfl : rglpfl) {
+            lpfl = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, ish, 1);
+            TEST_ASSERT(lpfl);
+        }
+        const POINT16 pt = {static_cast<int16_t>(app.state.rgptPlan[lppl->id].x + 31), app.state.rgptPlan[lppl->id].y};
+        for (FLEET *lpfl : rglpfl) {
+            lpfl->pt = pt;
+            lpfl->lpplord->rgord()[0].pt = pt;
+            lpfl->rgwtMin[4] = LGetFleetStat(app, lpfl, 1);
+        }
+        FLEET *lpfl = rglpfl[2];
+        FLEET *lpflDepot = rglpfl[fLate ? 0 : 4];
+        FLEET *rglpflSupply[] = {rglpfl[fLate ? 3 : 0], rglpfl[fLate ? 4 : 1]};
+        const int16_t idFleet = lpfl->id;
+        const int16_t idDepot = lpflDepot->id;
+        const int16_t rgidSupply[] = {rglpflSupply[0]->id, rglpflSupply[1]->id};
+
+        lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
+        TEST_ASSERT(lpfl->lpplord);
+        lpfl->cord = lpfl->lpplord->iordMac = 2;
+        ORDER *lpord = lpfl->lpplord->rgord();
+        lpord[0].grobj = grobjFleet;
+        lpord[0].id = idDepot;
+        lpord[0].grTask = grTaskXfer;
+        lpord[0].txp.rgia[0].SetIAction(iActionSetAmount);
+        lpord[0].txp.rgia[0].SetCQuan(4);
+        lpord[1] = {};
+        lpord[1].grobj = grobjOther;
+        lpord[1].iWarp = 4;
+        lpord[1].pt = pt;
+        lpord[1].pt.x += 8;
+        const POINT16 ptDest = lpord[1].pt;
+
+        lpfl->rgwtMin[0] = wtInitial;
+        TEST_ASSERT(GetCargoFree(app, lpfl) >= 8);
+        for (FLEET *lpflSupply : rglpflSupply) {
+            lpflSupply->rgwtMin[0] = 5;
+            ORDER &ord = lpflSupply->lpplord->rgord()[0];
+            ord.grobj = grobjFleet;
+            ord.id = idFleet;
+            ord.grTask = grTaskXfer;
+            ord.txp.rgia[0].SetIAction(iActionUnloadExact);
+            ord.txp.rgia[0].SetCQuan(4);
+        }
+        TEST_ASSERT(FStarsTestSaveHost(app));
+        TEST_ASSERT(FStarsTestGenerate(app));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        for (const bool fPlayerTurn : {false, true}) {
+            if (fPlayerTurn) {
+                TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+            }
+            lpfl = LpflFromId(app, idFleet);
+            lpflDepot = LpflFromId(app, idDepot);
+            TEST_ASSERT(lpfl && lpflDepot);
+            TEST_CHECK(lpfl->pt.x == ptDest.x && lpfl->pt.y == ptDest.y);
+            TEST_CHECK_(lpfl->rgwtMin[0] == 4, "departing fleet has %d kT", lpfl->rgwtMin[0]);
+            TEST_CHECK_(lpflDepot->rgwtMin[0] == 4 + wtInitial, "depot has %d kT", lpflDepot->rgwtMin[0]);
+            for (const int16_t idSupply : rgidSupply) {
+                FLEET *lpflSupply = LpflFromId(app, idSupply);
+                TEST_ASSERT(lpflSupply);
+                TEST_CHECK(lpflSupply->rgwtMin[0] == 1);
+            }
+        }
+    }
+}
+
 static void test_mining_supplier_loads_fleet_and_surface(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -559,6 +655,7 @@ TEST_LIST = {{"colonize", test_colonize}, {"colonize needs a colonization module
              {"optimal fuel loads the next leg", test_optimal_fuel_loads_next_leg},
              {"pending transport keeps the named supplier", test_pending_transport_keeps_named_supplier},
              {"transport rejects a destroyed supplier", test_transport_rejects_destroyed_supplier},
+             {"set amount after deliveries", test_set_amount_after_deliveries},
              {"mining supplier loads from its fleet and the surface", test_mining_supplier_loads_fleet_and_surface},
              {"bulk transport uses full capacity for percentage", test_bulk_transport_uses_full_capacity_for_percentage},
              {NULL, NULL}};
