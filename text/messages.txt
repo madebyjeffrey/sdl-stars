@@ -223,7 +223,6 @@
 0x00ca idmHasStoppedMineFieldMinesHaveInflicted 5 "\s has been stopped in your \M mine field at \n. Your mines have inflicted \i damage points, but you didn't manage to destroy any ships."
 0x00cb idmHasStoppedMineFieldMinesHaveInflicted2 6 "\s has been stopped in your \M mine field at \n. Your mines have inflicted \i damage points and you have destroyed \i of the ships."
 0x00cc idmHasAnnihilatedMineField2 5 "\X\s has been annihilated in your \M mine field at \n."
-@range 3 idmHasBuiltNew, ++ for cargo and fuel (turn2.c)
 0x00cd idmHasBuiltNew 2 "\p has built a new \z."
 0x00ce idmHasBuiltNewShipsKtTotalHull 3 "\p has built a new \z. Ships up to \ikT in total hull weight can now be built at this facility."
 0x00cf idmHasBuiltNewShipsAnySizeCan 2 "\p has built a new \z. Ships of any size can now be built here."

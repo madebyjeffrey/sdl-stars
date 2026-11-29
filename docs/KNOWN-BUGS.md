@@ -65,6 +65,12 @@ The transport order is now canceled when the fleet has no planet in orbit.
 The regression checks that an in-orbit unload succeeds and the deep-space
 fleet retains its cargo (#106).
 
+## Starbase completion notices omit their shipyard capacity — fixed
+
+`FBuildObject` chose the notice using the saved design's cargo capacity.
+It now uses the base hull's shipbuilding limit for both the notice and its
+numeric parameter (#111).
+
 ## Scanner location label overflows its stack buffer — fixed on develop
 
 `DrawScannerSBar` appended a location name of up to 359 UTF-8 bytes to the
