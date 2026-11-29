@@ -369,10 +369,13 @@ static void test_ConditionalHost_order_receipts(void) {
         bool fForeignGame;
         bool fForeignGeneration;
         std::int16_t iStatus;
+        bool fTruncated = false;
     };
     const CASE rgCases[] = {{"draft", false, false, false, 2},
+                            {"truncated draft", false, false, false, 3, true},
                             {"foreign game", true, true, false, 5},
-                            {"foreign generation", true, false, true, 5}};
+                            {"foreign generation", true, false, true, 5},
+                            {"foreign generation draft", false, false, true, 5}};
 
     for (const auto &cs : rgCases) {
         TEST_CASE(cs.pszName);
@@ -393,6 +396,14 @@ static void test_ConditionalHost_order_receipts(void) {
         if (cs.fForeignGame) app.state.game.lid ^= 1;
         if (cs.fForeignGeneration) app.state.game.wGen ^= 1;
         TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+        if (cs.fTruncated) {
+            NATIVEFILEOWNER lpfile(PfNativeOpenFlags(szBase + ".x2", {.mdAccess = NATIVEFILEACCESS::readWrite, .fNative = true}),
+                                  ICloseNativeFile);
+            TEST_ASSERT(lpfile);
+            const auto cb = CbNativeFile(lpfile.get());
+            TEST_ASSERT(cb && *cb > 0);
+            TEST_ASSERT(ITruncateNativeFile(lpfile.get(), *cb - 1) == 0);
+        }
 
         DestroyCurGame(app);
         TEST_ASSERT(ParseCmdLine(app, "-v " + szBase + ".hst").fValid);
@@ -408,6 +419,7 @@ static void test_ConditionalHost_order_receipts(void) {
         TEST_CHECK(FFileExists(szBase + ".x2"));
         TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
 
+        if (cs.fTruncated) TEST_ASSERT(RemoveNativeFile(szBase + ".x2") == 0);
         TEST_ASSERT(FStarsTestLoadPlayer(app, 1));
         app.state.gd.fSubmit = 1;
         TEST_ASSERT(FWriteLogFile(app, szBase, 1));

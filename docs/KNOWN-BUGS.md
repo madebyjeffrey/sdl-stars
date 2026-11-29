@@ -228,7 +228,8 @@ orders before advancing.
 
 `log.cpp`, `FCheckLogFile`: the `-v` receipt report accepted an unsubmitted
 draft because it inspected the orders outside turn generation (#115). It now
-checks the submission flag before treating a valid file as turned in. The
+checks the submission flag after validating the file, so invalid drafts
+receive their file error and valid drafts are partially done. The
 conditional-host tests also cover the existing readiness check for orders
 from a different universe or generation (#116) and for an eliminated seat
 with no orders (#117).
