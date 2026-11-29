@@ -212,8 +212,80 @@ static void test_CplrBattle_starbase_attacks_only_its_target(void) {
     }
 }
 
+static void test_DoBattles_reports_delayed_fleets(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    const POINT16 pt = {1500, 1500};
+
+    for (const std::int16_t cFleet : {6, 132}) {
+        TEST_CASE_("battle with %d two-design fleets", cFleet);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("DoBattles_delay_notice", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        TEST_ASSERT(!app.state.rglpshdef[0][0].fFree && !app.state.rglpshdef[0][1].fFree);
+        const std::int16_t ishdef = 15;
+        app.state.rglpshdef[1][ishdef] = LpshdefT()[ArmedProbe];
+        app.state.rglpshdef[1][ishdef].ishdef = ishdef;
+        FLEET *lpfl = LpflStarsTestAddFleet(app, 1, idPlanetDeepSpace, ishdef, 1);
+        lpfl->pt = pt;
+        app.state.rglpbtlplan[1][0].iplrAttack = iplrAttackEveryone;
+        app.state.rglpbtlplan[1][0].mdTarget1 = mdTargetAny;
+        for (std::int16_t i = 0; i < cFleet; i++) {
+            lpfl = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, 0, 1);
+            lpfl->pt = pt;
+            lpfl->rgcsh[1] = 1;
+        }
+        app.state.rglpshdef[0][1].cExist += cFleet;
+        app.state.rglpshdef[0][1].cBuilt += cFleet;
+        ResetMessages(app);
+
+        const auto idBattle = app.state.idBattle;
+        DoBattles(app, 1);
+        TEST_CHECK(app.state.idBattle == idBattle + 1);
+        std::array<bool, 512> rgfSkipped{};
+        std::int16_t cSkipped = 0;
+        for (std::int16_t i = 0; i < app.state.cFleet; i++) {
+            lpfl = app.state.rglpfl[i];
+            if (lpfl && lpfl->iPlayer == 0 && lpfl->fSkipped()) {
+                TEST_CHECK(!lpfl->fDead);
+                rgfSkipped[lpfl->id] = true;
+                cSkipped++;
+            }
+        }
+        TEST_CHECK(cSkipped == (cFleet > 127 ? cFleet - 127 : 0));
+        TEST_ASSERT(FStarsTestSaveGame(app));
+        TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+        bool fBattleReport = false;
+        std::int16_t cNotice = 0;
+        for (std::int16_t i = 0; i < app.state.cMsg; i++) {
+            const auto mb = FGetNMsgbig(app, static_cast<MessageId>(i));
+            TEST_ASSERT(mb);
+            fBattleReport |= mb->wGoto == static_cast<MsgGoto>(idBattle | 0x4000);
+            if (mb->iMsg == idmDueExcessiveFleetManeuveringBattleAreaFleets) {
+                cNotice++;
+                TEST_CHECK(mb->rgParam[0] == pt.x && mb->rgParam[1] == pt.y);
+                TEST_CHECK(mb->wGoto & 0x8000);
+                const auto idfl = static_cast<std::size_t>(mb->wGoto & 0x7fff);
+                TEST_CHECK(idfl < rgfSkipped.size() && rgfSkipped[idfl]);
+            }
+        }
+        TEST_CHECK(fBattleReport);
+        TEST_CHECK(cNotice == (cSkipped != 0 ? 1 : 0));
+        DestroyCurGame(app);
+    }
+}
+
 TEST_LIST = {{"trader and technology outcomes return grouped values", test_trader_and_technology_results_are_grouped},
              {"CplrBattle starbase attacks only its target", test_CplrBattle_starbase_attacks_only_its_target},
+             {"DoBattles reports delayed fleets", test_DoBattles_reports_delayed_fleets},
 #ifdef STARS_UI_SDL
              {"battle replay reads exact wire bytes", test_battle_replay_bytes},
              {"BattlePlansDlg stores drop-down choices", test_BattlePlansDlg_stores_choices},
