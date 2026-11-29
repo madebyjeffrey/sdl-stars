@@ -35,8 +35,9 @@ Fill and wait thresholds now multiply before division for large fleets (#118).
 Mining pickups draw from the fleet's hold before eligible surface stock and
 count the amount actually transferred (#120).
 
-Set Amount checks for excess cargo again after the unload pass so a later fleet
-can deliver cargo before the receiving fleet finishes its order (#124).
+Set Amount checks for excess cargo again after the unload pass. It checks
+suppliers before their depots when multiple fleets are returning surplus
+cargo along a chain (#124).
 
 ## Game library rejects combined player turns — fixed
 

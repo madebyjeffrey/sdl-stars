@@ -1,6 +1,7 @@
 #include "common.h"
 #include <algorithm>
 #include <limits>
+#include <vector>
 #include "appstate.h"
 #include "turn_io.h"
 #include "production_io.h"
@@ -9,7 +10,70 @@
 #include "research_io.h"
 #include "race_query_io.h"
 
-static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheckSetAmount) {
+struct SETAMOUNTRECHECK {
+    FLEET *lpfl;
+    TASKXPORT txp;
+    std::size_t iflTarget = 0;
+    std::size_t cIncoming = 0;
+};
+
+static std::vector<SETAMOUNTRECHECK> RgSetAmountRecheck(APPSESSION &app) {
+    std::vector<SETAMOUNTRECHECK> rgRecheck;
+    for (std::int16_t ifl = 0; ifl < app.state.cFleet; ++ifl) {
+        FLEET *lpfl = app.state.rglpfl[ifl];
+        if (!lpfl)
+            break;
+        if (lpfl->fDead || lpfl->fSkipped())
+            continue;
+        const ORDER &ord = lpfl->lpplord->rgord()[0];
+        if (ord.grTask == grTaskXfer &&
+            std::ranges::any_of(ord.txp.rgia, [](const ITEMACTION &ia) { return ia.iAction() == iActionSetAmount; }))
+            rgRecheck.push_back({lpfl, ord.txp});
+    }
+    if (rgRecheck.size() <= 1)
+        return rgRecheck;
+
+    // Follow surplus downstream so a fleet that is also a depot sees cargo
+    // from its suppliers before it returns its own surplus.
+    const std::size_t cRecheck = rgRecheck.size();
+    for (SETAMOUNTRECHECK &recheck : rgRecheck) {
+        recheck.iflTarget = cRecheck;
+        const FLEET *lpfl = recheck.lpfl;
+        const ORDER &ord = lpfl->lpplord->rgord()[0];
+        if (ord.grobj != grobjFleet)
+            continue;
+        const std::int16_t idTarget = ord.id & 0x1fff;
+        const auto target = std::ranges::lower_bound(rgRecheck, idTarget, {}, [](const SETAMOUNTRECHECK &entry) { return entry.lpfl->id; });
+        if (target == rgRecheck.end() || target->lpfl->id != idTarget || target->lpfl == lpfl)
+            continue;
+        if (target->lpfl->pt.x != lpfl->pt.x || target->lpfl->pt.y != lpfl->pt.y ||
+            app.state.rgplr[target->lpfl->iPlayer].rgmdRelation[lpfl->iPlayer] == 2)
+            continue;
+        recheck.iflTarget = static_cast<std::size_t>(target - rgRecheck.begin());
+        ++target->cIncoming;
+    }
+
+    std::vector<SETAMOUNTRECHECK> rgOrdered;
+    rgOrdered.reserve(cRecheck);
+    for (const SETAMOUNTRECHECK &recheck : rgRecheck) {
+        if (recheck.cIncoming == 0)
+            rgOrdered.push_back(recheck);
+    }
+    for (std::size_t i = 0; i < rgOrdered.size(); ++i) {
+        const std::size_t iflTarget = rgOrdered[i].iflTarget;
+        if (iflTarget != cRecheck && --rgRecheck[iflTarget].cIncoming == 0)
+            rgOrdered.push_back(rgRecheck[iflTarget]);
+    }
+    // A cycle may have nowhere to put the surplus. Visit its fleets once in
+    // the original order instead of moving the same cargo around indefinitely.
+    for (const SETAMOUNTRECHECK &recheck : rgRecheck) {
+        if (recheck.cIncoming != 0)
+            rgOrdered.push_back(recheck);
+    }
+    return rgOrdered;
+}
+
+static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, std::span<const SETAMOUNTRECHECK> rgRecheck = {}) {
     SCANNERRANGERESULT scannerRange;
     TECHLEARNRESULT techLearnResult;
     std::int16_t        fMining;
@@ -75,10 +139,11 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
     std::int32_t        lBest;
     std::int32_t        dx;
 
+    const bool fRecheckSetAmount = !rgRecheck.empty();
     if (app.state.cFleet > 0) {
-        for (ifltcur = 0; ifltcur < app.state.cFleet; ifltcur++) {
-            lpfl = app.state.rglpfl[ifltcur];
-            if (!app.state.rglpfl[ifltcur])
+        for (ifltcur = 0; ifltcur < (fRecheckSetAmount ? static_cast<std::int16_t>(rgRecheck.size()) : app.state.cFleet); ifltcur++) {
+            lpfl = fRecheckSetAmount ? rgRecheck[ifltcur].lpfl : app.state.rglpfl[ifltcur];
+            if (!lpfl)
                 break;
             if (iPass == 1 && !fRecheckSetAmount) {
                 lpfl->SetFCompChg(0);
@@ -86,8 +151,7 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
             }
             if (!lpfl->fDead && !lpfl->fSkipped()) {
                 ord = lpfl->lpplord->rgord()[0];
-                if (fRecheckSetAmount &&
-                    (ord.grTask != grTaskXfer || std::ranges::none_of(ord.txp.rgia, [](const ITEMACTION &ia) { return ia.iAction() == iActionSetAmount; })))
+                if (fRecheckSetAmount && ord.grTask != grTaskXfer)
                     continue;
                 if (ord.grTask == grTaskXfer) {
                     fFulfilled = 1;
@@ -186,7 +250,8 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
                     }
                 LTryDunnage:
                     for (j = 0; j < 5; j++) {
-                        action = static_cast<XferActionType>(ord.txp.rgia[j].iAction());
+                        const ITEMACTION &ia = fRecheckSetAmount ? rgRecheck[ifltcur].txp.rgia[j] : ord.txp.rgia[j];
+                        action = static_cast<XferActionType>(ia.iAction());
                         if (action != iActionNone && (!fRecheckSetAmount || action == iActionSetAmount) &&
                             (fDunnage != 2 || action == iActionLoadDunnage) &&
                             (j != 4 || ord.grobj == grobjFleet || ord.grobj == grobjOther) && (j < 3 || ord.grobj != grobjThing)) {
@@ -242,7 +307,7 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
                                 /* fallthrough */
                             case iActionSetAmount:
                             case iActionSetWaypoint:
-                                amountEdit = ord.txp.rgia[j].cQuan();
+                                amountEdit = ia.cQuan();
                                 break;
                             case iActionLoadAll:
                                 if (iLoad == 0)
@@ -443,8 +508,7 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
                                 if (amount != 0) {
                                     l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -amount, {});
                                 }
-                                if (action != iActionSetAmount)
-                                    ord.txp.rgia[j].SetIAction(iActionNone);
+                                ord.txp.rgia[j].SetIAction(iActionNone);
                                 continue;
                             }
                         }
@@ -929,10 +993,9 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, bool fRecheck
 }
 
 void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
-    SatisfyOrdersPass(app, iPass, false);
-    if ((iPass & 1) != 0) {
-        // A later fleet may have unloaded onto a fleet already visited. Return
-        // any new surplus before the load pass can complete the Set Amount task.
-        SatisfyOrdersPass(app, iPass, true);
-    }
+    // Snapshot the requests before the normal unloads clear any actions.
+    const auto rgRecheck = (iPass & 1) ? RgSetAmountRecheck(app) : std::vector<SETAMOUNTRECHECK>{};
+    SatisfyOrdersPass(app, iPass);
+    if (!rgRecheck.empty())
+        SatisfyOrdersPass(app, iPass, rgRecheck);
 }

@@ -391,10 +391,18 @@ static void test_set_amount_after_deliveries(void) {
         const char *pszDir;
         bool fLate;
         int32_t wtInitial;
+        bool fChain = false;
+        bool fPrimaryFirst = false;
+        bool fWait = false;
+        bool fCycle = false;
     } rgCase[] = {{"lower-ID suppliers", "set_amount_early", false, 0},
                   {"higher-ID suppliers", "set_amount_late", true, 0},
-                  {"another delivery after a Set Amount unload", "set_amount_preloaded", true, 6}};
-    for (const auto &[pszName, pszDir, fLate, wtInitial] : rgCase) {
+                  {"another delivery after a Set Amount unload", "set_amount_preloaded", true, 6},
+                  {"chain with the primary departing fleet first", "set_amount_chain_first", true, 4, true, true},
+                  {"chain with the primary departing fleet last", "set_amount_chain_last", true, 4, true},
+                  {"cycle without spare capacity at the requested amounts", "set_amount_cycle", true, 4, true, true, false, true},
+                  {"Set Amount unload completes alongside a pending Wait", "set_amount_wait", true, 6, false, false, true}};
+    for (const auto &[pszName, pszDir, fLate, wtInitial, fChain, fPrimaryFirst, fWait, fCycle] : rgCase) {
         TEST_CASE(pszName);
         TEST_ASSERT(FStarsTestInit(app));
         TEST_ASSERT(FStarsTestDir(pszDir, szDir, sizeof(szDir)));
@@ -416,11 +424,13 @@ static void test_set_amount_after_deliveries(void) {
             lpfl->lpplord->rgord()[0].pt = pt;
             lpfl->rgwtMin[4] = LGetFleetStat(app, lpfl, 1);
         }
-        FLEET *lpfl = rglpfl[2];
+        FLEET *lpfl = rglpfl[fPrimaryFirst ? 1 : 2];
         FLEET *lpflDepot = rglpfl[fLate ? 0 : 4];
+        FLEET *lpflRelay = fChain ? rglpfl[fPrimaryFirst ? 2 : 1] : lpfl;
         FLEET *rglpflSupply[] = {rglpfl[fLate ? 3 : 0], rglpfl[fLate ? 4 : 1]};
         const int16_t idFleet = lpfl->id;
         const int16_t idDepot = lpflDepot->id;
+        const int16_t idRelay = lpflRelay->id;
         const int16_t rgidSupply[] = {rglpflSupply[0]->id, rglpflSupply[1]->id};
 
         lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
@@ -428,10 +438,14 @@ static void test_set_amount_after_deliveries(void) {
         lpfl->cord = lpfl->lpplord->iordMac = 2;
         ORDER *lpord = lpfl->lpplord->rgord();
         lpord[0].grobj = grobjFleet;
-        lpord[0].id = idDepot;
+        lpord[0].id = fCycle ? idRelay : idDepot;
         lpord[0].grTask = grTaskXfer;
         lpord[0].txp.rgia[0].SetIAction(iActionSetAmount);
         lpord[0].txp.rgia[0].SetCQuan(4);
+        if (fWait) {
+            lpord[0].txp.rgia[1].SetIAction(iActionWaitPercent);
+            lpord[0].txp.rgia[1].SetCQuan(100);
+        }
         lpord[1] = {};
         lpord[1].grobj = grobjOther;
         lpord[1].iWarp = 4;
@@ -440,12 +454,21 @@ static void test_set_amount_after_deliveries(void) {
         const POINT16 ptDest = lpord[1].pt;
 
         lpfl->rgwtMin[0] = wtInitial;
-        TEST_ASSERT(GetCargoFree(app, lpfl) >= 8);
+        if (fChain) {
+            lpflRelay->rgwtMin[0] = 4;
+            ORDER &ord = lpflRelay->lpplord->rgord()[0];
+            ord.grobj = grobjFleet;
+            ord.id = idFleet;
+            ord.grTask = grTaskXfer;
+            ord.txp.rgia[0].SetIAction(iActionSetAmount);
+            ord.txp.rgia[0].SetCQuan(4);
+        }
+        TEST_ASSERT(GetCargoFree(app, lpflRelay) >= 8);
         for (FLEET *lpflSupply : rglpflSupply) {
             lpflSupply->rgwtMin[0] = 5;
             ORDER &ord = lpflSupply->lpplord->rgord()[0];
             ord.grobj = grobjFleet;
-            ord.id = idFleet;
+            ord.id = idRelay;
             ord.grTask = grTaskXfer;
             ord.txp.rgia[0].SetIAction(iActionUnloadExact);
             ord.txp.rgia[0].SetCQuan(4);
@@ -460,9 +483,28 @@ static void test_set_amount_after_deliveries(void) {
             lpfl = LpflFromId(app, idFleet);
             lpflDepot = LpflFromId(app, idDepot);
             TEST_ASSERT(lpfl && lpflDepot);
-            TEST_CHECK(lpfl->pt.x == ptDest.x && lpfl->pt.y == ptDest.y);
-            TEST_CHECK_(lpfl->rgwtMin[0] == 4, "departing fleet has %d kT", lpfl->rgwtMin[0]);
-            TEST_CHECK_(lpflDepot->rgwtMin[0] == 4 + wtInitial, "depot has %d kT", lpflDepot->rgwtMin[0]);
+            TEST_CHECK(lpfl->pt.x == (fWait ? pt.x : ptDest.x) && lpfl->pt.y == ptDest.y);
+            if (fCycle) {
+                TEST_CHECK(lpflDepot->rgwtMin[0] == 0);
+            } else {
+                TEST_CHECK_(lpfl->rgwtMin[0] == 4, "departing fleet has %d kT", lpfl->rgwtMin[0]);
+                TEST_CHECK_(lpflDepot->rgwtMin[0] == 4 + wtInitial, "depot has %d kT", lpflDepot->rgwtMin[0]);
+            }
+            if (fChain) {
+                lpflRelay = LpflFromId(app, idRelay);
+                TEST_ASSERT(lpflRelay);
+                if (fCycle) {
+                    TEST_CHECK(lpflRelay->rgwtMin[0] + lpfl->rgwtMin[0] == 16);
+                } else {
+                    TEST_CHECK(lpflRelay->rgwtMin[0] == 4);
+                }
+            }
+            if (fWait) {
+                const ORDER &ord = lpfl->lpplord->rgord()[0];
+                TEST_CHECK(ord.grTask == grTaskXfer);
+                TEST_CHECK(ord.txp.rgia[0].iAction() == iActionNone);
+                TEST_CHECK(ord.txp.rgia[1].iAction() == iActionWaitPercent);
+            }
             for (const int16_t idSupply : rgidSupply) {
                 FLEET *lpflSupply = LpflFromId(app, idSupply);
                 TEST_ASSERT(lpflSupply);
