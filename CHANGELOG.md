@@ -18,6 +18,8 @@ produce different results from a 2.6j host for the same turn.
   to and Wait for percentage thresholds (#118).
 - **Host results:** Loading from a mining fleet draws from its hold first and
   then from the eligible planet surface, conserving cargo (#120).
+- **Host results:** Set Amount returns excess cargo to its waypoint depot after
+  other fleets unload, including deliveries from fleets with higher IDs (#124).
 
 - **Host results:** Standing follow orders carry the lead fleet’s waypoint
   through the whole convoy regardless of fleet ID order (#112).

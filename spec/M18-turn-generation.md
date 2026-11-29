@@ -74,7 +74,8 @@ last bound-one draw; changing draw count changes later results. `Swap` and
 `SwapPermutation` specify the permutation property, while S06 owns RNG state.
 Player logs are replayed in that order. A failed replay aborts the attempt; replay
 is not modeled as transactional undo. Engine-slot repair, initial waypoint
-validation and follow-chain resolution (up to eight passes) precede the schedule.
+validation and follow-chain resolution precede the schedule. The host scans
+standing follow orders until a pass adds no waypoints.
 These input normalization effects are E18-1, not new player orders.
 
 ### Ordered successful year

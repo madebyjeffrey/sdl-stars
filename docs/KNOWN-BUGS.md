@@ -35,6 +35,10 @@ Fill and wait thresholds now multiply before division for large fleets (#118).
 Mining pickups draw from the fleet's hold before eligible surface stock and
 count the amount actually transferred (#120).
 
+Set Amount checks for excess cargo again after the unload pass. It checks
+suppliers before their depots when multiple fleets are returning surplus
+cargo along a chain (#124).
+
 ## Long convoys leave followers behind when the leader has a higher fleet ID — fixed
 
 `FGenerateTurnContents` stopped propagating standing follow orders after
