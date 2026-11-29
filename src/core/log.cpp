@@ -1308,6 +1308,7 @@ CHECKLOGRESULT FCheckLogFile(APPSESSION &app, std::int16_t iplr) {
     std::int16_t  cbLog;
     std::int16_t  iCur;
     std::int16_t  idsError;
+    bool          fSubmitted;
 
     fRet = 1;
     idsError = 0;
@@ -1316,9 +1317,11 @@ CHECKLOGRESULT FCheckLogFile(APPSESSION &app, std::int16_t iplr) {
     StarsRecoveryScope scopeRecovery;
     try {
         app.state.idsFileError = 0;
-        if (!FOpenFile(app, dtLog, iplr, 32)) {
+        // Validate draft records before deciding whether the turn is ready.
+        if (!FOpenFile(app, dtLog, iplr, 32, /*fAllowDraft=*/true)) {
             return {false, app.state.idsFileError == idsCantOpenFile ? std::int16_t{0} : app.state.idsFileError};
         }
+        fSubmitted = BfvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).fDone();
         RecordIO().pfnReadRt(app);
         NATIVEBYTEREADER(std::as_bytes(std::span(app.state.rgbCur)).first(2)).FReadI16Le(cbLog);
         for (iCur = 0; iCur < cbLog; iCur += app.state.hdrCur.cb + 2) {
@@ -1333,7 +1336,12 @@ CHECKLOGRESULT FCheckLogFile(APPSESSION &app, std::int16_t iplr) {
             fRet = 0;
             goto Done;
         }
-        app.state.imemLogCur = cbLog;
+        if (fSubmitted) {
+            app.state.imemLogCur = cbLog;
+        } else {
+            app.state.gd.fPartialTurn = 1;
+            fRet = 0;
+        }
 Done:
         RecordIO().pfnStreamClose(app);
         return {fRet != 0, fRet != 0 ? std::int16_t{0} : idsError};

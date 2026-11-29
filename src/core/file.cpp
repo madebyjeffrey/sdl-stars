@@ -1258,7 +1258,7 @@ void GetFileStatus(APPSESSION &app, std::int16_t dt, std::int16_t iPlayer) {
     return;
 }
 
-std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md) {
+std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md, bool fAllowDraft) {
     RTBOF    rtbof;
     StringId ids;
     std::int16_t  fCheckMulti;
@@ -1322,7 +1322,7 @@ std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std
                         if (AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsHostFileMarkedUseAnotherInstanceStars, {}).data(), win32::MB_YESNO | win32::MB_ICONQUESTION | win32::MB_TASKMODAL) != win32::IDYES)
                             goto LBadFile;
                     } else {
-                        if (!rtbof.fDone && app.state.gd.fGeneratingTurn && !app.state.gd.fForceTurn) {
+                        if (!rtbof.fDone && app.state.gd.fGeneratingTurn && !app.state.gd.fForceTurn && !fAllowDraft) {
                             app.state.gd.fPartialTurn = 1;
                             goto LBadFile;
                         }
