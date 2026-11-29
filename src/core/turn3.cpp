@@ -191,8 +191,11 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                             case grobjFleet:
                                 amountWP = lpflWP->rgwtMin[j];
                                 if (j < 4 && (fMining || fFueling)) {
-                                    const auto available = static_cast<std::int64_t>(amountWP) + pl.rgwtMin[j];
-                                    amountWP = static_cast<std::int32_t>(std::min<std::int64_t>(available, std::numeric_limits<std::int32_t>::max()));
+                                    amountWP = pl.rgwtMin[j];
+                                    if (action != iActionSetWaypoint) {
+                                        const auto lAvailable = static_cast<std::int64_t>(amountWP) + lpflWP->rgwtMin[j];
+                                        amountWP = static_cast<std::int32_t>(std::min<std::int64_t>(lAvailable, std::numeric_limits<std::int32_t>::max()));
+                                    }
                                 }
                                 break;
                             case grobjPlanet:
@@ -343,7 +346,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                     continue;
                                 }
                                 if (amount != 0) {
-                                    std::int32_t loaded = 0;
+                                    std::int32_t lLoaded = 0;
                                     l = StarsMin(amount, amountWP);
                                     if (ord.grobj == grobjFleet)
                                         l = StarsMin(l, lpflWP->rgwtMin[j]);
@@ -351,7 +354,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                     l2 = l > 0 ? ChgCargo(app, static_cast<GrobjClass>(ord.grobj), ord.id, static_cast<MineralType>(j), -l, {}) : 0;
                                     if (l2 < 0) {
                                         l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -l2, {});
-                                        loaded = l;
+                                        lLoaded = l;
                                         if (l != 0) {
                                             if (ord.grobj == grobjFleet && lpfl->iPlayer != lpflWP->iPlayer) {
                                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasStolen, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l), j, idWP & 0x7fff, 0,
@@ -367,7 +370,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                         l2 = ChgCargo(app, grobjPlanet, pl.id, static_cast<MineralType>(j), -l, {});
                                         if (l2 < 0) {
                                             l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -l2, {});
-                                            loaded += l;
+                                            lLoaded += l;
                                             if (fMining) {
                                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasLoadedMiningRobotsWorking, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l),
                                                             j, lpflWP->id, pl.id, 0);
@@ -377,7 +380,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                             }
                                         }
                                     }
-                                    if (amount != loaded && action == iActionWaitPercent) {
+                                    if (amount != lLoaded && action == iActionWaitPercent) {
                                         fFulfilled = 0;
                                     }
                                     continue;
@@ -706,11 +709,18 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                         }
                     }
                 CancelOrder:
-                    if (lpfl->cord == 1 && !lpfl->fDead && lpfl->lpplord->rgord()[0].grTask != grTaskNone) {
+                    ORDER &current = lpfl->lpplord->rgord()[0];
+                    if (lpfl->cord == 1 && !lpfl->fDead && current.grTask != grTaskNone) {
                         TurnIO().pfnRemoveMessage(app, lpfl->iPlayer, idmHasCompletedAssignedOrders, static_cast<MsgGoto>(lpfl->id | 0x8000));
                         TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasCompletedAssignedOrders, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
                     }
-                    lpfl->lpplord->rgord()[0].grTask = grTaskNone;
+                    if (current.grTask == grTaskXfer && current.grobj == grobjFleet) {
+                        // Movement uses the current waypoint to identify its departure planet.
+                        current.grobj = lpfl->idPlanet == idPlanetDeepSpace ? grobjOther : grobjPlanet;
+                        current.id = lpfl->idPlanet == idPlanetDeepSpace ? 0 : lpfl->idPlanet;
+                        current.pt = lpfl->pt;
+                    }
+                    current.grTask = grTaskNone;
                 } else if (ord.grTask == grTaskMine) {
                     cMine = 0;
                     if (iPass != 3 || !lpfl->fHereAllTurn)
