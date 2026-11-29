@@ -1,5 +1,6 @@
 #include "common.h"
 #include <algorithm>
+#include <limits>
 #include "appstate.h"
 #include "turn_io.h"
 #include "production_io.h"
@@ -33,7 +34,6 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
     std::int16_t        fFulfilled;
     ORDER          ord;
     std::int16_t        fFueling;
-    std::int32_t        wtOptimalFuel;
     std::int16_t        fDunnage;
     std::int32_t        amountEdit;
     std::int32_t        l;
@@ -102,6 +102,10 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                     switch (ord.grobj) {
                     case grobjFleet:
                         lpflWP = LpflFromId(app, ord.id);
+                        if (!lpflWP || lpflWP->fDead)
+                            goto CancelOrder;
+                        if (lpflWP->pt.x != lpfl->pt.x || lpflWP->pt.y != lpfl->pt.y)
+                            continue;
                         idWP |= 0x8000;
                         xWP = 0xffff;
                         fHasPermission = lpfl->iPlayer == lpflWP->iPlayer;
@@ -185,11 +189,15 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                             amountWP = 0;
                             switch (ord.grobj) {
                             case grobjFleet:
-                                if ((!fMining && !fFueling) || j == 4) {
-                                    amountWP = lpflWP->rgwtMin[j];
-                                    break;
+                                amountWP = lpflWP->rgwtMin[j];
+                                if (j < 4 && (fMining || fFueling)) {
+                                    amountWP = pl.rgwtMin[j];
+                                    if (action != iActionSetWaypoint) {
+                                        const auto lAvailable = static_cast<std::int64_t>(amountWP) + lpflWP->rgwtMin[j];
+                                        amountWP = static_cast<std::int32_t>(std::min<std::int64_t>(lAvailable, std::numeric_limits<std::int32_t>::max()));
+                                    }
                                 }
-                                /* fallthrough */
+                                break;
                             case grobjPlanet:
                                 if (j >= 4)
                                     break;
@@ -213,11 +221,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                     amount = ProductionIO().pfnFleetStat(app, lpfl, 2);
                                 }
                                 amount = StarsMin(2000000, amount);
-                                if (amount < 65536) {
-                                    amountEdit = static_cast<std::uint32_t>((static_cast<std::uint32_t>((amount * ord.txp.rgia[j].cQuan())) / 100));
-                                } else {
-                                    amountEdit = static_cast<std::uint32_t>((static_cast<std::int32_t>((amount / 100)) * ord.txp.rgia[j].cQuan()));
-                                }
+                                amountEdit = static_cast<std::int32_t>(static_cast<std::int64_t>(amount) * ord.txp.rgia[j].cQuan() / 100);
                                 amountEdit -= lpfl->rgwtMin[j];
                                 if (amountEdit < 0) {
                                     amountEdit = 0;
@@ -284,7 +288,6 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                 goto Unload;
                             case iActionLoadDunnage:
                                 if (j == 4) {
-                                    wtOptimalFuel = 0;
                                     fOptFuel = 1;
                                     continue;
                                 }
@@ -315,10 +318,6 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                 }
                                 amount = StarsMin(l, amount);
                                 if (!fHasPermission || ord.grobj == grobjOther) {
-                                    if (j == 4 && fOptFuel) {
-                                        amount = 0;
-                                        continue;
-                                    }
                                     if (iPass == 4) {
                                         switch (ord.grobj) {
                                         case grobjPlanet:
@@ -347,10 +346,15 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                     continue;
                                 }
                                 if (amount != 0) {
+                                    std::int32_t lLoaded = 0;
                                     l = StarsMin(amount, amountWP);
-                                    l2 = ChgCargo(app, static_cast<GrobjClass>(ord.grobj), ord.id, static_cast<MineralType>(j), -l, {});
-                                    if (l2 != 0) {
+                                    if (ord.grobj == grobjFleet)
+                                        l = StarsMin(l, lpflWP->rgwtMin[j]);
+                                    // A zero delta queries the source balance.
+                                    l2 = l > 0 ? ChgCargo(app, static_cast<GrobjClass>(ord.grobj), ord.id, static_cast<MineralType>(j), -l, {}) : 0;
+                                    if (l2 < 0) {
                                         l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -l2, {});
+                                        lLoaded = l;
                                         if (l != 0) {
                                             if (ord.grobj == grobjFleet && lpfl->iPlayer != lpflWP->iPlayer) {
                                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasStolen, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l), j, idWP & 0x7fff, 0,
@@ -361,11 +365,12 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                             }
                                         }
                                     }
-                                    if ((fFueling || fMining) && amount != -l2) {
+                                    if (j < 4 && (fFueling || fMining) && amount > -l2) {
                                         l = amount + l2;
                                         l2 = ChgCargo(app, grobjPlanet, pl.id, static_cast<MineralType>(j), -l, {});
-                                        if (l2 != 0) {
+                                        if (l2 < 0) {
                                             l = ChgCargo(app, grobjFleet, lpfl->id, static_cast<MineralType>(j), -l2, {});
+                                            lLoaded += l;
                                             if (fMining) {
                                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasLoadedMiningRobotsWorking, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l),
                                                             j, lpflWP->id, pl.id, 0);
@@ -373,15 +378,10 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                                                 TurnIO().pfnMessage(app, lpfl->iPlayer, j == 3 ? idmHasBeamed : idmHasLoaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l),
                                                             HIWORD(l), j, xWP, pl.id, 0);
                                             }
-                                        } else {
-                                            l = 0;
                                         }
                                     }
-                                    if (amount != l && action == iActionWaitPercent) {
+                                    if (amount != lLoaded && action == iActionWaitPercent) {
                                         fFulfilled = 0;
-                                    }
-                                    if (l != 0 && action == iActionLoadDunnage && j == 4) {
-                                        wtOptimalFuel = l;
                                     }
                                     continue;
                                 } else if (action == iActionWaitPercent) {
@@ -451,19 +451,26 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                             goto SetOptAmount;
                         }
                         amount = EstFuelUse(app, lpfl, 0, -1, -1, 0);
+                        lMaxFuel = ProductionIO().pfnFleetStat(app, lpfl, 1);
+                        if (amount > lpfl->rgwtMin[4] && amount <= lMaxFuel && ord.grobj == grobjFleet &&
+                            fHasPermission && !fStealing && lpflWP != lpfl) {
+                            cFuel2 = amount - lpfl->rgwtMin[4];
+                            l2 = ChgCargo(app, grobjFleet, ord.id, Fuel, -cFuel2, {});
+                            if (l2 < 0) {
+                                l = ChgCargo(app, grobjFleet, lpfl->id, Fuel, -l2, {});
+                                if (l > 0) {
+                                    TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasLoaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l), 4, xWP, idWP, 0);
+                                }
+                            }
+                        }
                         if (amount > lpfl->rgwtMin[4]) {
                             fDone = 0;
-                            if (wtOptimalFuel != 0) {
-                                TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasLoaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(wtOptimalFuel), HIWORD(wtOptimalFuel), 4, xWP,
-                                            idWP, 0);
-                            }
                             if (iPass == 4 && !fHasPermission) {
                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmFailedLoadFuel, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, xWP, idWP, 0, 0, 0, 0);
                                 goto FinishFleet;
                             }
                             if (iPass != 2)
                                 goto FinishFleet;
-                            lMaxFuel = ProductionIO().pfnFleetStat(app, lpfl, 1);
                             if (lMaxFuel < amount) {
                                 TurnIO().pfnMessage(app, lpfl->iPlayer, idmWillNeverMakeWaypointFuelCapacityMg, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(lMaxFuel),
                                             HIWORD(lMaxFuel), LOWORD(amount), HIWORD(amount), 0, 0);
@@ -486,22 +493,16 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                             iExcess = wtFuelOrig - amount;
                             lpfl->rgwtMin[4] = wtFuelOrig;
                         SetOptAmount:
+                            l = 0;
                             if (iExcess != 0) {
                                 l2 = ChgCargo(app, static_cast<GrobjClass>(ord.grobj), ord.id, Fuel, iExcess, {});
                                 if (l2 != 0) {
                                     l = ChgCargo(app, grobjFleet, lpfl->id, Fuel, -l2, {});
                                 }
-                            } else {
-                                l = 0;
                             }
-                            if (l2 != 0) {
-                                l += wtOptimalFuel;
-                                if (l > 0) {
-                                    TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasLoaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, LOWORD(l), HIWORD(l), 4, xWP, idWP, 0);
-                                } else if (l < 0) {
-                                    TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasUnloaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, -LOWORD(l),
-                                                LOWORD(static_cast<std::uint32_t>((static_cast<std::uint32_t>(-l) >> 0x10))), 4, xWP, idWP, 0);
-                                }
+                            if (l < 0) {
+                                TurnIO().pfnMessage(app, lpfl->iPlayer, idmHasUnloaded, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, -LOWORD(l),
+                                            LOWORD(static_cast<std::uint32_t>((static_cast<std::uint32_t>(-l) >> 0x10))), 4, xWP, idWP, 0);
                             }
                         }
                         if (fDone && fFulfilled) {
@@ -708,11 +709,18 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                         }
                     }
                 CancelOrder:
-                    if (lpfl->cord == 1 && !lpfl->fDead && lpfl->lpplord->rgord()[0].grTask != grTaskNone) {
+                    ORDER &current = lpfl->lpplord->rgord()[0];
+                    if (lpfl->cord == 1 && !lpfl->fDead && current.grTask != grTaskNone) {
                         TurnIO().pfnRemoveMessage(app, lpfl->iPlayer, idmHasCompletedAssignedOrders, static_cast<MsgGoto>(lpfl->id | 0x8000));
                         TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasCompletedAssignedOrders, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
                     }
-                    lpfl->lpplord->rgord()[0].grTask = grTaskNone;
+                    if (current.grTask == grTaskXfer && current.grobj == grobjFleet) {
+                        // Movement uses the current waypoint to identify its departure planet.
+                        current.grobj = lpfl->idPlanet == idPlanetDeepSpace ? grobjOther : grobjPlanet;
+                        current.id = lpfl->idPlanet == idPlanetDeepSpace ? 0 : lpfl->idPlanet;
+                        current.pt = lpfl->pt;
+                    }
+                    current.grTask = grTaskNone;
                 } else if (ord.grTask == grTaskMine) {
                     cMine = 0;
                     if (iPass != 3 || !lpfl->fHereAllTurn)
