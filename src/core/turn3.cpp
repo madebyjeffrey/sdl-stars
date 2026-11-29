@@ -860,7 +860,6 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                 } else if (ord.grTask == grTaskLayMines ||
                            (ord.grTask == grTaskNone && lpfl->cord > 1 && RaceQueryIO().pfnStat(&app.state.rgplr[lpfl->iPlayer], rsMajorAdv) == raMines &&
                             lpfl->lpplord->rgord()[1].grTask == grTaskLayMines)) {
-                    idm = idmHasDispersedMines;
                     if (iPass == 3 && (lpfl->fHereAllTurn || RaceQueryIO().pfnStat(&app.state.rgplr[lpfl->iPlayer], rsMajorAdv) == raMines)) {
                         cMine = CLayMinesFromLpfl(app, lpfl, mineAll, ishdefAll);
                         if (cMine == 0) {
@@ -877,6 +876,7 @@ void SatisfyOrders(APPSESSION &app, std::int16_t iPass) {
                         for (j = 0; j < 3; j++) {
                             cMine = CLayMinesFromLpfl(app, lpfl, static_cast<MineFieldType>(j), ishdefAll);
                             if (cMine != 0) {
+                                idm = idmHasDispersedMines;
                                 if (!lpfl->fHereAllTurn) {
                                     cMine = static_cast<std::int32_t>((cMine / 2));
                                 }

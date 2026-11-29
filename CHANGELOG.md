@@ -43,6 +43,9 @@ produce different results from a 2.6j host for the same turn.
 - **Host results:** Packet terraforming sends the colony notice to the colony
   owner. The packet sender receives the sender's notice (#110).
 
+- **Host results:** A mine layer reports a new field for each mine type it
+  disperses when it also increases an existing field of another type (#114).
+
 - **Host results:** Planet transport orders are canceled if the fleet is out of
   orbit, preventing remote cargo transfers and divergent turn results (#106).
 

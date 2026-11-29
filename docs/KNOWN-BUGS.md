@@ -942,6 +942,13 @@ before shield reduction. Excess damage on a destroyed cheap design is not
 redistributed; a tough first design can instead absorb it. Engine counts and
 shield reduction affect actual results.
 
+### Mine laying reports a new speed trap as an increase — fixed
+
+`SatisfyOrders` kept the previous field type's notice when it enlarged a
+standard field and then created a speed trap. Each mine type now selects its
+notice independently. The test checks both notices and both field totals
+when the same fleet lays two types of mines (#114).
+
 ### Exploding Minefield Dodge — fixed in 2.8
 
 `turn2.c`: `ThingDecay`; `turn.c`: `FTravelThroughMineFields`.
