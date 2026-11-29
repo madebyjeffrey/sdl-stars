@@ -143,15 +143,10 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
             if (!app.state.rglpfl[ifl])
                 break;
             lpfl->fNoHeal = 0;
-            if (lpfl->cord == 1 && lpfl->lpplord->rgord()[0].grobj == grobjFleet) {
+            ord = lpfl->lpplord->rgord()[0];
+            lpfl->fMark = lpfl->cord == 1 && ord.grobj == grobjFleet && ord.grTask != grTaskXfer;
+            if (lpfl->fMark)
                 fFollow = 1;
-                lpfl->fMark = 1;
-            } else {
-                if (lpfl->lpplord->rgord()[0].grobj == grobjFleet && lpfl->cord == 1) {
-                    TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
-                }
-                lpfl->fMark = 0;
-            }
         }
         ValidateWaypoints(app);
         if (fFollow) {
@@ -170,7 +165,8 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
                             continue;
                         }
                         lpflTarget = LpflFromId(app, ord.id);
-                        if (!lpflTarget || (lpflTarget->cord == 1 && lpflTarget->lpplord->rgord()[0].grobj != grobjFleet)) {
+                        if (!lpflTarget || (lpflTarget->cord == 1 && (lpflTarget->lpplord->rgord()[0].grobj != grobjFleet ||
+                                                                    lpflTarget->lpplord->rgord()[0].grTask == grTaskXfer))) {
                             TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
                             goto LUnmark;
                         }
