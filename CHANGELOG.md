@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** When several players land colonists at the same planet,
+  the winning force takes casualties based on the strongest opposing force
+  regardless of player seat order (#119).
+
 - **Host results:** Load Optimal draws enough fuel for the next leg from the
   named supply fleet when fuel is available (#109).
 - **Host results:** Pending transport orders retain their named supplier across

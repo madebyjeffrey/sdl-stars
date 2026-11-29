@@ -972,6 +972,13 @@ classification and is not proof that the host requires an installed module.
 with its module count set to 0 still colonized. The check now requires
 `cItem > 0`.
 
+### Simultaneous colonization casualties depend on seat order — fixed
+
+`turn2.cpp`: `DropColonists` now includes every losing force when finding the
+runner-up. Previously, a force could become runner-up only when a later force
+overtook it for first place. The runner-up's combat strength determines the
+winner's casualties. Tied strongest forces still leave no survivors (#119).
+
 ## Coding bugs
 
 ### Race File Corruption — fixed in 2.8

@@ -892,6 +892,8 @@ void DropColonists(APPSESSION &app) {
                                 cMax = rgcPower[i];
                                 iMax = i;
                             }
+                        } else if (rgcPower[i] > c2nd) {
+                            c2nd = rgcPower[i];
                         }
                     }
                 }
