@@ -35,6 +35,14 @@ Fill and wait thresholds now multiply before division for large fleets (#118).
 Mining pickups draw from the fleet's hold before eligible surface stock and
 count the amount actually transferred (#120).
 
+## Long convoys leave followers behind when the leader has a higher fleet ID — fixed
+
+`FGenerateTurnContents` stopped propagating standing follow orders after
+eight scans of the fleet list. It now continues as long as a scan gives
+another follower its next waypoint. Cycles still finish the scan without
+receiving a waypoint. A 12-fleet convoy now arrives in either fleet ID
+order in the host and player saves (#112).
+
 ## Game library rejects combined player turns — fixed
 
 After a missed deadline, the host appends a new turn segment to the

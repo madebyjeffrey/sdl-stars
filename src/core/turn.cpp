@@ -149,38 +149,37 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
                 fFollow = 1;
         }
         ValidateWaypoints(app);
-        if (fFollow) {
-            fFollow = 1;
-            for (i = 0; i < 8 && fFollow != 0; i++) {
-                fFollow = 0;
-                for (ifl = 0; ifl < app.state.cFleet; ifl++) {
-                    lpfl = app.state.rglpfl[ifl];
-                    if (!app.state.rglpfl[ifl])
-                        break;
-                    if (lpfl->fMark && lpfl->cord == 1) {
-                        ord = lpfl->lpplord->rgord()[0];
-                        if (ord.grobj != grobjFleet) {
-                        LUnmark:
-                            lpfl->fMark = 0;
-                            continue;
-                        }
-                        lpflTarget = LpflFromId(app, ord.id);
-                        if (!lpflTarget || (lpflTarget->cord == 1 && (lpflTarget->lpplord->rgord()[0].grobj != grobjFleet ||
-                                                                    lpflTarget->lpplord->rgord()[0].grTask == grTaskXfer))) {
-                            TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
-                            goto LUnmark;
-                        }
-                        if (lpflTarget->cord == 1)
-                            continue;
-                        fFollow = 1;
-                        if (lpfl->lpplord->iordMax <= 1) {
-                            lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
-                        }
-                        lpfl->lpplord->rgord()[1] = lpflTarget->lpplord->rgord()[1];
-                        lpfl->lpplord->rgord()[1].txp = lpfl->lpplord->rgord()[0].txp;
-                        lpfl->cord = 2;
-                        lpfl->lpplord->iordMac = 2;
+        // Each successful pass gives at least one follower a second waypoint.
+        // Unresolved cycles cannot keep the scan running.
+        while (fFollow) {
+            fFollow = 0;
+            for (ifl = 0; ifl < app.state.cFleet; ifl++) {
+                lpfl = app.state.rglpfl[ifl];
+                if (!app.state.rglpfl[ifl])
+                    break;
+                if (lpfl->fMark && lpfl->cord == 1) {
+                    ord = lpfl->lpplord->rgord()[0];
+                    if (ord.grobj != grobjFleet) {
+                    LUnmark:
+                        lpfl->fMark = 0;
+                        continue;
                     }
+                    lpflTarget = LpflFromId(app, ord.id);
+                    if (!lpflTarget || (lpflTarget->cord == 1 && (lpflTarget->lpplord->rgord()[0].grobj != grobjFleet ||
+                                                                lpflTarget->lpplord->rgord()[0].grTask == grTaskXfer))) {
+                        TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
+                        goto LUnmark;
+                    }
+                    if (lpflTarget->cord == 1)
+                        continue;
+                    fFollow = 1;
+                    if (lpfl->lpplord->iordMax <= 1) {
+                        lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
+                    }
+                    lpfl->lpplord->rgord()[1] = lpflTarget->lpplord->rgord()[1];
+                    lpfl->lpplord->rgord()[1].txp = lpfl->lpplord->rgord()[0].txp;
+                    lpfl->cord = 2;
+                    lpfl->lpplord->iordMac = 2;
                 }
             }
         }

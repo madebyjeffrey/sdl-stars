@@ -15,6 +15,9 @@ produce different results from a 2.6j host for the same turn.
 - **Host results:** Loading from a mining fleet draws from its hold first and
   then from the eligible planet surface, conserving cargo (#120).
 
+- **Host results:** Standing follow orders carry the lead fleet’s waypoint
+  through the whole convoy regardless of fleet ID order (#112).
+
 - Home, End, Up and Down navigate the fleet battle-plan dropdown.
   Return applies the highlighted plan, and Escape cancels the open list (#108).
 
