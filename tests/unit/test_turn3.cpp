@@ -7,6 +7,8 @@
 
 #include "stars_test.h"
 
+#include <string>
+
 // IshColonyDesign returns iPlr's first design carrying a colonization
 // module and that module's slot in *ihs, or -1.
 static int16_t IshColonyDesign(APPSESSION &app, int16_t iPlr, int16_t *ihs) {
@@ -96,6 +98,85 @@ static void test_colonize_needs_module(void) {
 #endif
     COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
  TEST_CHECK(!FColonizeWith(app, "colonize_needs_module", 0)); }
+
+static void test_DropColonists_uses_runner_up(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    int16_t idPlanet = 0;
+    int16_t ihs;
+    int16_t ish;
+    // Each landing amount is in kT. The weakest force never determines casualties.
+    const struct {
+        int16_t rgcColonists[3];
+        int16_t iplrWinner;
+        int16_t cSurvivors;
+    } rgCases[] = {
+        {{25, 20, 10}, 0, 4},
+        {{25, 10, 20}, 0, 4},
+        {{20, 25, 10}, 1, 4},
+        {{10, 25, 20}, 1, 4},
+        {{20, 10, 25}, 2, 4},
+        {{10, 20, 25}, 2, 4},
+        {{20, 20, 25}, 2, 4},
+        {{25, 20, 25}, iplrNone, 0},
+    };
+    int16_t rgidPlanet[std::size(rgCases)];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("simultaneous-colonization", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str(), szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 2));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+
+    for (size_t i = 0; i < std::size(rgCases); i++) {
+        while (idPlanet < app.state.cPlanet && app.state.lpPlanets[idPlanet].iPlayer != iplrNone) {
+            idPlanet++;
+        }
+        TEST_ASSERT(idPlanet < app.state.cPlanet);
+        rgidPlanet[i] = idPlanet;
+        std::ranges::fill(app.state.lpPlanets[idPlanet].rgEnvVar, 50);
+        for (int16_t iplr = 0; iplr < 3; iplr++) {
+            ish = IshColonyDesign(app, iplr, &ihs);
+            TEST_ASSERT(ish >= 0);
+            auto *lpfl = LpflStarsTestAddFleet(app, iplr, idPlanet, ish, 1);
+            lpfl->rgwtMin[3] = rgCases[i].rgcColonists[iplr];
+            auto &ord = lpfl->lpplord->rgord()[0];
+            ord.grTask = grTaskColonize;
+            ord.fValidTask = 1;
+        }
+        idPlanet++;
+    }
+    TEST_ASSERT(FStarsTestSaveHost(app));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    for (size_t i = 0; i < std::size(rgCases); i++) {
+        const auto &pl = app.state.lpPlanets[rgidPlanet[i]];
+        const auto &test = rgCases[i];
+        TEST_CASE_("landing forces %d, %d, %d", test.rgcColonists[0], test.rgcColonists[1], test.rgcColonists[2]);
+        TEST_CHECK(pl.iPlayer == test.iplrWinner);
+        TEST_CHECK_(pl.rgwtMin[3] == test.cSurvivors, "%ld kT survived, expected %d", (long)pl.rgwtMin[3], test.cSurvivors);
+    }
+
+    for (int16_t iplr = 0; iplr < 3; iplr++) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iplr));
+        for (size_t i = 0; i < std::size(rgCases); i++) {
+            if (rgCases[i].iplrWinner == iplr) {
+                const auto *lppl = LpplFromId(app, rgidPlanet[i]);
+                TEST_ASSERT(lppl);
+                TEST_CASE_("player %d's turn, planet %d", iplr, rgidPlanet[i]);
+                TEST_CHECK(lppl->iPlayer == iplr);
+                TEST_CHECK_(lppl->rgwtMin[3] == rgCases[i].cSurvivors, "%ld kT survived, expected %d",
+                            (long)lppl->rgwtMin[3], rgCases[i].cSurvivors);
+            }
+        }
+    }
+}
 
 // WtStealFromAiHomeworld puts a player-0 freighter carrying a Robber Baron
 // scanner at player 1's
@@ -553,6 +634,7 @@ static void test_planet_transport_requires_orbit(void) {
 }
 
 TEST_LIST = {{"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
+             {"simultaneous colonization uses the runner-up's combat strength", test_DropColonists_uses_runner_up},
              {"steal minerals", test_steal_minerals},
              {"steal colonists refused", test_steal_colonists_refused},
              {"planet transport requires orbit", test_planet_transport_requires_orbit},
