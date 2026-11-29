@@ -1319,6 +1319,12 @@ CHECKLOGRESULT FCheckLogFile(APPSESSION &app, std::int16_t iplr) {
         if (!FOpenFile(app, dtLog, iplr, 32)) {
             return {false, app.state.idsFileError == idsCantOpenFile ? std::int16_t{0} : app.state.idsFileError};
         }
+        // The receipt report checks orders outside turn generation, too.
+        if (!BfvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).fDone()) {
+            app.state.gd.fPartialTurn = 1;
+            fRet = 0;
+            goto Done;
+        }
         RecordIO().pfnReadRt(app);
         NATIVEBYTEREADER(std::as_bytes(std::span(app.state.rgbCur)).first(2)).FReadI16Le(cbLog);
         for (iCur = 0; iCur < cbLog; iCur += app.state.hdrCur.cb + 2) {

@@ -65,6 +65,9 @@ produce different results from a 2.6j host for the same turn.
   including when an older submission is redelivered (#94, #100). A host-file
   load failure exits with status 2.
 
+- The host's status report (`-v`) lists a player's saved draft as partially
+  done until the player submits it (#115).
+
 - Hosted turn generation creates missing player turn files when advancing a host-only or partial game. A failed generation restores the previous host, orders, turns and backups, and stops the batch with exit status 2.
 
 - The Race Wizard growth arrows now bypass habitat immunity checks. Clicking

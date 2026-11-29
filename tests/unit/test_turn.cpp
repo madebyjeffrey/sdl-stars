@@ -355,6 +355,127 @@ static void test_ConditionalHost_stale_orders(void) {
     TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
 }
 
+static void test_ConditionalHost_order_receipts(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    struct CASE {
+        const char *pszName;
+        bool fSubmitted;
+        bool fForeignGame;
+        bool fForeignGeneration;
+        std::int16_t iStatus;
+    };
+    const CASE rgCases[] = {{"draft", false, false, false, 2},
+                            {"foreign game", true, true, false, 5},
+                            {"foreign generation", true, false, true, 5}};
+
+    for (const auto &cs : rgCases) {
+        TEST_CASE(cs.pszName);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("conditional-receipts", szDir, sizeof(szDir)));
+        const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+        const char *rgszPlayer[] = {szRace.c_str()};
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+        const std::string szBase = app.state.szBase;
+        const std::string szGenerate = "-t -g1 " + szBase + ".hst";
+        TEST_ASSERT(FStarsTestGenerate(app));
+
+        TEST_ASSERT(FStarsTestLoadPlayer(app, 0) && app.state.game.turn == 1);
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, 0));
+        TEST_ASSERT(FStarsTestLoadPlayer(app, 1) && app.state.game.turn == 1);
+        app.state.gd.fSubmit = cs.fSubmitted;
+        if (cs.fForeignGame) app.state.game.lid ^= 1;
+        if (cs.fForeignGeneration) app.state.game.wGen ^= 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+
+        DestroyCurGame(app);
+        TEST_ASSERT(ParseCmdLine(app, "-v " + szBase + ".hst").fValid);
+        TEST_ASSERT(FRunCmdLine(app));
+        TEST_CHECK(app.state.rgOut[0] == 0);
+        TEST_CHECK_(app.state.rgOut[1] == cs.iStatus, "seat 2 status is %d, expected %d", app.state.rgOut[1], cs.iStatus);
+
+        app.state.ini.SetWFlags(0);
+        app.state.vretExitValue = 0;
+        TEST_ASSERT(ParseCmdLine(app, szGenerate).fValid);
+        TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 0);
+        TEST_CHECK(app.state.rgOut[1] == cs.iStatus);
+        TEST_CHECK(FFileExists(szBase + ".x2"));
+        TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
+
+        TEST_ASSERT(FStarsTestLoadPlayer(app, 1));
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+        TEST_ASSERT(ParseCmdLine(app, szGenerate).fValid);
+        TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 1);
+        TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+        DestroyCurGame(app);
+    }
+}
+
+static void test_ConditionalHost_eliminated_player(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("conditional-elimination", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+    std::array<const char *, 6> rgszPlayer;
+    rgszPlayer.fill(szRace.c_str());
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer.data(), rgszPlayer.size()));
+    const std::string szBase = app.state.szBase;
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.cPlayer == 7);
+    auto *lppl = LpplStarsTestHomeworld(app, 1);
+    TEST_ASSERT(lppl);
+    lppl->iPlayer = iplrNone;
+    lppl->rgwtMin[3] = 0;
+    lppl->fStarbase = 0;
+    for (std::int16_t i = app.state.cFleet; i > 0; --i) {
+        auto *lpfl = app.state.rglpfl[i - 1];
+        if (lpfl->iPlayer == 1) TEST_ASSERT(FDeleteFleet(app, lpfl->id, grobjNone, -1));
+    }
+    TEST_ASSERT(FStarsTestSaveHost(app));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
+    for (std::int16_t iPlayer = 0; iPlayer < 7; ++iPlayer) {
+        TEST_CHECK(static_cast<bool>(app.state.rgplr[iPlayer].fDead) == (iPlayer == 1));
+    }
+    for (const std::int16_t iPlayer : {0, 2, 3, 4, 5, 6}) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iPlayer));
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, iPlayer));
+    }
+    TEST_CHECK(!FFileExists(szBase + ".x2"));
+
+    DestroyCurGame(app);
+    TEST_ASSERT(ParseCmdLine(app, "-v " + szBase + ".hst").fValid);
+    TEST_ASSERT(FRunCmdLine(app));
+    for (std::int16_t iPlayer = 0; iPlayer < 7; ++iPlayer) {
+        TEST_CHECK(app.state.rgOut[iPlayer] == (iPlayer == 1 ? -1 : 0));
+    }
+
+    app.state.ini.SetWFlags(0);
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, "-t -g1 " + szBase + ".hst").fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 1);
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    for (const std::int16_t iPlayer : {0, 2, 3, 4, 5, 6}) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iPlayer));
+        TEST_CHECK(app.state.game.turn == 2 && app.state.idPlayer == iPlayer);
+    }
+    DestroyCurGame(app);
+}
+
 // test_generate_one_turn checks the turn-test plumbing: create a game, load
 // its host file, generate a turn, and load the result.
 static void test_generate_one_turn(void) {
@@ -782,6 +903,8 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
              {"conditional hosting waits for a current submission after stale redelivery", test_ConditionalHost_stale_orders},
+             {"conditional hosting checks draft and foreign order receipts", test_ConditionalHost_order_receipts},
+             {"conditional hosting ignores eliminated seats", test_ConditionalHost_eliminated_player},
              {"definition filename survives logging and shared-buffer aliases", test_DefinitionFilename_logging},
              {"definition creation succeeds with logging and the command-line basename", test_DefinitionCreation_logging},
              {"generate one turn", test_generate_one_turn},
