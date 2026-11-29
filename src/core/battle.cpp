@@ -2894,6 +2894,9 @@ void SendBattleMessages(APPSESSION &app, FLEET *lpflBtl, std::int16_t cplr, std:
                 static_cast<void>(ITechLearnATech(app, iplr, x, y, idmWreckageBattleOccurredOrbitHasBoostedResearch));
             }
         }
+    }
+    // Ordinary battle reports can finish early for a player who still needs a delay notice.
+    for (iplr = 0; iplr < app.state.game.cPlayer; iplr++) {
         if (1 << iplr & app.state.grfMissed) {
             lpfl = lpflBtl;
             while (lpfl->iPlayer != iplr || !lpfl->fSkipped()) {

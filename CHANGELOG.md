@@ -57,6 +57,13 @@ produce different results from a 2.6j host for the same turn.
 - **Host results:** A player can create a minefield in the last free slot even
   when wormholes are present (#121).
 
+- **Host results:** Starbase completion notices use the hull's shipbuilding
+  limit. Space Docks report their 200 kT limit and Space Stations report that
+  they can build ships of any size (#111).
+
+- **Host results:** Players receive a notice when a battle with too many
+  ship stacks delays their fleets' waypoint orders (#123).
+
 - **Host results:** Planet transport orders are canceled if the fleet is out of
   orbit, preventing remote cargo transfers and divergent turn results (#106).
 

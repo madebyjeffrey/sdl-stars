@@ -77,6 +77,18 @@ The transport order is now canceled when the fleet has no planet in orbit.
 The regression checks that an in-orbit unload succeeds and the deep-space
 fleet retains its cargo (#106).
 
+## Starbase completion notices omit their shipyard capacity — fixed
+
+`FBuildObject` chose the notice using the saved design's cargo capacity.
+It now uses the base hull's shipbuilding limit for both the notice and its
+numeric parameter (#111).
+
+## Oversized battles silently delay fleet orders — fixed
+
+`SendBattleMessages` could finish a two-player battle report without sending
+the existing notice for skipped fleets. It now sends that notice independently
+of the battle report and links to one of the player's delayed fleets (#123).
+
 ## Scanner location label overflows its stack buffer — fixed on develop
 
 `DrawScannerSBar` appended a location name of up to 359 UTF-8 bytes to the

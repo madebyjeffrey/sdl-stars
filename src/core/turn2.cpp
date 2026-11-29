@@ -396,6 +396,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
     std::int16_t       cshDamaged;
     std::int16_t       cshOrig;
     std::uint16_t      dpShdef;
+    std::uint16_t      wtCargoMax;
     THING        *lpthMac;
     PacketDecay   iDecayRate;
     THING        *lpth;
@@ -414,15 +415,15 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             if (lpshdef->fFree || !ProductionIO().pfnBuildable(app, lpshdef, lppl->iPlayer)) {
                 return 0;
             }
-            idm = idmHasBuiltNew;
-            if (lpshdef->hul.wtCargoMax != 0) {
-                idm = static_cast<MessageId>(idm + 1);
-                if (static_cast<std::uint32_t>(lpshdef->hul.wtCargoMax) == 0xffff) {
-                    idm = static_cast<MessageId>(idm + 1);
-                }
+            wtCargoMax = PartQueryIO().pfnHull(lpshdef->hul.ihuldef)->hul.wtCargoMax;
+            if (wtCargoMax == 0xffff) {
+                idm = idmHasBuiltNewShipsAnySizeCan;
+            } else if (wtCargoMax != 0) {
+                idm = idmHasBuiltNewShipsKtTotalHull;
+            } else {
+                idm = idmHasBuiltNew;
             }
-            TurnIO().pfnMessage(app, lppl->iPlayer, idm, static_cast<MsgGoto>(lppl->id), lppl->id, lppl->iPlayer << 5 | (iItem + 0x10), PartQueryIO().pfnHull(lpshdef->hul.ihuldef)->hul.wtCargoMax, 0, 0,
-                        0, 0);
+            TurnIO().pfnMessage(app, lppl->iPlayer, idm, static_cast<MsgGoto>(lppl->id), lppl->id, lppl->iPlayer << 5 | (iItem + 0x10), wtCargoMax, 0, 0, 0, 0);
             if (lppl->fStarbase && static_cast<std::int16_t>(app.state.rglpshdefSB[lppl->iPlayer][lppl->isb].hul.ihuldef) > static_cast<std::int16_t>(app.state.rglpshdefSB[lppl->iPlayer][iItem].hul.ihuldef)) {
                 ProductionIO().pfnKillShips(app, lppl);
             }

@@ -1,7 +1,7 @@
 # M19 — Construction eligibility and design-check handoff
 
-Status: observed source behavior reviewed 2026-10-26 at
-`e3222eb1fbdb01d68067231b5d5ef14a71759b30` with the working specification collection.
+Status: observed source behavior. The eligibility path was reviewed 2026-10-26 at
+`e3222eb1fbdb01d68067231b5d5ef14a71759b30`. Issue #111 updates the notice rule.
 This companion specializes [M19-US01](M19-game-rules-and-resolution.md#m19-us01)
 and [M19-US03](M19-game-rules-and-resolution.md#m19-us03), consuming
 [M11 design buildability](M11-design-buildability.md) for
@@ -19,7 +19,7 @@ steps. `ReadyUsesRoute` connects it to the existing
 continue application; fleet limits, allocation and subsequent effects can still
 prevent an object. It is not another definition of successful construction.
 [Collection evidence](README.md#construction-eligibility-integration-continuation)
-records actual checks. No runtime behavior, file-format or policy change is made.
+records checks for the eligibility integration.
 
 Sources: [turn2.cpp](../src/core/turn2.cpp) `FBuildObject`, `Produce`, `CreateShip`;
 [util.cpp](../src/core/util.cpp) `FCanBuildShdef`;
@@ -35,7 +35,7 @@ global identity are signed words. Native `PLANET.iPlayer` is a signed-16
 in-memory field; S01's packed owner widths are a separate boundary. Ship/base
 roster pointers form sixteen-entry arrays. A live roster supplies sixteen ship
 or ten base SHDEF entries; `Missing` describes a missing pointer. `Entry` carries
-free metadata, the M11 design projection and stored cargo.
+the free flag and the M11 design projection.
 
 `RostersFit` describes these physical projections and native field widths. It
 does not establish active-game ownership, pointer liveness/aliasing or file/UI
@@ -99,12 +99,12 @@ integration work. The [gap register](README.md#gap-20) retains this distinction.
 
 ## Base notification data and narrowing
 
-`BaseNotice` composes the existing BaseMessage variant rule with the catalog
-argument's signed-word assignment. Stored design cargo selects offset 0 for
-zero, 1 for other values, or 2 for 65535. The payload comes from the separately
-selected catalog hull's cargo field, not that stored cargo. Its uint16 value is
-narrowed through the message's signed-16 parameter: 65535 arrives as -1 with the
-same low sixteen bits. MetadataVectors cover independent variant/payload values.
+`BaseNotice` uses the selected catalog hull's shipbuilding limit for both the
+message variant and the numeric argument. The limit selects offset 0 for zero,
+offset 1 for a finite capacity, and offset 2 for 65535, the unlimited sentinel.
+The signed-16 call argument receives 65535 as -1. The finite-capacity notice
+displays the numeric argument. `MetadataVectors` covers the Orbital Fort,
+Space Dock and Space Station limits.
 A notice event means an attempted source call; real packaging, delivery and
 presentation remain M15 obligations.
 
@@ -146,10 +146,16 @@ actual catalog pointers and complete expected design/player/game/planet byte
 frames are checked. The local hull quantity/prior pointer remains unobserved
 until initialized, as required by the source checker.
 
+For #111, the linked effects fixture checks each of the three catalog capacities
+against three independent saved design cargo values, and the eligibility fixture
+checks the actual generated catalog. The saved-turn regression reads the three
+notices and the Space Dock's 200 kT argument from the player's file.
+[Saved-turn test](../tests/unit/test_turn2.cpp)
+
 Undefined owner/roster/design/check/metadata candidates are excluded before C,
 not handled as a new source error return. Compiler warnings and ASan/UBSan are
 fatal, retaining only existing unused-resource-parameter and pointer-sign source
 exclusions. Remaining providers include economy, warp, messages, low-level
 allocation and fleet registration/fuel/routing; their full contracts, native
 array/lifetime/alias and real annual/caller qualification remain with the
-existing owners. No game source, catalogs, saved layouts or baselines change.
+existing owners.

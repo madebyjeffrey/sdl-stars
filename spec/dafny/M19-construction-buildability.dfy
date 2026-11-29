@@ -14,7 +14,7 @@ module M19ConstructionBuildability {
   import G = SharedGameState
   import I = S03LookupIdentities
   import K = S03ResearchCatalog
-  datatype Entry = Entry(free: bool,design: B.Design,storedCargo: S.U16)
+  datatype Entry = Entry(free: bool,design: B.Design)
   datatype Roster = Missing | Present(entries: seq<Entry>)
   predicate RostersFit(ships: seq<Roster>,bases: seq<Roster>) {
     |ships|==16 && |bases|==16 &&
@@ -30,9 +30,9 @@ module M19ConstructionBuildability {
     else if id<0 then Outside else ShipHull(id as nat)
   }
   datatype Notice = Notice(offset: nat,cargo: S.I16)
-  function BaseNotice(storedCargo: S.U16,catalogCargo: S.U16): Notice
-    ensures BaseNotice(storedCargo,catalogCargo).offset<3
-  { Notice(R.BaseMessage(storedCargo),E.Word(catalogCargo)) }
+  function BaseNotice(catalogCargo: S.U16): Notice
+    ensures BaseNotice(catalogCargo).offset<3
+  { Notice(R.BaseMessage(catalogCargo),E.Word(catalogCargo)) }
   datatype Event = RosterRead(base: bool,owner: S.I16) | DesignRead(base: bool,rawIndex: int)
     | Availability(index: nat,base: bool) | FailureNotice(index: nat) | HullRead(hull: S.U16)
   datatype Stage = Rejected | ShipReady(index: nat) | BaseReady(index: nat,hull: HullAddress) | Undefined(reason: string)
@@ -95,12 +95,12 @@ module M19ConstructionBuildability {
     ensures !HullMetadata(hull).Outside?
   { E.WordPreserves(hull); }
   lemma {:isolate_assertions} MetadataVectors() {
-    E.WordPreserves(0);E.WordPreserves(32);E.WordPreserves(36);E.WordPreserves(37);E.WordPreserves(288);
+    E.WordPreserves(0);E.WordPreserves(32);E.WordPreserves(36);E.WordPreserves(37);E.WordPreserves(200);E.WordPreserves(288);
     assert C.Pow2(4)==16 && C.Pow2(8)==256 && C.Pow2(12)==4096 && C.Pow2(15)==32768 && C.Pow2(16)==65536;
     assert E.Word(32768)==-32768;
     assert HullMetadata(0)==ShipHull(0) && HullMetadata(32)==BaseHull(0) && HullMetadata(36)==BaseHull(4);
     assert HullMetadata(37)==Outside && HullMetadata(288)==Outside && HullMetadata(32768)==Outside;
     assert B.HullRequest(288).item==0 && B.HullRequest(288).mask==1024;
-    assert BaseNotice(0,0)==Notice(0,0) && BaseNotice(1,65535)==Notice(1,-1) && BaseNotice(65535,0)==Notice(2,0);
+    assert BaseNotice(0)==Notice(0,0) && BaseNotice(200)==Notice(1,200) && BaseNotice(65535)==Notice(2,-1);
   }
 }

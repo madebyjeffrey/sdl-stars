@@ -54,7 +54,7 @@ module M19ConstructionEffects {
   function Downgrade(hadBase: bool,oldHull: S.U16,newHull: S.U16): bool {
     hadBase && N.Signed16(oldHull)>N.Signed16(newHull)
   }
-  function BaseMessage(cargo: S.U16): nat { if cargo==0 then 0 else if cargo==65535 then 2 else 1 }
+  function BaseMessage(catalogCargo: S.U16): nat { if catalogCargo==0 then 0 else if catalogCargo==65535 then 2 else 1 }
   datatype BaseEvent = Availability | BuiltNotice | InvalidateShips | WarpBefore | DecrementOld
     | SetBase | WarpAfter | SetFling | ClearFling | InvalidatePackets | IncrementNew | ReturnTrue | ReturnFalse
   function BasePlan(free: bool,canBuild: bool,priorBase: bool,commitBase: bool,oldHull: S.U16,newHull: S.U16,

@@ -1,7 +1,7 @@
 # M19 — Applying completed construction
 
-Status: observed behavior, reviewed 2026-10-25 at
-`e3222eb1fbdb01d68067231b5d5ef14a71759b30` with existing specification work.
+Status: observed behavior. The effects were reviewed 2026-10-25 at
+`e3222eb1fbdb01d68067231b5d5ef14a71759b30`. Issue #111 updates the notice rule.
 This companion supports [M19-US01](M19-game-rules-and-resolution.md#m19-us01),
 [M19-US03](M19-game-rules-and-resolution.md#m19-us03) and
 [M19-US04](M19-game-rules-and-resolution.md#m19-us04). Fleet-stack rules also
@@ -90,9 +90,9 @@ does not imply a positive new object quantity.
 
 ## Starbase replacement and queue invalidation
 
-`BaseMessage` selects the built-base message variant from the new design's stored
-cargo (zero, positive, or 65535); its payload uses the separately looked-up hull
-catalog cargo. Free designs short-circuit availability checking.
+`BaseMessage` selects the built-base message variant using the new hull's
+catalog shipbuilding limit. `FBuildObject` passes the same limit as the numeric
+message argument. Free designs short-circuit availability checking.
 [M11's design check](M11-design-buildability.md) now owns the complete availability
 producer, including hull/occupied-slot ordering, exact status=1 and ordinary
 player-context restoration. The [eligibility integration companion](M19-construction-buildability.md)

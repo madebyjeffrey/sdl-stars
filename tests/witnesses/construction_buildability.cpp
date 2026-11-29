@@ -118,7 +118,7 @@ int main(int argc, char **argv) {
             planetExpected.isb = index;
             int      raw = (int16_t)(uint16_t)data[6];
             unsigned cargo = raw >= 32 ? rghuldefSB[raw - 32].hul.wtCargoMax : rghuldef[raw].hul.wtCargoMax;
-            CHECK(messageIds[0] == idmHasBuiltNew + (data[17] == 0 ? 0 : data[17] == 65535 ? 2 : 1));
+            CHECK(messageIds[0] == idmHasBuiltNew + (cargo == 0 ? 0 : cargo == 65535 ? 2 : 1));
             CHECK(messageArgs[0][2] == (int16_t)cargo);
             CHECK(warpCalls == 1 && !packetKills);
             CHECK(shipKills == (data[1] && (int16_t)baseExpected[data[21]].hul.ihuldef > (int16_t)(uint16_t)data[6]));

@@ -280,9 +280,74 @@ static void test_UpdatePlayerScores_ignores_loading_after_production(void) {
     TEST_CHECK_(cResLoaded == cResPlain, "score shows %ld resources after loading %ld, %ld without", (long)cResLoaded, (long)wtLoaded, (long)cResPlain);
 }
 
+static void test_FBuildObject_reports_starbase_shipbuilding_capacity(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const HulDef rgihuldef[] = {ihuldefOrbitalFort, ihuldefSpaceDock, ihuldefSpaceStation};
+    const MessageId rgidm[] = {idmHasBuiltNew, idmHasBuiltNewShipsKtTotalHull, idmHasBuiltNewShipsAnySizeCan};
+    std::array<std::int32_t, 4> rgMinerals{};
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("FBuildObject_shipyard_notices", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl && lppl->fStarbase);
+    const auto idpl = lppl->id;
+    app.state.rgplr[0].grbitAttr = static_cast<RaceTraitBits>(app.state.rgplr[0].grbitAttr | grbitRaceISB);
+    for (auto &iTech : app.state.rgplr[0].rgTech) {
+        iTech = 26;
+    }
+    ResetMessages(app);
+    for (std::int16_t i = 0; i < 3; i++) {
+        const std::int16_t isb = i + 1;
+        SHDEF *lpshdef = app.state.rglpshdefSB[0] + isb;
+        *lpshdef = {};
+        lpshdef->hul = LphuldefFromId(rgihuldef[i])->hul;
+        for (auto &hs : std::span(lpshdef->hul.rghs, lpshdef->hul.chs)) {
+            hs.cItem = 0;
+        }
+        // A built design carries no cargo. The hull template holds the shipyard limit.
+        lpshdef->hul.wtCargoMax = 0;
+        lpshdef->det = detAll;
+        lpshdef->ishdef = isb;
+        TEST_ASSERT(FBuildObject(app, lppl, grobjFleet, isb + 16, 1, rgMinerals));
+        TEST_CHECK(lppl->isb == isb);
+    }
+
+    TEST_ASSERT_(app.state.cMsg == 3, "before saving: %d messages", app.state.cMsg);
+    TEST_ASSERT(FStarsTestSaveGame(app));
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    std::int16_t iNotice = 0;
+    for (std::int16_t i = 0; i < app.state.cMsg; i++) {
+        const auto mb = FGetNMsgbig(app, static_cast<MessageId>(i));
+        TEST_ASSERT(mb);
+        if (mb->iMsg != idmHasBuiltNew && mb->iMsg != idmHasBuiltNewShipsKtTotalHull && mb->iMsg != idmHasBuiltNewShipsAnySizeCan) {
+            continue;
+        }
+        TEST_ASSERT(iNotice < 3);
+        TEST_CHECK(mb->iMsg == rgidm[iNotice]);
+        TEST_CHECK(mb->wGoto == static_cast<MsgGoto>(idpl));
+        TEST_CHECK(mb->rgParam[0] == idpl);
+        TEST_CHECK(mb->rgParam[1] == 17 + iNotice);
+        if (rgidm[iNotice] == idmHasBuiltNewShipsKtTotalHull) {
+            TEST_CHECK(mb->rgParam[2] == 200);
+        }
+        iNotice++;
+    }
+    TEST_CHECK_(iNotice == 3, "after loading: %d shipyard notices of %d messages", iNotice, app.state.cMsg);
+}
+
 TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
              {"mine notices match each field", test_mine_notices_match_each_field},
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
+             {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
              {NULL, NULL}};
