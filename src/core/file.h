@@ -22,7 +22,7 @@ void    UpdateBattleRecords(APPSESSION &app);
 void    DestroyCurGame(APPSESSION &app);
 void    FileError(APPSESSION &app, StringId ids);
 void    GetFileStatus(APPSESSION &app, std::int16_t dt, std::int16_t iPlayer);
-std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md);
+std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md, bool fAllowDraft = false);
 std::int16_t FNewTurnAvail(APPSESSION &app, std::int16_t idPlayer);
 std::int16_t FCheckFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, MdMark md);
 // Peek a bounded tutorial header or complete encoded record without advancing.

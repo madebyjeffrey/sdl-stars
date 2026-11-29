@@ -4,6 +4,9 @@
 #include "uistate.h"
 #endif
 #include "callbackcontext.h"
+#include "turn_io.h"
+#include <utility>
+#include <vector>
 
 #include "stars_test.h"
 
@@ -38,6 +41,106 @@ static int16_t IdflAddScout(APPSESSION &app, int16_t *pish) {
     lpfl->pt = app.state.rgptPlan[lppl->id];
     *pish = ish;
     return lpfl->id;
+}
+
+static std::vector<std::pair<MessageId, std::int16_t>> rgMineNotices;
+
+static std::int16_t CaptureMineNotice(APPSESSION &, std::int16_t, MessageId idm, MsgGoto, std::int16_t,
+                                     std::int16_t cMine, std::int16_t, std::int16_t, std::int16_t, std::int16_t, std::int16_t) {
+    rgMineNotices.emplace_back(idm, cMine);
+    return 1;
+}
+
+static void test_mine_notices_match_each_field(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    int16_t ish;
+    int16_t idfl;
+    FLEET *lpfl;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("mine_notices_match_each_field", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    SetRaceStat(&app.state.rgplr[0], rsMajorAdv, raMines);
+    idfl = IdflAddScout(app, &ish);
+    TEST_ASSERT(idfl >= 0);
+    lpfl = LpflFromId(app, idfl);
+    TEST_ASSERT(lpfl);
+    HUL &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefMiniMineLayer)->hul;
+    hul.rghs[1].iItem = iminesMineDispenser50;
+    hul.rghs[1].cItem = 2;
+    hul.rghs[2].iItem = iminesSpeedTrap20;
+    hul.rghs[2].cItem = 1;
+    ORDER &ord = lpfl->lpplord->rgord()[0];
+    ord.grTask = grTaskLayMines;
+    ord.tsell().iPlrX = 5;
+    lpfl->fHereAllTurn = 1;
+
+    TURNIO turnIO = TurnIO();
+    turnIO.pfnMessage = CaptureMineNotice;
+    TURNIOSCOPE turnScope(turnIO);
+    rgMineNotices.clear();
+    SatisfyOrders(app, 3);
+    const std::vector<std::pair<MessageId, std::int16_t>> rgNew = {
+        {idmHasDispersedMines, 200}, {idmHasDispersedMines, 40},
+    };
+    TEST_CHECK(rgMineNotices == rgNew);
+
+    // Eight light-years is inside the standard field and outside the speed trap.
+    lpfl->pt.x += 8;
+    lpfl->fHereAllTurn = 0;
+    rgMineNotices.clear();
+    SatisfyOrders(app, 3);
+    const std::vector<std::pair<MessageId, std::int16_t>> rgMixed = {
+        {idmHasIncreasedMinefieldMines, 100}, {idmHasDispersedMines, 20},
+    };
+    TEST_CHECK(rgMineNotices == rgMixed);
+    const THING *lpthStandard = LpthFromId(app, 0);
+    const THING *lpthSpeed = LpthFromId(app, 2);
+    TEST_CHECK(lpthStandard && lpthStandard->thm().iType() == mineStandard && lpthStandard->thm().cMines() == 300);
+    TEST_CHECK(lpthSpeed && lpthSpeed->thm().iType() == mineSpeedBump && lpthSpeed->thm().cMines() == 20);
+}
+
+static void test_minefield_allocation_uses_last_slot(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    THING *lpth;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("minefield_allocation_uses_last_slot", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0)
+        FreeLpth(app, app.state.lpThings);
+    for (int16_t i = 0; i < 511; ++i) {
+        lpth = LpthNew(app, 0, ithMinefield);
+        TEST_ASSERT(lpth && lpth->id() == i);
+    }
+
+    for (const bool fWormhole : {false, true}) {
+        if (fWormhole)
+            TEST_ASSERT(LpthNew(app, 0, ithWormhole));
+        lpth = LpthNew(app, 0, ithMinefield);
+        TEST_ASSERT_(lpth, "slot 511 with %s", fWormhole ? "a following wormhole" : "no following object");
+        TEST_CHECK(lpth->id() == 511 && lpth->ith() == ithMinefield);
+        TEST_CHECK(!LpthNew(app, 0, ithMinefield));
+        if (fWormhole)
+            TEST_CHECK(lpth[1].ith() == ithWormhole && lpth[1].id() == 0);
+        else
+            FreeLpth(app, lpth);
+    }
 }
 
 // A detonating minefield over a fleet crashed the native build:
@@ -244,5 +347,7 @@ static void test_FBuildObject_reports_starbase_shipbuilding_capacity(void) {
 TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
+             {"mine notices match each field", test_mine_notices_match_each_field},
+             {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
              {NULL, NULL}};

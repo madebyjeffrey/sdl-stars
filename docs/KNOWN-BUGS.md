@@ -35,6 +35,14 @@ Fill and wait thresholds now multiply before division for large fleets (#118).
 Mining pickups draw from the fleet's hold before eligible surface stock and
 count the amount actually transferred (#120).
 
+## Long convoys leave followers behind when the leader has a higher fleet ID — fixed
+
+`FGenerateTurnContents` stopped propagating standing follow orders after
+eight scans of the fleet list. It now continues as long as a scan gives
+another follower its next waypoint. Cycles still finish the scan without
+receiving a waypoint. A 12-fleet convoy now arrives in either fleet ID
+order in the host and player saves (#112).
+
 ## Game library rejects combined player turns — fixed
 
 After a missed deadline, the host appends a new turn segment to the
@@ -237,6 +245,14 @@ transaction's lock before checking its roster and orders. The batch test
 keeps the pending game's draft in both list orders. The single-game test
 redelivers a previous submission and verifies that the host waits for current
 orders before advancing.
+
+`log.cpp`, `FCheckLogFile`: the `-v` receipt report accepted an unsubmitted
+draft because it inspected the orders outside turn generation (#115). It now
+checks the submission flag after validating the file, so invalid drafts
+receive their file error and valid drafts are partially done. The
+conditional-host tests also cover the existing readiness check for orders
+from a different universe or generation (#116) and for an eliminated seat
+with no orders (#117).
 
 ## Memory-backed records lack source bounds — fixed on develop
 
@@ -954,6 +970,13 @@ before shield reduction. Excess damage on a destroyed cheap design is not
 redistributed; a tough first design can instead absorb it. Engine counts and
 shield reduction affect actual results.
 
+### Mine laying reports a new speed trap as an increase — fixed
+
+`SatisfyOrders` kept the previous field type's notice when it enlarged a
+standard field and then created a speed trap. Each mine type now selects its
+notice independently. The test checks both notices and both field totals
+when the same fleet lays two types of mines (#114).
+
 ### Exploding Minefield Dodge — fixed in 2.8
 
 `turn2.c`: `ThingDecay`; `turn.c`: `FTravelThroughMineFields`.
@@ -1030,8 +1053,8 @@ a 32767 limit check. Counts crossing that boundary become negative, while many
 generation loops only process positive counts. This locates the overflow;
 the distinct manual-versus-waypoint recovery/loss outcomes require reproduction.
 Other stated limits are represented by the 512-fleet checks, 16 ship-design
-and 10 base-design slots, and battle token admission described above; the
-complete 512-minefield allocation limit has not been audited here.
+and 10 base-design slots, and battle token admission described above.
+Minefield allocation allows 512 IDs per player (#121).
 
 **2.8:** confirmed by `tests/unit/test_ship.cpp`. A waypoint merge of 32000
 and 1000 ships of a design left -32536, and merging all fleets at a
@@ -1040,6 +1063,14 @@ the count to 32766 and lost the rest. `Merge2Fleets` now moves only the
 ships that fit and leaves the others in their fleet; `FFleetMergeAll`
 leaves out a fleet whose ships wouldn't fit. Moving ships between two
 fleets in the client's transfer dialog was not changed.
+
+### A wormhole prevents allocation of the last minefield slot — fixed
+
+`LpthNew` rejected minefield ID 511 when a wormhole followed the first 511
+fields in the object list. It now checks whether the candidate ID is
+occupied before enforcing the nine-bit limit. The test checks that ID 511
+is available with or without a wormhole and that a full set rejects another
+field (#121).
 
 ### Race File Name Overrun — fixed in 2.9
 

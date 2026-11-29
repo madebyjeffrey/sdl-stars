@@ -15,6 +15,9 @@ produce different results from a 2.6j host for the same turn.
 - **Host results:** Loading from a mining fleet draws from its hold first and
   then from the eligible planet surface, conserving cargo (#120).
 
+- **Host results:** Standing follow orders carry the lead fleet’s waypoint
+  through the whole convoy regardless of fleet ID order (#112).
+
 - Home, End, Up and Down navigate the fleet battle-plan dropdown.
   Return applies the highlighted plan, and Escape cancels the open list (#108).
 
@@ -42,6 +45,11 @@ produce different results from a 2.6j host for the same turn.
 
 - **Host results:** Packet terraforming sends the colony notice to the colony
   owner. The packet sender receives the sender's notice (#110).
+
+- **Host results:** A mine layer reports a new field for each mine type it
+  disperses when it also increases an existing field of another type (#114).
+- **Host results:** A player can create a minefield in the last free slot even
+  when wormholes are present (#121).
 
 - **Host results:** Starbase completion notices use the hull's shipbuilding
   limit. Space Docks report their 200 kT limit and Space Stations report that
@@ -71,6 +79,9 @@ produce different results from a 2.6j host for the same turn.
   orders. Single games and batch entries wait for current human submissions,
   including when an older submission is redelivered (#94, #100). A host-file
   load failure exits with status 2.
+
+- The host's status report (`-v`) lists a player's saved draft as partially
+  done until the player submits it (#115).
 
 - Hosted turn generation creates missing player turn files when advancing a host-only or partial game. A failed generation restores the previous host, orders, turns and backups, and stops the batch with exit status 2.
 

@@ -254,12 +254,20 @@ int main(void) {
                 if (isFree || !available)
                     CHECK(messages == !base);
             }
-    const uint16_t cargos[] = {0, 1, 65535};
-    for (unsigned cargo = 0; cargo < 3; cargo++) {
-        reset(app);
-        bases[0].hul.wtCargoMax = cargos[cargo];
-        CHECK(call(app, 2, 16, 1));
-        CHECK(messageIds[0] == idmHasBuiltNew + (cargo == 0 ? 0 : cargo == 2 ? 2 : 1) && messageArgs[0][2] == 123 && catalogCalls == 1);
+    const std::uint16_t rgwtDesign[] = {0, 1, 65535};
+    const struct {
+        std::uint16_t wtCatalog;
+        std::int16_t wtMessage;
+        MessageId idm;
+    } rgcase[] = {{0, 0, idmHasBuiltNew}, {200, 200, idmHasBuiltNewShipsKtTotalHull}, {65535, -1, idmHasBuiltNewShipsAnySizeCan}};
+    for (const auto &notice : rgcase) {
+        for (const std::uint16_t wtDesign : rgwtDesign) {
+            reset(app);
+            bases[0].hul.wtCargoMax = wtDesign;
+            catalogHull.hul.wtCargoMax = notice.wtCatalog;
+            CHECK(call(app, 2, 16, 1));
+            CHECK(messages == 1 && messageIds[0] == notice.idm && messageArgs[0][2] == notice.wtMessage && catalogCalls == 1);
+        }
     }
     reset(app);
     planet.fStarbase = 1;
