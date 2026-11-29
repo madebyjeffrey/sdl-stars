@@ -108,6 +108,41 @@ static void test_mine_notices_match_each_field(void) {
     TEST_CHECK(lpthSpeed && lpthSpeed->thm().iType() == mineSpeedBump && lpthSpeed->thm().cMines() == 20);
 }
 
+static void test_minefield_allocation_uses_last_slot(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    THING *lpth;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("minefield_allocation_uses_last_slot", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0)
+        FreeLpth(app, app.state.lpThings);
+    for (int16_t i = 0; i < 511; ++i) {
+        lpth = LpthNew(app, 0, ithMinefield);
+        TEST_ASSERT(lpth && lpth->id() == i);
+    }
+
+    for (const bool fWormhole : {false, true}) {
+        if (fWormhole)
+            TEST_ASSERT(LpthNew(app, 0, ithWormhole));
+        lpth = LpthNew(app, 0, ithMinefield);
+        TEST_ASSERT_(lpth, "slot 511 with %s", fWormhole ? "a following wormhole" : "no following object");
+        TEST_CHECK(lpth->id() == 511 && lpth->ith() == ithMinefield);
+        TEST_CHECK(!LpthNew(app, 0, ithMinefield));
+        if (fWormhole)
+            TEST_CHECK(lpth[1].ith() == ithWormhole && lpth[1].id() == 0);
+        else
+            FreeLpth(app, lpth);
+    }
+}
+
 // A detonating minefield over a fleet crashed the native build:
 // FTravelThroughMineFields read the travel distance through ThingDecay's
 // NULL pointer, which Win16 read harmlessly from the start of its data
@@ -249,4 +284,5 @@ TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonatio
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
              {"mine notices match each field", test_mine_notices_match_each_field},
+             {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {NULL, NULL}};

@@ -1025,8 +1025,8 @@ a 32767 limit check. Counts crossing that boundary become negative, while many
 generation loops only process positive counts. This locates the overflow;
 the distinct manual-versus-waypoint recovery/loss outcomes require reproduction.
 Other stated limits are represented by the 512-fleet checks, 16 ship-design
-and 10 base-design slots, and battle token admission described above; the
-complete 512-minefield allocation limit has not been audited here.
+and 10 base-design slots, and battle token admission described above.
+Minefield allocation allows 512 IDs per player (#121).
 
 **2.8:** confirmed by `tests/unit/test_ship.cpp`. A waypoint merge of 32000
 and 1000 ships of a design left -32536, and merging all fleets at a
@@ -1035,6 +1035,14 @@ the count to 32766 and lost the rest. `Merge2Fleets` now moves only the
 ships that fit and leaves the others in their fleet; `FFleetMergeAll`
 leaves out a fleet whose ships wouldn't fit. Moving ships between two
 fleets in the client's transfer dialog was not changed.
+
+### A wormhole prevents allocation of the last minefield slot — fixed
+
+`LpthNew` rejected minefield ID 511 when a wormhole followed the first 511
+fields in the object list. It now checks whether the candidate ID is
+occupied before enforcing the nine-bit limit. The test checks that ID 511
+is available with or without a wormhole and that a full set rejects another
+field (#121).
 
 ### Race File Name Overrun — fixed in 2.9
 
