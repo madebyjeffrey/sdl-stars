@@ -962,12 +962,22 @@ void ShipCommandProc(APPSESSION &app, HWND hwnd, WPARAM wParam, LPARAM lParam) {
     } else if (reinterpret_cast<HWND>(lParam) == app.lpui->rghwndOrderDD[0]) {
         if (HIWORD(wParam) == 1) {
             lSel = ControlIO().pfnSendMessage(app.lpui->rghwndOrderDD[0], win32::CB_GETCURSEL, 0, 0);
-            if (LOWORD(lSel) != app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct].grTask) {
-                if (lSel == 3 || app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct].grTask == grTaskMine) {
+            ORDER &ordTask = app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct];
+            if (LOWORD(lSel) != ordTask.grTask) {
+                if (lSel == 3 || ordTask.grTask == grTaskMine) {
                     ControlIO().pfnInvalidateRect(app.lpui->hwndMine, nullptr, 1);
                 }
-                app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct].grTask = LOWORD(lSel);
-                app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct].txp = {};
+                const bool fResetTarget = app.state.sel.iwpAct == 0 && ordTask.grTask == grTaskXfer &&
+                    ordTask.grobj == grobjFleet && LOWORD(lSel) != grTaskMerge;
+                if (fResetTarget) {
+                    // A supplier is a task target. Clearing it avoids an implicit follow order.
+                    const auto idPlanet = app.state.sel.fl.idPlanet;
+                    ordTask.grobj = idPlanet == idPlanetDeepSpace ? grobjOther : grobjPlanet;
+                    ordTask.id = idPlanet == idPlanetDeepSpace ? 0 : idPlanet;
+                    ordTask.pt = app.state.sel.fl.pt;
+                }
+                ordTask.grTask = LOWORD(lSel);
+                ordTask.txp = {};
                 switch (LOWORD(lSel)) {
                 case 7:
                     app.state.sel.fl.lpplord->rgord()[app.state.sel.iwpAct].tptl().iDist = 0;
@@ -1012,7 +1022,10 @@ void ShipCommandProc(APPSESSION &app, HWND hwnd, WPARAM wParam, LPARAM lParam) {
                     }
                 }
                 FleetQueryIO().pfnLookup(app, idWriteBack, &app.state.sel.fl);
-                ControlIO().pfnUpdateOrdersDDs(app, 1);
+                if (fResetTarget)
+                    FillOrdersLB(app);
+                else
+                    ControlIO().pfnUpdateOrdersDDs(app, 1);
                 ControlIO().pfnDrawPlanShip(app, nullptr, static_cast<TileBits>(tileStarbaseOrWaypoint | tileErase));
             }
         }
