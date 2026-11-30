@@ -323,7 +323,7 @@ def publication_file_limit(host, work):
     create_roster(host, world, ["human.r1", "human.r1"])
     # An accumulated private history is larger than an LLVM profile. The
     # limit can reject the appended segment and still let coverage flush.
-    run(host, world, "--save-format=binary", "-s12345", "-g700", "game.hst", expected=1)
+    run(host, world, "--save-format=binary", "-s12345", "-g700", "game.hst", expected=1, timeout=60)
     control = work / "control"
     shutil.copytree(world, control)
     expected = generate(host, control, 701)

@@ -11,8 +11,8 @@ import tempfile
 from utf8_fixtures import copy_utf8_fixture
 
 
-def run(host, work, *args, expected=0):
-    result = subprocess.run([host, *args], cwd=work, capture_output=True, timeout=30)
+def run(host, work, *args, expected=0, timeout=30):
+    result = subprocess.run([host, *args], cwd=work, capture_output=True, timeout=timeout)
     if expected is not None:
         assert result.returncode == expected, (args, result.returncode, result.stderr)
     return result
