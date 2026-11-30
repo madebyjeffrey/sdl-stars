@@ -6,6 +6,11 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results**
+  Count all queued colony landings during turn generation. More than
+  1,000 landings previously discarded the excess colonists and could alter
+  the winner of a contested planet (#151).
+
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
   regardless of player seat order (#119).

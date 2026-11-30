@@ -17,6 +17,13 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## The colonization queue could drop landings after 1,000 entries — fixed
+
+`FQueueColonistDrop` rejected additional landings even as their fleets
+were removed. The host now grows the same queue for colonization orders
+and replayed cargo transfers. Matching entries still accumulate by fleet
+and destination, and landings resolve in their original order (#151).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the

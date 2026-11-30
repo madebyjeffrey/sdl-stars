@@ -804,9 +804,9 @@ void DropColonists(APPSESSION &app) {
     std::int16_t  iTech;
     std::int16_t  iBonus;
 
-    if (app.state.cColDrop != 0) {
-        lpcdCur = app.state.lpcd;
-        lpcdMax = app.state.lpcd + app.state.cColDrop;
+    if (!app.state.lpcd.empty()) {
+        lpcdCur = app.state.lpcd.data();
+        lpcdMax = lpcdCur + app.state.lpcd.size();
         for (; lpcdCur < lpcdMax; lpcdCur++) {
             if (lpcdCur->idPlanetDst != idplNone && lpcdCur->cColonist != 0) {
                 std::ranges::fill(rgcCol, 0);
@@ -1010,7 +1010,7 @@ void DropColonists(APPSESSION &app) {
             }
         IncCur:;
         }
-        app.state.cColDrop = 0;
+        app.state.lpcd.clear();
     }
     return;
 }
@@ -1212,29 +1212,17 @@ void RemoteTerraforming(APPSESSION &app) {
 }
 
 std::int16_t FQueueColonistDrop(APPSESSION &app, FLEET *lpfl, PLANET *lppl, std::int32_t cColonists) {
-    std::int16_t  iColDrop;
-    COLDROP *lpcdT;
-
     if (cColonists <= 0) {
         return 1;
     }
-    iColDrop = 0;
-    lpcdT = app.state.lpcd;
-    for (; iColDrop < app.state.cColDrop && (lpcdT->idFleetSrc != lpfl->id || lpcdT->idPlanetDst != lppl->id); iColDrop++) {
-        lpcdT++;
+    const auto iColDrop = std::ranges::find_if(app.state.lpcd, [&](const COLDROP &cd) {
+        return cd.idFleetSrc == lpfl->id && cd.idPlanetDst == lppl->id;
+    });
+    if (iColDrop == app.state.lpcd.end()) {
+        app.state.lpcd.push_back(COLDROP{lpfl->id, lpfl->iPlayer, lppl->id, true, 0, cColonists});
+    } else {
+        iColDrop->cColonist += cColonists;
     }
-    if (iColDrop == app.state.cColDrop) {
-        if (app.state.cColDrop >= 1000) {
-            return 0;
-        }
-        lpcdT->idFleetSrc = lpfl->id;
-        lpcdT->idPlr = lpfl->iPlayer;
-        lpcdT->idPlanetDst = lppl->id;
-        lpcdT->cColonist = 0;
-        lpcdT->fCanColonize = 1;
-        app.state.cColDrop++;
-    }
-    lpcdT->cColonist += cColonists;
     return LOWORD(cColonists);
 }
 

@@ -771,7 +771,57 @@ static void test_planet_transport_requires_orbit(void) {
     TEST_CHECK(lpflDeep->lpplord->rgord()[0].grTask == grTaskNone);
 }
 
-TEST_LIST = {{"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
+static void test_colonize_more_than_one_thousand_landings(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("colonization-queue-capacity", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str(), szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 2));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+
+    const auto rgpl = std::span{app.state.lpPlanets, static_cast<std::size_t>(app.state.cPlanet)};
+    auto lppl = std::ranges::find_if(rgpl, [](const PLANET &pl) { return pl.iPlayer == iplrNone; });
+    TEST_ASSERT(lppl != rgpl.end());
+    const auto idPlanet = lppl->id;
+    std::ranges::fill(lppl->rgEnvVar, 50);
+    lppl->fArtifact = 0;
+    std::int16_t rgidFleetLast[2];
+    for (std::int16_t iplr = 0; iplr < 2; ++iplr) {
+        std::int16_t ihs;
+        const auto ish = IshColonyDesign(app, iplr, &ihs);
+        TEST_ASSERT(ish >= 0);
+        for (std::int16_t ifl = 0; ifl < 500 + iplr; ++ifl) {
+            FLEET *lpfl = LpflStarsTestAddFleet(app, iplr, idPlanet, ish, 1);
+            lpfl->rgwtMin[3] = 25;
+            lpfl->lpplord->rgord()[0].grTask = grTaskColonize;
+            rgidFleetLast[iplr] = lpfl->id;
+        }
+        TEST_CHECK(app.state.rgplr[iplr].cFleet <= 512);
+    }
+    TEST_ASSERT(FStarsTestSaveHost(app));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    const PLANET *lpplColony = LpplFromId(app, idPlanet);
+    TEST_ASSERT(lpplColony);
+    TEST_CHECK(lpplColony->iPlayer == 1 && lpplColony->rgwtMin[3] > 0);
+    TEST_CHECK(!LpflFromId(app, rgidFleetLast[0]) && !LpflFromId(app, rgidFleetLast[1]));
+
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 1));
+    lpplColony = LpplFromId(app, idPlanet);
+    TEST_ASSERT(lpplColony);
+    TEST_CHECK(lpplColony->iPlayer == 1 && lpplColony->rgwtMin[3] > 0);
+}
+
+TEST_LIST = {{"all 1001 simultaneous colonization landings are counted", test_colonize_more_than_one_thousand_landings},
+             {"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
              {"simultaneous colonization uses the runner-up's combat strength", test_DropColonists_uses_runner_up},
              {"steal minerals", test_steal_minerals},
              {"steal colonists refused", test_steal_colonists_refused},
