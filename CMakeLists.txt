@@ -390,6 +390,26 @@ if(STARS_BUILD_TESTS)
     set_tests_properties(test_record_layout PROPERTIES LABELS "build" TIMEOUT 30)
 endif()
 
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS)
+    add_library(stars_file_inspection STATIC src/core/libraryinspect.cpp)
+    # Keep the game's strings.h out of libc's angle-bracket header search.
+    target_compile_options(stars_file_inspection PUBLIC
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${PROJECT_SOURCE_DIR}/src/core\">"
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${STARS_GENERATED_DIR}\">")
+    add_dependencies(stars_file_inspection stars_data stars_text)
+    target_link_libraries(stars_file_inspection PUBLIC stars_filesystem PRIVATE stars_sanitizers)
+    target_compile_options(stars_file_inspection PRIVATE -Wall -Wextra -Werror -fsigned-char)
+endif()
+
+if(STARS_BUILD_TESTS)
+    add_executable(stars-test-file-inspection tests/compat/file_inspection.cpp)
+    target_link_libraries(stars-test-file-inspection PRIVATE stars_file_inspection)
+    target_compile_options(stars-test-file-inspection PRIVATE -Wall -Wextra -Wpedantic -Werror -fsigned-char)
+    add_test(NAME test_file_inspection_contract COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/compat/test_file_inspection.py" "$<TARGET_FILE:stars-test-file-inspection>")
+    set_tests_properties(test_file_inspection_contract PROPERTIES LABELS "file-inspection" TIMEOUT 60)
+endif()
+
 if(STARS_BUILD_SDL_CLIENT)
     if(STARS_BUILD_TESTS)
         add_executable(stars-test-filesystem tests/compat/filesystem.cpp)
@@ -399,6 +419,7 @@ if(STARS_BUILD_SDL_CLIENT)
         set_tests_properties(win32_utf8_filesystem PROPERTIES LABELS compat TIMEOUT 30)
     endif()
     include(cmake/sdl-client.cmake)
+    target_link_libraries(stars-ui-compat-check PUBLIC stars_file_inspection)
     if(TARGET stars-compat-client-startup)
         add_test(NAME win32_client_newgame_create_failure_dummy COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/tests/compat/run_newgame.py" "$<TARGET_FILE:stars-compat-client-startup>" --create-failure)

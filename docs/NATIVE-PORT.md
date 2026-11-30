@@ -54,6 +54,10 @@ strict diagnostics. Explicit record codecs preserve wire layouts independently
 of the inventoried private runtime packing and physical arena geometry; the
 [B ledger](CPP-B-IMPLEMENTATION.md) records final platform qualification.
 
+The `stars_file_inspection` library checks saved-game envelopes and framing
+using the core wire declarations and filesystem service. The desktop
+uses it during game import and export.
+
 Stored enums have explicit C++ underlying types (`uint16_t`, `int16_t` or
 `uint32_t`) with their original constant and type names. Text/data generators
 emit native C++ declarations and `constinit` catalogs. Historical integer/wire
