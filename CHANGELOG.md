@@ -8,6 +8,18 @@ produce different results from a 2.6j host for the same turn.
 
 - **Host results** — A complete mobile ship design saved with zero slots
   regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
+- A failed final turn publication reports the host save write error after
+  rollback, including during otherwise quiet hosting (#166).
+
+- **Host results:** Forced generation rejects a current submission that it
+  fails to read, preserving the game for a retry after the orders are replaced
+  (#149).
+
+- Host validation exits with status 2 when it cannot load the host save
+  (#144).
+
+- The host batch command returns failure status 2 when it rejects a later
+  batch entry. Turns already generated remain committed (#143).
 
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force

@@ -247,6 +247,29 @@ copying beyond the path. Real tests reproduce the LF truncation and exercise
 both initial and later names through two generated games, with rejection of a
 later overlong path. The separate batch-size wrapping repair is recorded above.
 
+`FRunCmdLine` previously retained a successful generation status when it
+rejected a later path. It now returns failure status 2 while preserving
+already committed turns (#143).
+
+## Host validation reports success without a host save — fixed
+
+`FRunCmdLine` returned success without a validation report when the host save
+failed to load. Validation now exits with status 2 on load failure (#144).
+
+## Forced hosting ignores a truncated current submission — fixed
+
+`FGenerateTurnContents` aborted when order replay failed after a successful
+read but advanced if reading the orders failed. Both cases now abort and
+roll back generation. `VerifyTurns` reports corruption if its read or replay
+fails (#149).
+
+## Turn publication failure can roll back silently — fixed
+
+`MdGenerateTurn` reported a failed save-family commit through a file-error
+path that could suppress the alert. It now reports the host save write error
+after rolling back and releasing the transaction lock. The previous game
+and submitted orders remain available for retry (#166).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the
