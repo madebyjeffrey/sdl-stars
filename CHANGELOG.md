@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Minefield crossings retain all disjoint intervals and check
+  them in order of entry along the route (#147). The smallai4 native regression
+  first changes at turn 135 (2535), with its first affected checkpoint at turn 150.
+
 - **Host results**
   Resolve simultaneous ground landings with 64-bit combat totals and preserve
   integer casualty rounding when the combined strength exceeds 32 bits (#152).
