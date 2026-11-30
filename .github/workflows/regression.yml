@@ -127,7 +127,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang cmake ninja-build \
-            python3-pip python3-venv python3-yaml
+            python3-pip python3-venv python3-yaml zlib1g-dev
 
       - name: Generate and compare all scenarios through turn 150
         run: make regression-host
