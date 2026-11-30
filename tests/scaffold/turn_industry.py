@@ -386,7 +386,8 @@ def colony_rebuild(host, work):
 
     world = work / "genesis"
     game, rows, site, _ = prepare(host, world)
-    record(rows, "fleet", FREIGHTER)["cargo"][:3] = [60] * 3
+    # Fund the rebuild from the freighter even when Genesis clears all surface minerals.
+    record(rows, "fleet", FREIGHTER)["cargo"][:3] = [60, 60, 85]
     original = site["environment"][:]
     build_at(rows, site, [(PLANET, 13, 1)])
     for year in range(1, 11):
