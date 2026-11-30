@@ -856,6 +856,190 @@ static void SetFleetDest(APPSESSION &app, FLEET *lpfl, FLEET *lpflTarget, int16_
     }
 }
 
+static void SetMoverDesign(APPSESSION &app, std::int16_t ish, HulDef ihuldef, std::int16_t iengine) {
+    auto &shdef = app.state.rglpshdef[0][ish];
+    shdef = {};
+    shdef.det = detAll;
+    shdef.ishdef = ish;
+    shdef.hul = LphuldefFromId(ihuldef)->hul;
+    for (auto &hs : shdef.hul.rghs)
+        hs = {};
+    shdef.hul.rghs[0] = {hstEngine, static_cast<std::uint16_t>(iengine), 1};
+    shdef.hul.wtEmpty += LpengineFromId(iengine)->cMass;
+}
+
+static void test_MoveFleets_reactor_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    for (const bool fFreighter : {false, true}) {
+        TEST_CASE(fFreighter ? "loaded freighter" : "scout with a free leg");
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-reactor-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        SetMoverDesign(app, 12, fFreighter ? ihuldefMediumFreighter : ihuldefScout,
+                       fFreighter ? iengineInterspace10 : iengineTransStar10);
+        SetMoverDesign(app, 13, ihuldefFuelTransport, iengineTransGalacticDrive);
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[13] = 1;
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, fFreighter ? 660 : 1);
+        lpfl->lpplord->rgord()[1].iWarp = 10;
+        lpfl->rgwtMin[0] = fFreighter ? 210 : 0;
+        lpfl->rgwtMin[4] = fFreighter ? 1200 : 0;
+
+        auto random = RandomIO();
+        random.pfnRandom = [](APPSESSION &, std::int16_t cMax) -> std::int16_t {
+            TEST_CHECK(cMax == 10);
+            return 0;
+        };
+        RANDOMIOSCOPE scope(random);
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[12] == 1 && lpfl->rgcsh[13] == 0);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + (fFreighter ? 100 : 1), "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK_(lpfl->rgwtMin[4] == (fFreighter ? 302 : 0), "fuel left %d mg", lpfl->rgwtMin[4]);
+    }
+}
+
+static void test_MoveFleets_acceleration_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    struct CASE {
+        std::int16_t dLeg;
+        std::int32_t wtFuel;
+        std::int16_t dExpected;
+    };
+    const CASE rgCases[] = {{1, 0, 1}, {1, 1, 1}, {25, 0, 1}, {25, 1, 11}};
+
+    for (const auto &cs : rgCases) {
+        TEST_CASE_("%d mg before acceleration and %d ly to the waypoint", cs.wtFuel, cs.dLeg);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-acceleration-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceStat(&app.state.rgplr[0], rsMajorAdv, raMacintosh);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 1);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        SetMoverDesign(app, 12, ihuldefScout, iengineTransStar10);
+        auto &hul = app.state.rglpshdef[0][12].hul;
+        hul.rghs[2] = {hstSpecialM, ispecialMCargoPod, 1};
+        hul.wtEmpty += rgspecialM[ispecialMCargoPod].cMass;
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, cs.dLeg);
+        lpfl->lpplord->rgord()[1].iWarp = 10;
+        lpfl->rgwtMin[3] = 29;
+        lpfl->rgwtMin[4] = cs.wtFuel;
+        TEST_ASSERT(EstFuelUse(app, lpfl, 0, 10, 1, 0) == 1);
+
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + cs.dExpected, "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK(lpfl->rgwtMin[3] == 28 && lpfl->rgwtMin[4] == (cs.dLeg == 1 ? cs.wtFuel : 0));
+    }
+}
+
+static void test_MoveFleets_mine_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+
+    struct CASE {
+        std::int16_t dLeg;
+        std::int16_t iWarp;
+        MineFieldType iMine;
+        std::int32_t wtFuel;
+        std::int32_t wtFuelExpected;
+    };
+    const CASE rgCases[] = {{1000, 10, mineStandard, 1200, 449}, {1600, 10, mineStandard, 1200, 449},
+                            {1000, 7, mineSpeedBump, 1200, 1196}, {1000, 10, mineSpeedBump, 50, 45}};
+
+    for (const auto &cs : rgCases) {
+        TEST_CASE_("%d ly leg at warp %d with %d mg", cs.dLeg, cs.iWarp, cs.wtFuel);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-mine-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceStat(&app.state.rgplr[0], rsMajorAdv, raTerra);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        app.state.rgplr[1].rgmdRelation[0] = 2;
+        SetMoverDesign(app, 12, ihuldefFuelTransport, iengineInterspace10);
+        SetMoverDesign(app, 13, ihuldefMediumFreighter, iengineInterspace10);
+        auto &hul = app.state.rglpshdef[0][13].hul;
+        hul.rghs[2] = {hstArmor, iarmorNeutronium, 1};
+        hul.wtEmpty += rgarmor[iarmorNeutronium].cMass;
+        hul.dp += rgarmor[iarmorNeutronium].dp;
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[13] = 1;
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, cs.dLeg);
+        lpfl->lpplord->rgord()[1].iWarp = cs.iWarp;
+        lpfl->rgwtMin[4] = cs.wtFuel;
+        // The test session retains Things across games. Each case crosses one field.
+        app.state.cThing = 0;
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        lpth->pt().SetX(ptStart.x + 50);
+        lpth->pt().SetY(ptStart.y);
+        lpth->thm().SetCMines(9000);
+        lpth->thm().SetIType(cs.iMine);
+
+        // Hit the same mine on the seventh roll regardless of the destination.
+        static std::int16_t cRoll;
+        cRoll = 0;
+        auto random = RandomIO();
+        random.pfnRandom = [](APPSESSION &app, std::int16_t cMax) -> std::int16_t {
+            return cMax == 1000 ? (cRoll++ < 6 ? 999 : 0) : Random(app, cMax);
+        };
+        RANDOMIOSCOPE scope(random);
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[12] == (cs.iMine == mineStandard ? 0 : 1) && lpfl->rgcsh[13] == 1);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + 6, "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK_(lpfl->rgwtMin[4] == cs.wtFuelExpected, "fuel left %d mg", lpfl->rgwtMin[4]);
+        TEST_CHECK(lpfl->lpplord->rgord()[1].iWarp == cs.iWarp);
+    }
+}
+
 // "Stuck" pursuit: A chases B, which chases C. When A caught up with B,
 // MoveFleets marked B done although it hadn't finished its own pursuit, so
 // B stopped where A caught it.
@@ -1262,6 +1446,9 @@ TEST_LIST = {{"large mineral packets annihilate large undefended colonies", test
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
+             {"MoveFleets calculates fuel for ships surviving reactor loss", test_MoveFleets_reactor_loss_fuel_budget},
+             {"MoveFleets uses surviving passenger mass after acceleration", test_MoveFleets_acceleration_loss_fuel_budget},
+             {"MoveFleets spends fuel only to a mine collision", test_MoveFleets_mine_loss_fuel_budget},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
              {"nine minefield intervals are checked in route order", test_minefield_intervals_follow_route_order},
              {"mine collision salvages only destroyed cargo", test_mine_collision_salvages_only_destroyed_cargo},

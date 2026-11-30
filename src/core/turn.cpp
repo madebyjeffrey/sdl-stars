@@ -1363,6 +1363,14 @@ void FuelFleets(APPSESSION &app) {
     return;
 }
 
+struct MINEFIELDTRAVELFUEL {
+    std::int32_t wtFuelAvailable;
+    std::int16_t dMoveUsed;
+};
+
+static MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std::optional<std::int16_t> dTravel,
+                                                     THING *lpthHit, const MINEFIELDTRAVELFUEL *lpFuel);
+
 void MoveFleets(APPSESSION &app) {
     std::int32_t dTravel;
     std::int16_t cPass;
@@ -1370,6 +1378,7 @@ void MoveFleets(APPSESSION &app) {
     double  d;
     std::int16_t fGotEnufFuel;
     std::int16_t fRanOutOfFuel;
+    bool fFuelLimited;
     ORDER  *lpord;
     POINT16 ptEnd;
     std::int16_t ifl;
@@ -1378,6 +1387,7 @@ void MoveFleets(APPSESSION &app) {
     std::int32_t pct;
     std::int16_t dMineTravel;
     MINEFIELDTRAVELRESULT mineTravel;
+    MINEFIELDTRAVELFUEL fuel;
     std::int32_t dRange;
     POINT16 ptBeg;
     std::int32_t wtFuelUsed;
@@ -1411,6 +1421,14 @@ void MoveFleets(APPSESSION &app) {
     THING  *lpthDest;
     THING  *lpth;
     std::int16_t grbitPlr;
+
+    const auto UpdateFuelBudget = [&] {
+        dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
+        wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
+        fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+        if (fGotEnufFuel)
+            dRange = std::max(dRange, static_cast<std::int32_t>(lpord[1].iWarp * lpord[1].iWarp));
+    };
 
     cPass = 0;
     if (app.state.cFleet > 0) {
@@ -1546,18 +1564,14 @@ void MoveFleets(APPSESSION &app) {
                                 lpord[1].pt = lpfl->lpflNext->pt;
                             }
                             ptEnd = lpord[1].pt;
-                            dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
-                            wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
-                            fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+                            UpdateFuelBudget();
                             fRanOutOfFuel = 0;
-                            if (fGotEnufFuel) {
-                                dRange = dRange <= static_cast<std::int32_t>(static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp))) ? static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp)) : dRange;
-                            }
                             if (cPass == 0) {
                                 if (lpfl->rgwtMin[3] > 10 && RaceQueryIO().pfnStat(&app.state.rgplr[lpfl->iPlayer], rsMajorAdv) == raMacintosh) {
                                     cDie = static_cast<std::int32_t>((static_cast<std::uint32_t>((lpfl->rgwtMin[3] * 3)) + 33)) / 100;
                                     if (cDie > 0) {
                                         lpfl->rgwtMin[3] -= cDie;
+                                        UpdateFuelBudget();
                                         TurnIO().pfnMessage(app, lpfl->iPlayer, idmDueRigorsWarpAccelerationColonistsHaveDied, static_cast<MsgGoto>(lpfl->id | 0x8000), LOWORD(cDie), HIWORD(cDie),
                                                     lpfl->id, 0, 0, 0, 0);
                                     }
@@ -1604,6 +1618,8 @@ void MoveFleets(APPSESSION &app) {
                                         flDead.det = detAll;
                                         FleetTransferCargoBalance(app, &flSrc, &flDead);
                                         *lpfl = flSrc;
+                                        // Reactor losses change both demand and the fuel left in the fleet.
+                                        UpdateFuelBudget();
                                         if (cKillTot == 1) {
                                             TurnIO().pfnMessage2(app, lpfl->iPlayer, idmOneShipsDestroyedWhenEnginesReactedTrying, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
                                         } else {
@@ -1638,35 +1654,47 @@ void MoveFleets(APPSESSION &app) {
                             d = DGetDistance(ptBeg.x, ptBeg.y, ptEnd.x, ptEnd.y);
                             dTravel =
                                 dTravel < static_cast<std::int16_t>(LOWORD(static_cast<std::int32_t>((static_cast<double>(d) + 0.9999)))) ? dTravel : static_cast<std::int16_t>(LOWORD(static_cast<std::int32_t>((static_cast<double>(d) + 0.9999))));
-                            if (dTravel > dRange) {
-                                lpfl->rgwtMin[4] = 0;
-                                wtFuelUsed = 1;
+                            fFuelLimited = dTravel > dRange;
+                            if (fFuelLimited)
                                 dTravel = dRange;
+                            dActTravel = static_cast<std::int32_t>((static_cast<double>(d) - 0.99999));
+                            dMineTravel = LOWORD(std::min(dTravel, dActTravel));
+                            fuel = {lpfl->rgwtMin[4] + (cPass > 0 ? lpfl->lFuelUsed : 0),
+                                    cPass > 0 ? lpfl->dMoveUsed() : std::int16_t{0}};
+                            mineTravel = FTravelThroughMineFields(app, lpfl, dMineTravel, nullptr, &fuel);
+                            if (!mineTravel.fSafe) {
+                                lpfl->SetDMoveLeft(0);
+                                if (lpfl->fDead)
+                                    continue;
+                                // The destination budget cannot restore fuel after a collision.
+                                fGotEnufFuel = 0;
+                                dMineTravel = *mineTravel.dTravel;
+                                if (dMineTravel < dActTravel)
+                                    dTravel = dMineTravel;
                             } else {
-                                if (cPass > 0) {
-                                    lpfl->rgwtMin[4] += lpfl->lFuelUsed;
-                                    dTravel += lpfl->dMoveUsed();
-                                }
-                                wtFuelUsed = EstFuelUse(app, lpfl, 0, -1, dTravel, 0);
-                                if (cPass > 0) {
-                                    lpfl->lFuelUsed = wtFuelUsed;
-                                    dTravel -= lpfl->dMoveUsed();
-                                }
-                                lpfl->rgwtMin[4] = 0 <= lpfl->rgwtMin[4] - wtFuelUsed ? lpfl->rgwtMin[4] - wtFuelUsed : 0;
-                            }
-                            if (lpfl->rgwtMin[4] == 0 && wtFuelUsed > 0 &&
-                                ((static_cast<double>(d) - 0.99999 >= static_cast<double>(dTravel) || dRange == 0) && !fGotEnufFuel)) {
-                                i = 0;
-                                do {
-                                    i++;
-                                } while (EstFuelUse(app, lpfl, 0, i, -1, 0) == 0 && i < 10);
-                                if (i > 1) {
-                                    lpfl->lpplord->rgord()[1].iWarp = i - 1;
-                                    TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasRunFuelFleetsSpeedHasDecreased, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, i - 1);
+                                if (fFuelLimited) {
+                                    lpfl->rgwtMin[4] = 0;
+                                    wtFuelUsed = 1;
                                 } else {
-                                    TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasRunFuel, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
+                                    wtFuelUsed = EstFuelUse(app, lpfl, 0, -1, dTravel + fuel.dMoveUsed, 0);
+                                    if (cPass > 0)
+                                        lpfl->lFuelUsed = wtFuelUsed;
+                                    lpfl->rgwtMin[4] = std::max(0, fuel.wtFuelAvailable - wtFuelUsed);
                                 }
-                                fRanOutOfFuel = 1;
+                                if (lpfl->rgwtMin[4] == 0 && wtFuelUsed > 0 &&
+                                    ((static_cast<double>(d) - 0.99999 >= static_cast<double>(dTravel) || dRange == 0) && !fGotEnufFuel)) {
+                                    i = 0;
+                                    do {
+                                        i++;
+                                    } while (EstFuelUse(app, lpfl, 0, i, -1, 0) == 0 && i < 10);
+                                    if (i > 1) {
+                                        lpfl->lpplord->rgord()[1].iWarp = i - 1;
+                                        TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasRunFuelFleetsSpeedHasDecreased, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, i - 1);
+                                    } else {
+                                        TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasRunFuel, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
+                                    }
+                                    fRanOutOfFuel = 1;
+                                }
                             }
                             if (dRange == 0)
                                 continue;
@@ -1682,17 +1710,7 @@ void MoveFleets(APPSESSION &app) {
                                 lpfl->SetDirFltY(dy + 127);
                                 lpfl->SetIwarpFlt(lpfl->lpplord->rgord()[1].iWarp);
                             }
-                            dActTravel = static_cast<std::int32_t>((static_cast<double>(d) - 0.99999));
-                            dMineTravel = dTravel < dActTravel ? LOWORD(dTravel) : LOWORD(dActTravel);
-                            if (lpord[1].iWarp < 11 && !(mineTravel = FTravelThroughMineFields(app, lpfl, dMineTravel, nullptr)).fSafe) {
-                                dMineTravel = *mineTravel.dTravel;
-                                lpfl->SetDMoveLeft(0);
-                                if (lpfl->fDead)
-                                    continue;
-                                if (dMineTravel < dActTravel) {
-                                    dTravel = dMineTravel;
-                                }
-                            } else if (!fRanOutOfFuel && GetFuelFree(app, lpfl) > 0) {
+                            if (mineTravel.fSafe && !fRanOutOfFuel && GetFuelFree(app, lpfl) > 0) {
                                 lFuelGain = LCalcFuelGainFromRamScoops(app, lpfl, lpord[1].iWarp, dTravel < dActTravel ? dTravel : dActTravel);
                                 if (lFuelGain > 0) {
                                     lFuelGainAct = ChgCargo(app, grobjFleet, lpfl->id, Fuel, lFuelGain, {});
@@ -1798,7 +1816,12 @@ void MoveFleets(APPSESSION &app) {
     return;
 }
 
-MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std::optional<std::int16_t> dTravelInput, THING *lpthHit) {
+MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std::optional<std::int16_t> dTravel, THING *lpthHit) {
+    return FTravelThroughMineFields(app, lpfl, dTravel, lpthHit, nullptr);
+}
+
+static MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std::optional<std::int16_t> dTravelInput,
+                                                     THING *lpthHit, const MINEFIELDTRAVELFUEL *lpFuel) {
     std::int32_t       d2Closest;
     std::int16_t       rgishInc[16];
     std::int16_t       dTravel;
@@ -1936,6 +1959,11 @@ LHitSkip1:
             goto LDoNext;
         dEnd = dStart + i;
     LHitSkip2:
+        if (lpFuel && !lpthHit) {
+            // Spend fuel on the moving fleet before dividing its remaining cargo among the ships.
+            const auto wtFuelUsed = EstFuelUse(app, lpfl, 0, -1, lpFuel->dMoveUsed + dEnd, 0);
+            lpfl->rgwtMin[4] = std::max(0, lpFuel->wtFuelAvailable - wtFuelUsed);
+        }
         cshDead = 0;
         dmgTot = 0;
         if (rgrgdmgMine[iType][fHasRamScoop] == 0)
