@@ -22,6 +22,28 @@ int main(void) {
     CHECK((szTempDir = SzFilesystemTempDir()));
     dir = szTempDir->c_str();
     {
+        int cEntries = 0;
+        bool fCaught = false;
+        const std::string szEntry = *szTempDir + "/entry";
+        NATIVEFILE *pfEntry = PfNativeOpen(szEntry, NATIVEFILEMODE::writeExclusive);
+        CHECK(pfEntry && ICloseNativeFile(pfEntry) == 0);
+        CHECK(FNativeEnumerateDirectory(*szTempDir, [&](std::string_view) { ++cEntries; return false; }));
+        CHECK(cEntries == 1);
+        cEntries = 0;
+        CHECK(FNativeEnumerateDirectory(*szTempDir, [&](std::string_view szName) {
+            if (szName == "entry") ++cEntries;
+            return true;
+        }));
+        CHECK(cEntries == 1);
+        try {
+            FNativeEnumerateDirectory(*szTempDir, [](std::string_view) -> bool { throw 7; });
+        } catch (int iFailure) { fCaught = iFailure == 7; }
+        CHECK(fCaught && IUnlinkNativePath(szEntry) == 0);
+        CHECK(!FNativeEnumerateDirectory(*szTempDir, FNativePathEntryProc{}));
+        errno = 0;
+        CHECK(!FNativeEnumerateDirectory("\xff", [](std::string_view) { return true; }) && errno == EILSEQ);
+    }
+    {
         char szBadTemplate[]="bad-template", szInvalidTemplate[]="\xffXXXXXX", szMissingTemplate[8192];
         errno=0;CHECK(!NftNativeCreateTemp(szBadTemplate).lpfile && errno==EINVAL && !strcmp(szBadTemplate,"bad-template"));
         errno=0;CHECK(!NftNativeCreateTemp(szInvalidTemplate).lpfile && errno==EILSEQ);

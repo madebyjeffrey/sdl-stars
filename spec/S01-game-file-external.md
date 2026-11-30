@@ -283,7 +283,7 @@ legacy policy conflict remains recorded in the S01 entry.
 
 ## 5. ZIP envelope
 
-Evidence: [libraryzip.cpp](../src/ui/libraryzip.cpp) `FZipLibraryDirectory`,
+Evidence: [libraryzip.cpp](../src/platform/libraryzip.cpp) `FZipLibraryDirectory`,
 `FUnzipLibraryArchive`, `FZipSafeName`, `FZipNameUtf8Supported`.
 This section specifies the implemented ZIP subset, not a general-purpose
 archive standard or an additional Stars! record format.
@@ -353,7 +353,7 @@ on 2026-10-25. Trace: [story-linked requirements](#story-linked-requirements),
 [M02 race versions](M02-race-library.md), [library glossary](../GLOSSARY.md).
 Evidence: [libraryui.cpp](../src/ui/libraryui.cpp) `FWriteLibraryMetadataValues`,
 `FReadLibraryMetadata`, `FImportLibraryGame`, `FExportLibraryGame`;
-[libraryzip.cpp](../src/ui/libraryzip.cpp) archive transport.
+[libraryzip.cpp](../src/platform/libraryzip.cpp) archive transport.
 
 ```mermaid
 classDiagram

@@ -26471,350 +26471,350 @@
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       48,
       "int",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       48,
       "const unsigned char",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       50,
       "const unsigned char",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       50,
       "const unsigned char",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       50,
       "const unsigned char",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       50,
       "const unsigned char",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       67,
       "unsigned int",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       67,
       "unsigned int",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       73,
       "const char",
       "unsigned char",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       89,
       "const char",
       "unsigned char",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       98,
       "void *",
       "char **",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       98,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       100,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       106,
       "void *",
       "ZIPFILES *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       154,
       "long long",
       "uint64_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       157,
       "void *",
       "uint8_t *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       157,
       "long long",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       159,
       "long long",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       159,
       "long long",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       161,
       "unsigned long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       161,
       "long long",
       "uInt",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       162,
       "long long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       163,
       "long long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       167,
       "unsigned long",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       168,
       "long long",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       168,
       "long long",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       195,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       201,
       "void *",
       "ZIPENTRY *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       201,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       203,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       208,
       "long long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       213,
       "unsigned long",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       218,
       "long long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       220,
       "int",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       220,
       "int",
       "uint16_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       237,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       237,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       239,
       "int",
       "size_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       271,
       "unsigned long long",
       "long",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       274,
       "unsigned long",
       "long",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       282,
       "unsigned int",
       "long",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       283,
       "long",
       "uint64_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       283,
       "long",
       "uint64_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       303,
       "long",
       "uint32_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       310,
       "void *",
       "uint8_t *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       314,
       "long long",
       "uint64_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       314,
       "long",
       "uint64_t",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       324,
       "void *",
       "uint8_t *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       325,
       "void *",
       "uint8_t *",
       "static_cast"
     ],
     [
-      "src/ui/libraryzip.cpp",
+      "src/platform/libraryzip.cpp",
       340,
       "unsigned long",
       "uint32_t",

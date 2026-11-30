@@ -167,33 +167,8 @@ void CloseFile(std::int16_t hf) { CloseNativeLegacy(hf); }
 bool FFileExists(std::string_view szFile) { return IAccessNativePath(szFile, 0) == 0; }
 bool FFileReadOnly(std::string_view szFile) { return IAccessNativePath(szFile, 2) != 0; }
 void MakeDir(std::string_view szDir) { ICreateNativeDirectory(szDir, 0777); }
-int CreateNativeDir(std::string_view pszDir) { return ICreateNativeDirectory(pszDir, 0777); }
 bool FEnsureNativeDir(std::string_view pszDir) { return FEnsureNativeDirectory(pszDir); }
 bool FNativeEnumerateDirectory(APPSESSION &app, std::string_view pszDir, const FNativeDirectoryEntryProc &pfnEntry) {
-    std::optional<std::string> szEntry;
     if (!pfnEntry) return false;
-    NATIVEDIROWNER directory = PdirNativeOpen(pszDir);
-    if (!directory) return false;
-    for (;;) {
-        errno = 0;
-        szEntry = SzNativeReadDir(directory.get());
-        if (!szEntry) return errno == 0;
-        if (!FUtf8Valid(*szEntry)) { errno = EILSEQ; return false; }
-        if (!pfnEntry(app, *szEntry)) return true;
-    }
+    return FNativeEnumerateDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
 }
-std::optional<std::int64_t> FNativeFileSize(std::string_view pszFile) {
-    const auto info = IGetNativeFileInfo(pszFile, NATIVELINKMODE::follow);
-    if (!info || !info->fRegular) return std::nullopt;
-    return info->cb;
-}
-bool FNativeDirectoryExists(std::string_view pszDir) {
-    const auto info = IGetNativeFileInfo(pszDir, NATIVELINKMODE::follow);
-    return info && info->fDirectory != 0;
-}
-std::optional<NATIVEPATHINFO> FNativePathInfo(std::string_view psz) {
-    const auto info = IGetNativeFileInfo(psz, NATIVELINKMODE::inspect);
-    if (!info) return std::nullopt;
-    return NATIVEPATHINFO{static_cast<bool>(info->fDirectory), static_cast<bool>(info->fLink)};
-}
-NATIVEFILE *PfOpenNativeFile(std::string_view psz, NATIVEFILEMODE mode) { return PfNativeOpen(psz, mode); }

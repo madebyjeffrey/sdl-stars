@@ -278,7 +278,7 @@
       "disposition": "value-assignment"
     },
     {
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 331,
       "code": "std::memset(&zs, 0, sizeof(zs))",
       "replacement": "zs = {}",
@@ -1513,13 +1513,13 @@
       "replacement": "compiler-confirmed integer null pointer constant -> nullptr"
     },
     {
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 109,
       "code": "ZIPFILES zfChild = {0};",
       "replacement": "compiler-confirmed integer null pointer constant -> nullptr"
     },
     {
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 176,
       "code": "ZIPFILES zf = {0};",
       "replacement": "compiler-confirmed integer null pointer constant -> nullptr"
