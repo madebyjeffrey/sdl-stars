@@ -1550,6 +1550,7 @@ void MoveFleets(APPSESSION &app) {
                                     cDie = static_cast<std::int32_t>((static_cast<std::uint32_t>((lpfl->rgwtMin[3] * 3)) + 33)) / 100;
                                     if (cDie > 0) {
                                         lpfl->rgwtMin[3] -= cDie;
+                                        UpdateFuelBudget();
                                         TurnIO().pfnMessage(app, lpfl->iPlayer, idmDueRigorsWarpAccelerationColonistsHaveDied, static_cast<MsgGoto>(lpfl->id | 0x8000), LOWORD(cDie), HIWORD(cDie),
                                                     lpfl->id, 0, 0, 0, 0);
                                     }

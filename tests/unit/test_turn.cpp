@@ -768,6 +768,49 @@ static void test_MoveFleets_reactor_loss_fuel_budget(void) {
     }
 }
 
+static void test_MoveFleets_acceleration_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    for (const std::int32_t wtFuel : {0, 1}) {
+        TEST_CASE_("%d mg before acceleration", wtFuel);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-acceleration-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceStat(&app.state.rgplr[0], rsMajorAdv, raMacintosh);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 1);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        SetMoverDesign(app, 12, ihuldefScout, iengineTransStar10);
+        auto &hul = app.state.rglpshdef[0][12].hul;
+        hul.rghs[2] = {hstSpecialM, ispecialMCargoPod, 1};
+        hul.wtEmpty += rgspecialM[ispecialMCargoPod].cMass;
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, 1);
+        lpfl->lpplord->rgord()[1].iWarp = 10;
+        lpfl->rgwtMin[3] = 29;
+        lpfl->rgwtMin[4] = wtFuel;
+        TEST_ASSERT(EstFuelUse(app, lpfl, 0, 10, 1, 0) == 1);
+
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + 1, "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK(lpfl->rgwtMin[3] == 28 && lpfl->rgwtMin[4] == wtFuel);
+    }
+}
+
 // "Stuck" pursuit: A chases B, which chases C. When A caught up with B,
 // MoveFleets marked B done although it hadn't finished its own pursuit, so
 // B stopped where A caught it.
@@ -986,5 +1029,6 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
              {"MoveFleets calculates fuel for ships surviving reactor loss", test_MoveFleets_reactor_loss_fuel_budget},
+             {"MoveFleets uses surviving passenger mass after acceleration", test_MoveFleets_acceleration_loss_fuel_budget},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
              {NULL, NULL}};

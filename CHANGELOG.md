@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — Alternate Reality fleets calculate fuel range with
+  the passenger mass left after acceleration casualties (#165).
+
 - **Host results** — A fleet that loses ships in a warp-10 reactor accident
   calculates range and fuel use from the surviving ships and fuel (#161).
 
