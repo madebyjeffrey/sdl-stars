@@ -11,7 +11,7 @@ core. It runs the normal `WinMain` message loop and queues SDL mouse/keyboard
 events on the UI thread. No external desktop automation or AutoHotkey is used.
 The runner supports **`--smoke`, `--first-year`, `--two-years`, `--scouting`,
 `--mining`, `--colonization`, `--logistics`, `--colonizer-production`, `--second-colonization`,
-`--transport-cycle`, `--expansion`, `--fleet-split`, `--research-cycle`, `--oxygen-colonization`, `--production-templates`, `--battle-cycle`, `--terraform-cycle`, `--design-cycle`, `--automation-cycle`, `--report-cycle` and `--merge-cycle`**, not the complete tutorial.
+`--transport-cycle`, `--expansion`, `--fleet-split`, `--research-cycle`, `--oxygen-colonization`, `--production-templates`, `--battle-cycle`, `--terraform-cycle`, `--design-cycle`, `--automation-cycle`, `--report-cycle`, `--merge-cycle` and `--stargate-cycle`**. These scenarios cover the tutorial through page 55.
 Calling it without an explicit supported scenario returns an error.
 
 The smoke opens New Game and Tutorial through real buttons, presses F9 before
@@ -334,6 +334,14 @@ Battle captures copy identity, token count, current/final step and playing flag;
 the harness never assigns these game globals.
 
 ## Remaining execution
+
+The Stargate cycle extends Merge to year 2421 and page 55. It checks the two
+repeating colonist routes, their retained cargo over two generated years,
+the installed Stargate 100/250 at Stove Top, and the third repeating route
+with the `DropCol` template. It also verifies that recalling the tutor from
+Help preserves the current instruction and the captured orders.
+
+Run `ctest --test-dir <platform-build> -R '^win32_native_tutorial_stargate-cycle_dummy$' --output-on-failure` after building `stars-native-tutorial`.
 
 The longest implemented scenario is `--merge-cycle`, stopping at year 2418/page
 50 (50/80 visited, 62.5%; forty-nine pages completed). It replays every earlier

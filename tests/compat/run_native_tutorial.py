@@ -16,15 +16,15 @@ def main():
     executable = Path(sys.argv[1]).resolve()
     artifacts = Path(sys.argv[2]).resolve()
     scenario = sys.argv[3] if len(sys.argv) > 3 else "smoke"
-    assert scenario in ("smoke", "first-year", "two-years", "scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"), "unknown bounded tutorial scenario"
-    page = {"smoke": 3, "first-year": 6, "two-years": 7, "scouting": 10, "mining": 11, "colonization": 13, "logistics": 17, "colonizer-production": 19, "second-colonization": 21, "transport-cycle": 23, "expansion": 26, "fleet-split": 27, "research-cycle": 30, "oxygen-colonization": 32, "production-templates": 34, "battle-cycle": 38, "terraform-cycle": 41, "design-cycle": 45, "automation-cycle": 46, "report-cycle": 48, "merge-cycle": 50}[scenario]
-    timeout = {"smoke": 35, "first-year": 50, "two-years": 80, "scouting": 120, "mining": 120, "colonization": 180, "logistics": 240, "colonizer-production": 270, "second-colonization": 300, "transport-cycle": 360, "expansion": 420, "fleet-split": 450, "research-cycle": 510, "oxygen-colonization": 570, "production-templates": 630, "battle-cycle": 750, "terraform-cycle": 810, "design-cycle": 930, "automation-cycle": 990, "report-cycle": 1110, "merge-cycle": 1230}[scenario]
-    turn = 18 if scenario == "merge-cycle" else 16 if scenario == "report-cycle" else 15 if scenario == "automation-cycle" else 14 if scenario == "design-cycle" else 13 if scenario == "terraform-cycle" else 12 if scenario == "battle-cycle" else 11 if scenario == "production-templates" else 10 if scenario == "oxygen-colonization" else 9 if scenario == "research-cycle" else 8 if scenario in ("expansion", "fleet-split") else 7 if scenario == "transport-cycle" else 6 if scenario == "second-colonization" else 5 if scenario == "colonizer-production" else 4 if scenario == "logistics" else 3 if scenario == "colonization" else 2 if scenario in ("two-years", "scouting", "mining") else 1 if scenario != "smoke" else 0
+    assert scenario in ("smoke", "first-year", "two-years", "scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"), "unknown bounded tutorial scenario"
+    page = {"smoke": 3, "first-year": 6, "two-years": 7, "scouting": 10, "mining": 11, "colonization": 13, "logistics": 17, "colonizer-production": 19, "second-colonization": 21, "transport-cycle": 23, "expansion": 26, "fleet-split": 27, "research-cycle": 30, "oxygen-colonization": 32, "production-templates": 34, "battle-cycle": 38, "terraform-cycle": 41, "design-cycle": 45, "automation-cycle": 46, "report-cycle": 48, "merge-cycle": 50, "stargate-cycle": 55}[scenario]
+    timeout = {"smoke": 35, "first-year": 50, "two-years": 80, "scouting": 120, "mining": 120, "colonization": 180, "logistics": 240, "colonizer-production": 270, "second-colonization": 300, "transport-cycle": 360, "expansion": 420, "fleet-split": 450, "research-cycle": 510, "oxygen-colonization": 570, "production-templates": 630, "battle-cycle": 750, "terraform-cycle": 810, "design-cycle": 930, "automation-cycle": 990, "report-cycle": 1110, "merge-cycle": 1230, "stargate-cycle": 1470}[scenario]
+    turn = 21 if scenario == "stargate-cycle" else 18 if scenario == "merge-cycle" else 16 if scenario == "report-cycle" else 15 if scenario == "automation-cycle" else 14 if scenario == "design-cycle" else 13 if scenario == "terraform-cycle" else 12 if scenario == "battle-cycle" else 11 if scenario == "production-templates" else 10 if scenario == "oxygen-colonization" else 9 if scenario == "research-cycle" else 8 if scenario in ("expansion", "fleet-split") else 7 if scenario == "transport-cycle" else 6 if scenario == "second-colonization" else 5 if scenario == "colonizer-production" else 4 if scenario == "logistics" else 3 if scenario == "colonization" else 2 if scenario in ("two-years", "scouting", "mining") else 1 if scenario != "smoke" else 0
     generations = turn
     artifacts.mkdir(parents=True, exist_ok=True)
-    for name in ("events.jsonl", "result.json", "client.log", "launcher-failure.txt", "year-2400-orders.json", "year-2401-orders.json", "year-2402-scout-orders.json", "year-2402-mining-orders.json", "year-2402-orders.json", "year-2403-start-orders.json", "year-2403-orders.json", "year-2404-start-orders.json", "year-2404-orders.json", "year-2405-start-orders.json", "year-2405-cargo.json", "year-2405-orders.json", "year-2406-start-orders.json", "year-2406-copied-orders.json", "year-2406-orders.json", "year-2407-start-orders.json", "year-2407-cargo.json", "year-2407-orders.json", "enemy-design.json", "year-2408-start-orders.json", "year-2408-after-transfer.json", "year-2408-split-cargo.json", "year-2408-before-split-all.json", "year-2408-split-orders.json", "year-2408-drag-orders.json", "year-2408-scout-orders.json", "year-2408-orders.json", "wallaby-radiation.json", "radiation-benefit.json", "year-2409-start-orders.json", "year-2409-research.json", "year-2409-cargo.json", "year-2409-orders.json", "year-2410-start-orders.json", "year-2410-shaggy-queue.json", "year-2410-imported-template.json", "year-2410-template-orders.json", "year-2410-orders.json", "year-2411-start-orders.json", "year-2411-colonizer-cargo.json", "year-2411-troop-cargo.json", "year-2411-mines.json", "year-2411-research.json", "year-2411-orders.json", "battle-open.json", "battle-playing.json", "battle-end.json", "battle-rewound.json", "battle-stepped.json", "salvage.json", "year-2412-start-orders.json", "year-2412-terraform-orders.json", "year-2412-teamster-orders.json", "year-2412-orders.json", "year-2413-start-orders.json", "year-2413-cargo.json", "year-2413-transport.json", "year-2413-research.json", "year-2413-miner-queue.json", "year-2413-mines.json", "year-2413-orders.json", "year-2414-start-orders.json", "year-2414-terraform-queue.json", "year-2414-imported-template.json", "year-2414-orders.json", "year-2415-start-orders.json", "year-2415-cargo.json", "year-2415-transport.json", "year-2415-research.json", "year-2415-orders.json", "value-report.json", "year-2416-start-orders.json", "year-2416-merge.json", "year-2416-production.json", "year-2416-research.json", "year-2416-orders.json", "year-2417-start-orders.json", "year-2417-orders.json"):
+    for name in ("events.jsonl", "result.json", "client.log", "launcher-failure.txt", "year-2400-orders.json", "year-2401-orders.json", "year-2402-scout-orders.json", "year-2402-mining-orders.json", "year-2402-orders.json", "year-2403-start-orders.json", "year-2403-orders.json", "year-2404-start-orders.json", "year-2404-orders.json", "year-2405-start-orders.json", "year-2405-cargo.json", "year-2405-orders.json", "year-2406-start-orders.json", "year-2406-copied-orders.json", "year-2406-orders.json", "year-2407-start-orders.json", "year-2407-cargo.json", "year-2407-orders.json", "enemy-design.json", "year-2408-start-orders.json", "year-2408-after-transfer.json", "year-2408-split-cargo.json", "year-2408-before-split-all.json", "year-2408-split-orders.json", "year-2408-drag-orders.json", "year-2408-scout-orders.json", "year-2408-orders.json", "wallaby-radiation.json", "radiation-benefit.json", "year-2409-start-orders.json", "year-2409-research.json", "year-2409-cargo.json", "year-2409-orders.json", "year-2410-start-orders.json", "year-2410-shaggy-queue.json", "year-2410-imported-template.json", "year-2410-template-orders.json", "year-2410-orders.json", "year-2411-start-orders.json", "year-2411-colonizer-cargo.json", "year-2411-troop-cargo.json", "year-2411-mines.json", "year-2411-research.json", "year-2411-orders.json", "battle-open.json", "battle-playing.json", "battle-end.json", "battle-rewound.json", "battle-stepped.json", "salvage.json", "year-2412-start-orders.json", "year-2412-terraform-orders.json", "year-2412-teamster-orders.json", "year-2412-orders.json", "year-2413-start-orders.json", "year-2413-cargo.json", "year-2413-transport.json", "year-2413-research.json", "year-2413-miner-queue.json", "year-2413-mines.json", "year-2413-orders.json", "year-2414-start-orders.json", "year-2414-terraform-queue.json", "year-2414-imported-template.json", "year-2414-orders.json", "year-2415-start-orders.json", "year-2415-cargo.json", "year-2415-transport.json", "year-2415-research.json", "year-2415-orders.json", "value-report.json", "year-2416-start-orders.json", "year-2416-merge.json", "year-2416-production.json", "year-2416-research.json", "year-2416-orders.json", "year-2417-start-orders.json", "year-2417-orders.json", "year-2418-start-orders.json", "year-2418-orders.json", "year-2419-start-orders.json", "year-2419-orders.json", "year-2420-start-orders.json", "year-2420-recalled-orders.json", "year-2420-research.json", "year-2420-gater.json", "year-2420-orders.json", "year-2421-start-orders.json", "year-2421-orders.json", "year-2421-gater.json", "teamster-12-cargo.json", "teamster-2-cargo.json", "teamster-1-cargo.json", "stargate-cycle-orders-in-progress.json"):
         (artifacts / name).unlink(missing_ok=True)
-    for name in ("start", "rejected", "page-two", "page-three", "before-generate", "year-2401", "year-2402", "before-generate-2401", "scouting", "mining", "summary-popup", "before-generate-2402", "year-2403", "before-generate-2403", "year-2404", "before-generate-2404", "year-2405", "habitability", "before-generate-2405", "year-2406", "before-generate-2406", "year-2407", "red-storm-view", "enemy-summary", "enemy-design-popup", "before-generate-2407", "year-2408", "ship-transfer", "fleet-split", "waypoint-drag", "wallaby-radiation", "research-benefits", "radiation-benefit", "before-generate-2408", "year-2409", "oxygen-summary", "mozart-waypoint", "before-generate-2409", "year-2410", "shaggy-dog-summary", "template-open", "template-imported", "template-owner-restored", "template-closed", "bloop-summary", "before-generate-2410", "year-2411", "technology-browser", "technology-browser-closed", "battle-open", "battle-playing", "battle-closed", "before-generate-2411", "year-2412", "armed-probe-message", "armed-probe-goto", "missing-menu", "salvage-summary", "find-teamster-open", "find-teamster-entered", "find-teamster-closed", "before-generate-2412", "year-2413", "mini-miner-designed", "mini-miner-part", "production-items", "before-generate-2413", "year-2414", "terraform-template-open", "terraform-template-imported", "terraform-template-owner-restored", "terraform-template-closed", "before-generate-2414", "year-2415", "value-report-open", "value-report-sorted", "value-report-closed", "propulsion-research-open", "before-generate-2415", "year-2416", "before-generate-2416", "year-2417", "before-generate-2417", "year-2418", "failure"):
+    for name in ("start", "rejected", "page-two", "page-three", "before-generate", "year-2401", "year-2402", "before-generate-2401", "scouting", "mining", "summary-popup", "before-generate-2402", "year-2403", "before-generate-2403", "year-2404", "before-generate-2404", "year-2405", "habitability", "before-generate-2405", "year-2406", "before-generate-2406", "year-2407", "red-storm-view", "enemy-summary", "enemy-design-popup", "before-generate-2407", "year-2408", "ship-transfer", "fleet-split", "waypoint-drag", "wallaby-radiation", "research-benefits", "radiation-benefit", "before-generate-2408", "year-2409", "oxygen-summary", "mozart-waypoint", "before-generate-2409", "year-2410", "shaggy-dog-summary", "template-open", "template-imported", "template-owner-restored", "template-closed", "bloop-summary", "before-generate-2410", "year-2411", "technology-browser", "technology-browser-closed", "battle-open", "battle-playing", "battle-closed", "before-generate-2411", "year-2412", "armed-probe-message", "armed-probe-goto", "missing-menu", "salvage-summary", "find-teamster-open", "find-teamster-entered", "find-teamster-closed", "before-generate-2412", "year-2413", "mini-miner-designed", "mini-miner-part", "production-items", "before-generate-2413", "year-2414", "terraform-template-open", "terraform-template-imported", "terraform-template-owner-restored", "terraform-template-closed", "before-generate-2414", "year-2415", "value-report-open", "value-report-sorted", "value-report-closed", "propulsion-research-open", "before-generate-2415", "year-2416", "before-generate-2416", "year-2417", "before-generate-2417", "year-2418", "year-2419", "year-2420", "year-2421", "before-generate-2418", "before-generate-2419", "before-generate-2420", "page-50-research-benefit", "stargate-tutor-hidden", "stargate-tutor-recalled", "page-55", "failure"):
         for kind in ("hierarchy", "map"):
             (artifacts / f"{name}-{kind}.json").unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="stars-native-tutorial-") as directory:
@@ -71,13 +71,13 @@ def main():
                 assert fleets[fleet_id][1]["task"] == 0
                 assert fleets[fleet_id][1]["position"] == planets[planet_id]
             assert json.loads((work / "year-2401-map.json").read_text())["turn"] == 1
-            if scenario in ("two-years", "scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("two-years", "scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2401-orders.json").read_text())
                 assert checkpoint["turn"] == 1 and checkpoint["turnDone"] == 1
                 assert checkpoint["production"] == [{"planet": 13, "kind": 1, "item": 7, "quantity": 20}]
                 assert ready[1]["turn"] == 1 and ready[1]["turnDone"] == 1
                 assert json.loads((work / "year-2402-map.json").read_text())["turn"] == 2
-            if scenario in ("scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("scouting", "mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2402-scout-orders.json").read_text())
                 assert checkpoint["turn"] == 2 and checkpoint["turnDone"] == 0
                 fleets = {fleet["id"]: fleet["orders"] for fleet in checkpoint["fleets"]}
@@ -86,14 +86,14 @@ def main():
                     assert len(fleets[fleet_id]) == len(route) + 1
                     for order, planet_id in zip(fleets[fleet_id][1:], route):
                         assert (order["kind"], order["id"], order["task"], order["position"]) == (1, planet_id, 0, planets[planet_id])
-            if scenario in ("mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("mining", "colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2402-mining-orders.json").read_text())
                 assert checkpoint["turn"] == 2 and checkpoint["turnDone"] == 0
                 orders = next(fleet["orders"] for fleet in checkpoint["fleets"] if fleet["id"] == 5)
                 assert len(orders) == 2 and (orders[1]["kind"], orders[1]["id"], orders[1]["task"]) == (1, 12, 3)
                 planets = {obj["id"]: obj["universe"] for obj in json.loads((work / "mining-map.json").read_text())["objects"] if obj["kind"] == 1}
                 assert orders[1]["position"] == planets[12]
-            if scenario in ("colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("colonization", "logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 assert len([event for event in events if event["event"] == "summary-popup"]) == 1
                 popup = json.loads((work / "summary-popup-hierarchy.json").read_text())["windows"]
                 assert any(window["class"] == "starspopup" and window["visible"] and window["captured"] for window in popup)
@@ -111,7 +111,7 @@ def main():
                 for fleet_id in (0, 1, 4, 5):
                     assert fleets[fleet_id]["orders"] == next(fleet["orders"] for fleet in previous["fleets"] if fleet["id"] == fleet_id)
                 assert json.loads((work / "year-2403-map.json").read_text())["turn"] == 3
-            if scenario in ("logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("logistics", "colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2403-orders.json").read_text())
                 assert checkpoint["turn"] == 3 and checkpoint["turnDone"] == 1
                 assert checkpoint["filteredFactories"] is True
@@ -134,7 +134,7 @@ def main():
                 for fleet_id in previous.keys() - {0, 3}:
                     assert fleets[fleet_id]["orders"] == previous[fleet_id]["orders"]
                 assert json.loads((work / "year-2404-map.json").read_text())["turn"] == 4
-            if scenario in ("colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("colonizer-production", "second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2404-orders.json").read_text())
                 previous = json.loads((work / "year-2404-start-orders.json").read_text())
                 assert checkpoint["turn"] == 4 and checkpoint["turnDone"] == 1
@@ -155,7 +155,7 @@ def main():
                 assert checkpoint["research"] == previous["research"]
                 assert checkpoint["filteredFactories"] == previous["filteredFactories"]
                 assert json.loads((work / "year-2405-map.json").read_text())["turn"] == 5
-            if scenario in ("second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("second-colonization", "transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2405-orders.json").read_text())
                 previous = json.loads((work / "year-2405-start-orders.json").read_text())
                 cargo = json.loads((work / "year-2405-cargo.json").read_text())
@@ -189,7 +189,7 @@ def main():
                 for field in ("production", "planetFlags", "research", "filteredFactories"):
                     assert checkpoint[field] == previous[field]
                 assert json.loads((work / "year-2406-map.json").read_text())["turn"] == 6
-            if scenario in ("transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("transport-cycle", "expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2406-orders.json").read_text())
                 previous = json.loads((work / "year-2406-start-orders.json").read_text())
                 copied = json.loads((work / "year-2406-copied-orders.json").read_text())
@@ -220,7 +220,7 @@ def main():
                 for field in ("planetFlags", "research", "filteredFactories", "scannerMode"):
                     assert checkpoint[field] == previous[field]
                 assert json.loads((work / "year-2407-map.json").read_text())["turn"] == 7
-            if scenario in ("expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("expansion", "fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoint = json.loads((work / "year-2407-orders.json").read_text())
                 previous = json.loads((work / "year-2407-start-orders.json").read_text())
                 cargo = json.loads((work / "year-2407-cargo.json").read_text())
@@ -264,7 +264,7 @@ def main():
                 assert design["hideCounts"] is True and design["summary"] is True
                 assert design["showDamage"] is False and design["token"] is False
                 assert json.loads((work / "year-2408-map.json").read_text())["turn"] == 8
-            if scenario in ("fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("fleet-split", "research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 checkpoints = [json.loads((work / name).read_text()) for name in (
                     "year-2408-start-orders.json", "year-2408-after-transfer.json",
                     "year-2408-split-cargo.json", "year-2408-before-split-all.json", "year-2408-split-orders.json")]
@@ -289,7 +289,7 @@ def main():
                 assert final[9] == fleets[1][9]
                 assert all(item["turn"] == 8 and item["turnDone"] == 0 for item in checkpoints)
                 assert all(item["research"] == checkpoints[0]["research"] and item["production"] == checkpoints[0]["production"] for item in checkpoints)
-            if scenario in ("research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("research-cycle", "oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 split = json.loads((work / "year-2408-split-orders.json").read_text())
                 dragged = json.loads((work / "year-2408-drag-orders.json").read_text())
                 routed = json.loads((work / "year-2408-scout-orders.json").read_text())
@@ -331,7 +331,7 @@ def main():
                 for name in ("waypoint-dragged", "environment-popup", "research-benefit-popup"):
                     assert len([event for event in events if event["event"] == name]) == 1
                 assert json.loads((work / "year-2409-map.json").read_text())["turn"] == 9
-            if scenario in ("oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("oxygen-colonization", "production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous = json.loads((work / "year-2409-start-orders.json").read_text())
                 research = json.loads((work / "year-2409-research.json").read_text())
                 cargo = json.loads((work / "year-2409-cargo.json").read_text())
@@ -372,7 +372,7 @@ def main():
                 assert len([event for event in events if event["event"] == "oxygen-goto"]) == 1
                 assert len([event for event in events if event["event"] == "mozart-waypoint-dragged"]) == 1
                 assert json.loads((work / "year-2410-map.json").read_text())["turn"] == 10
-            if scenario in ("production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("production-templates", "battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, queued, imported, accepted, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2410-start-orders.json", "year-2410-shaggy-queue.json", "year-2410-imported-template.json",
                     "year-2410-template-orders.json", "year-2410-orders.json")]
@@ -415,7 +415,7 @@ def main():
                 for name in ("shaggy-dog-goto", "template-nested-open", "template-owner-restored", "bloop-goto"):
                     assert len([event for event in events if event["event"] == name]) == 1
                 assert json.loads((work / "year-2411-map.json").read_text())["turn"] == 11
-            if scenario in ("battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("battle-cycle", "terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, colonizer, troops, mines, research, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2411-start-orders.json", "year-2411-colonizer-cargo.json", "year-2411-troop-cargo.json",
                     "year-2411-mines.json", "year-2411-research.json", "year-2411-orders.json")]
@@ -468,7 +468,7 @@ def main():
                 for name in ("technology-browser-open", "technology-browser-closed", "battle-open", "battle-playing", "battle-closed"):
                     assert len([event for event in events if event["event"] == name]) == 1
                 assert json.loads((work / "year-2412-map.json").read_text())["turn"] == 12
-            if scenario in ("terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("terraform-cycle", "design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, terraformed, queued, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2412-start-orders.json", "year-2412-terraform-orders.json", "year-2412-teamster-orders.json", "year-2412-orders.json")]
                 assert all(item["turn"] == 12 for item in (previous, terraformed, queued, checkpoint))
@@ -512,7 +512,7 @@ def main():
                 for name in ("armed-probe-goto", "salvage-selected", "teamster-found"):
                     assert len([event for event in events if event["event"] == name and event["turn"] == 12]) == 1
                 assert json.loads((work / "year-2413-map.json").read_text())["turn"] == 13
-            if scenario in ("design-cycle", "automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("design-cycle", "automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, cargo, transported, researched, miner, mines, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2413-start-orders.json", "year-2413-cargo.json", "year-2413-transport.json", "year-2413-research.json",
                     "year-2413-miner-queue.json", "year-2413-mines.json", "year-2413-orders.json")]
@@ -559,7 +559,7 @@ def main():
                 assert json.loads((work / "year-2414-map.json").read_text())["turn"] == 14
                 inspected = [event["productionSelection"] for event in events if event["event"] == "production-item-inspected" and event["turn"] == 13]
                 assert inspected == list(range(len(expected_mines)))
-            if scenario in ("automation-cycle", "report-cycle", "merge-cycle"):
+            if scenario in ("automation-cycle", "report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, queued, imported, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2414-start-orders.json", "year-2414-terraform-queue.json", "year-2414-imported-template.json", "year-2414-orders.json")]
                 assert all(item["turn"] == 14 for item in (previous, queued, imported, checkpoint))
@@ -585,7 +585,7 @@ def main():
                 closed = json.loads((work / "terraform-template-closed-hierarchy.json").read_text())["windows"]
                 assert not any(window["id"] in (child["id"], owner["id"]) for window in closed)
                 assert json.loads((work / "year-2415-map.json").read_text())["turn"] == 15
-            if scenario in ("report-cycle", "merge-cycle"):
+            if scenario in ("report-cycle", "merge-cycle", "stargate-cycle"):
                 previous, cargo, researched, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2415-start-orders.json", "year-2415-cargo.json", "year-2415-research.json", "year-2415-orders.json")]
                 assert all(item["turn"] == 15 for item in (previous, cargo, researched, checkpoint))
@@ -623,7 +623,7 @@ def main():
                 research_window = json.loads((work / "propulsion-research-open-hierarchy.json").read_text())["windows"]
                 assert any(item["visible"] and item["dialog"] and item["text"] == "Research" for item in research_window)
                 assert json.loads((work / "year-2416-map.json").read_text())["turn"] == 16
-            if scenario == "merge-cycle":
+            if scenario in ("merge-cycle", "stargate-cycle"):
                 previous, production, research, checkpoint = [json.loads((work / name).read_text()) for name in (
                     "year-2416-start-orders.json", "year-2416-production.json", "year-2416-research.json", "year-2416-orders.json")]
                 assert all(item["turn"] == 16 for item in (previous, production, research, checkpoint))
@@ -660,6 +660,68 @@ def main():
                 for key in ("designs", "production", "research", "planetFlags", "defaultTemplate", "scannerMode", "ownedFleetCount", "filteredFactories", "filteredMines", "filteredUnloads", "filteredMiningLoads", "filteredDismantles"):
                     assert returned[key] == before_return[key]
                 assert json.loads((work / "year-2418-map.json").read_text())["turn"] == 18
+            if scenario == "stargate-cycle":
+                def read(name):
+                    return json.loads((work / f"{name}.json").read_text())
+
+                initial = read("year-2418-start-orders")
+                prepared = read("year-2418-orders")
+                assert prepared["turnDone"] == 1 and prepared["research"] == initial["research"]
+                initial_queue = [item for item in initial["production"] if item["planet"] == 13]
+                assert [item for item in prepared["production"] if item["planet"] == 13] == [
+                    {"planet": 13, "kind": 2, "item": 3, "quantity": 1}, *initial_queue]
+
+                first_orders = read("year-2419-orders")
+                plans = {fleet["id"]: fleet for fleet in first_orders["fleets"]}
+                assert first_orders["turnDone"] == ready[19]["turnDone"] == 1
+                for identity, destination in ((11, 5), (1, 2)):
+                    fleet = plans[identity]
+                    assert fleet["repeatOrders"] and fleet["cargo"][:4] == [0, 0, 0, 210]
+                    assert [order["id"] for order in fleet["orders"]] == [13, destination, 13]
+                    for order, action in zip(fleet["orders"][1:], (2, 1)):
+                        assert (order["kind"], order["task"]) == (1, 1)
+                        assert order["transport"] == [{"action": a, "quantity": 0} for a in (0, 0, 0, action, 0)]
+                assert plans[6]["orders"][1]["id"] == 13
+                assert [item for item in first_orders["production"] if item["planet"] == 16][-1] == {
+                    "planet": 16, "kind": 1, "item": 5, "quantity": 1}
+
+                recalled = read("year-2420-recalled-orders")
+                assert recalled == read("year-2420-start-orders")
+                for action, visible in (("hidden", False), ("recalled", True)):
+                    windows = read(f"stargate-tutor-{action}-hierarchy")["windows"]
+                    tutor, = (window for window in windows if window["text"] == "Stars! Tutor - Page 53 of 80")
+                    assert tutor["visible"] is visible
+                second_orders = read("year-2420-orders")
+                assert second_orders["turnDone"] == ready[20]["turnDone"] == 1
+                assert second_orders["research"] == [3, 1, 30]
+                route = next(fleet for fleet in second_orders["fleets"] if fleet["id"] == 8)["orders"]
+                assert (route[1]["kind"], route[1]["id"]) == (1, 6)
+                assert [item for item in second_orders["production"] if item["planet"] == 13][1] == {
+                    "planet": 13, "kind": 2, "item": 17, "quantity": 1}
+                assert read("year-2420-gater") == {"turn": 20, "image": 137, "slot": [512, 0, 1], "planet": 13, "installedDesign": 0}
+                assert read("year-2421-gater") == {"turn": 21, "image": 137, "slot": [512, 0, 1], "planet": 13, "installedDesign": 1}
+
+                final = read("year-2421-orders")
+                fleets = {fleet["id"]: fleet for fleet in final["fleets"]}
+                assert fleets[0]["repeatOrders"] and fleets[0]["cargo"][:4] == [0, 0, 0, 210]
+                assert [order["id"] for order in fleets[0]["orders"]] == [13, 5, 13]
+                for order, action in zip(fleets[0]["orders"][1:], (2, 1)):
+                    assert order["transport"] == [{"action": a, "quantity": 0} for a in (0, 0, 0, action, 0)]
+                assert events[-1]["instruction"] == 432 and read("page-55-map")["turn"] == 21
+
+                def map_positions(year):
+                    return {(obj["kind"], obj["id"]): obj["universe"] for obj in read(f"year-{year}-map")["objects"]}
+
+                def distance_squared(p, q):
+                    return sum((a - b) ** 2 for a, b in zip(p, q))
+
+                launch, first_year, second_year = map(map_positions, (2419, 2420, 2421))
+                for identity, destination in ((11, 5), (1, 2)):
+                    assert fleets[identity]["repeatOrders"] and fleets[identity]["cargo"][:4] == [0, 0, 0, 210]
+                    assert fleets[identity]["orders"][1:] == plans[identity]["orders"][1:]
+                    target = launch[1, destination]
+                    assert (distance_squared(second_year[2, identity], target) < distance_squared(first_year[2, identity], target)
+                            < distance_squared(launch[2, identity], target))
     print(f"Native tutorial {scenario} checks passed (not full tutorial); artifacts: {artifacts}")
     return 0
 

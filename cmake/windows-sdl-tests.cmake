@@ -139,5 +139,12 @@ add_test(NAME win32_native_tutorial_smoke_dummy COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_BINARY_DIR}/test-client/tutorial-dummy")
 set_tests_properties(win32_native_tutorial_smoke_dummy PROPERTIES LABELS "client;tutorial-smoke" TIMEOUT 60
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;STARS_SDL_RENDERER=software;STARS_FILE_DIALOG_BACKEND=compat")
+add_test(NAME win32_native_tutorial_stargate-cycle_dummy COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/compat/run_native_tutorial.py" "$<TARGET_FILE:stars-native-tutorial>"
+    "${CMAKE_CURRENT_BINARY_DIR}/test-client/tutorial-stargate-cycle-dummy" stargate-cycle)
+set_tests_properties(win32_native_tutorial_stargate-cycle_dummy PROPERTIES LABELS "client;tutorial-partial"
+    TIMEOUT 1500 RUN_SERIAL TRUE
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;STARS_SDL_RENDERER=software")
+
 
 include("${CMAKE_CURRENT_LIST_DIR}/fileworkflow-tests.cmake")
