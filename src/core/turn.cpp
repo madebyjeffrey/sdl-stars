@@ -388,6 +388,7 @@ enum class MDTURNGEN { failed, pending, generated };
 static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     bool fSuccess = false;
     bool fReady = true;
+    bool fCommitFailed = false;
     const auto fSilent = app.state.fFileErrSilent;
     const auto fHost = app.state.gd.fHostMode;
     const auto fSubmit = app.state.gd.fSubmit;
@@ -407,7 +408,10 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
                         fReady = false;
                     }
                 }
-                fSuccess = fReady && EnsureAis(app) && FGenerateTurnContents(app) && family.Commit();
+                if (fReady && EnsureAis(app) && FGenerateTurnContents(app)) {
+                    fSuccess = family.Commit();
+                    fCommitFailed = !fSuccess;
+                }
             } catch (const StarsError &) {}
             if (!fSuccess) {
                 RecordIO().pfnStreamClose(app);
@@ -426,7 +430,13 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     }
     if (!fSuccess) {
         app.state.gd.fAisDone = 0;
-        FileError(app, idsErrorWritingFile);
+        if (fCommitFailed) {
+            SetSzWorkFromDt(app, dtHost, iplrNone);
+            app.state.idsFileError = idsErrorWritingFile;
+            AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
+        } else {
+            FileError(app, idsErrorWritingFile);
+        }
     }
     if (app.state.ini.fGen) app.state.vretExitValue = fSuccess ? 1 : 2;
     TurnLog(app, static_cast<StringId>(idsFailed + fSuccess));

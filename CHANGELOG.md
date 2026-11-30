@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- A failed final turn publication reports the host save write error after
+  rollback, including during otherwise quiet hosting (#166).
+
 - **Host results:** Forced generation rejects a current submission that it
   fails to read, preserving the game for a retry after the orders are replaced
   (#149).

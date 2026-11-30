@@ -255,6 +255,13 @@ read but advanced if reading the orders failed. Both cases now abort and
 roll back generation. `VerifyTurns` reports corruption if its read or replay
 fails (#149).
 
+## Turn publication failure can roll back silently — fixed
+
+`MdGenerateTurn` reported a failed save-family commit through a file-error
+path that could suppress the alert. It now reports the host save write error
+after rolling back and releasing the transaction lock. The previous game
+and submitted orders remain available for retry (#166).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the

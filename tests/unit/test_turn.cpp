@@ -688,6 +688,73 @@ static void test_generate_rolls_back_failed_host_write(void) {
     TEST_CHECK(app.state.game.turn == 2);
 }
 
+static bool fFinalHostWrite;
+static bool fCommitMarkerMoved;
+static std::string szCommitMarker;
+
+static void test_generate_reports_failed_family_commit(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-commit-fault", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    const std::string szBase = app.state.szBase;
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".x1", szBackup + ".hst", szBackup + ".m1"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    szCommitMarker = std::string(szDir) + chDirSep + "save-transactions" + chDirSep + "game" +
+                     chDirSep + "transaction" + chDirSep + "ready";
+    fFinalHostWrite = fCommitMarkerMoved = false;
+    app.state.fFileErrSilent = 1;
+    const auto cAlertBefore = cStarsTestAlert;
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &app, DtFileType dt, std::int16_t iPlayer,
+                               std::optional<std::string_view> szName) {
+            const auto fCreated = FCreateFile(app, dt, iPlayer, szName);
+            if (fCreated && dt == dtHost) fFinalHostWrite = true;
+            return fCreated;
+        };
+        io.pfnStreamClose = [](APPSESSION &app) {
+            StreamClose(app);
+            if (std::exchange(fFinalHostWrite, false)) {
+                // Fail only the final publication, after all save streams have closed.
+                TEST_CHECK(IRenameNativePath(szCommitMarker, szCommitMarker + ".fault", false, false) == 0);
+                fCommitMarkerMoved = true;
+            } else if (std::exchange(fCommitMarkerMoved, false)) {
+                // Restore the marker before the generation failure recovers the journal.
+                TEST_CHECK(IRenameNativePath(szCommitMarker + ".fault", szCommitMarker, false, false) == 0);
+            }
+        };
+        RECORDIOSCOPE recordScope(io);
+        TEST_CHECK(!FGenerateTurn(app));
+    }
+    TEST_CHECK(cStarsTestAlert == cAlertBefore + 1);
+    TEST_CHECK(app.state.idsFileError == idsErrorWritingFile);
+    TEST_CHECK(std::string_view(szStarsTestAlert).find("game.hst") != std::string_view::npos);
+    TEST_CHECK(app.state.fFileErrSilent);
+    TEST_CHECK(!fFinalHostWrite && !fCommitMarkerMoved);
+    TEST_CHECK(app.state.game.turn == 1);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+    TEST_ASSERT(FGenerateTurn(app));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
+}
+
 static void test_generate_backup_path_capacity(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -1004,6 +1071,7 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"generate one turn", test_generate_one_turn},
              {"generate backs up an unsubmitted turn", test_generate_backs_up_unsubmitted_turn},
              {"forced generation rejects a truncated current submission", test_generate_rejects_truncated_submission},
+             {"final family commit failure reports a write error and rolls back", test_generate_reports_failed_family_commit},
              {"failed final host write rolls back all player turns", test_generate_rolls_back_failed_host_write},
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
