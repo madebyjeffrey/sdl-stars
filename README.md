@@ -57,6 +57,9 @@ and portable installs. `mingw-debug` / `mingw-release` are legacy SDL preset ali
 
 ### Linux
 
+Use Clang for C and C++. Fresh CMake builds select `clang` and `clang++`
+from `PATH`. Set `CC` and `CXX` when using versioned Clang binaries.
+
 On Ubuntu 24.04 / Pop!_OS, install the build and test dependencies:
 
 Use Python 3.12 or newer with pip and venv support. Ubuntu 24.04's system
@@ -66,7 +69,7 @@ PyYAML automatically.
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential cmake ninja-build git pkg-config \
+sudo apt install -y build-essential clang cmake ninja-build git pkg-config \
   python3 python3-pip python3-venv libfreetype-dev libfontconfig1-dev libcairo2-dev \
   zlib1g-dev poppler-utils cups-client libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
@@ -88,6 +91,7 @@ other test dependencies, sanitizers and troubleshooting, and
 ### macOS
 
 Use an Apple-silicon Mac with Xcode command-line tools and Homebrew installed.
+CMake accepts Apple Clang and upstream LLVM Clang on macOS.
 The desktop presets target `arm64` and Homebrew under `/opt/homebrew`:
 
 ```sh
@@ -103,6 +107,8 @@ if it is not the first `python3` on `PATH`. See
 [app bundle packaging](docs/MACOS-BUNDLE.md). Client, host and signed app
 regressions have passed on Apple silicon; older macOS execution and public
 notarized distribution remain unqualified.
+
+Use a fresh build directory when switching an existing build to Clang.
 
 Each platform has a corresponding Release preset: `windows-sdl-release`,
 `sdl-release` or `macos-sdl-release`. With GNU Make installed, `make compile`
