@@ -197,7 +197,7 @@ static int16_t TestFBuildObject(APPSESSION &, PLANET *p, GrobjClass kind, int16_
         }                                                                                                                                                      \
     } while (0)
 
-static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *partial, std::span<int32_t, 4> resources, int16_t alchemy, int16_t *status, int16_t calc) {
+static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *partial, std::span<int32_t, 4> resources, int16_t alchemy, int16_t *status, int16_t calc, int16_t *pcAlchemy) {
     assert(p == &planet && partial && !partial->cItem && status && !calc && builds < 260);
     traceIndex[builds] = (int)(row - p->lpplprod->rgprod());
     traceAlchemy[builds] = alchemy;
@@ -205,7 +205,7 @@ static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *p
     builds++;
     event('B');
     if (!script)
-        return CBuildProdItem(app, p, row, partial, resources, alchemy, status, calc);
+        return CBuildProdItem(app, p, row, partial, resources, alchemy, status, calc, pcAlchemy);
     *status = (int16_t)forcedStatus;
     resources[3] = scriptResources;
     if (partialCount) {
@@ -415,6 +415,12 @@ int            main(void) {
         gross = 15;
         applied = 0;
         Produce(app);
+        if (automatic == iobjPacket) {
+            CHECK(builds == 1 && applications == 1 && planet.lpplprod && planet.lpplprod->iprodMac == 1);
+            CHECK(planet.lpplprod->rgprod()[0].iItem == iobjPacket && planet.lpplprod->rgprod()[0].cItem == 3);
+            CHECK(app.state.rgplr[0].lResLastYear == gross);
+            continue;
+        }
         CHECK(builds == 1 && applications == 1 && planet.lpplprod && planet.lpplprod->iprodMac == 2);
         CHECK(planet.lpplprod->rgprod()[1].iItem == automatic && planet.lpplprod->rgprod()[1].cItem == 3 && planet.lpplprod->rgprod()[0].pct == 59);
         CHECK(app.state.rgplr[0].lResLastYear == 0);

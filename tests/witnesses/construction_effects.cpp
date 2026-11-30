@@ -226,7 +226,38 @@ int main(void) {
         app.state.lpThings[i].SetId(i);
         app.state.lpThings[i].pt().SetX(99);
     }
-    CHECK(call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmHasOrdersBuildMineralPacketEitherDoesnt);
+    CHECK(!call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    messages = 0;
+    quote[0] = 2;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod->iprodMac = 1;
+    planet.lpplprod->rgprod()[0] = row(1, iobjPacketIron, grobjPlanet, 0);
+    Produce(app);
+    CHECK(!planet.lpplprod && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == gross);
+    // A canceled launch also rolls back alchemy proposed for that launch.
+    messages = 0;
+    quote[0] = 11;
+    quote[3] = 0;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod->iprodMac = 2;
+    planet.lpplprod->rgprod()[0] = row(1, iobjAlchemy, grobjPlanet, 0);
+    planet.lpplprod->rgprod()[1] = row(1, iobjPacketIron, grobjPlanet, 0);
+    Produce(app);
+    CHECK(!planet.lpplprod && messages == 2 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(messageIds[1] == idmHasCompletedOrdersProductionQueueEmpty);
+    CHECK(planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == gross);
+
+    messages = 0;
+    quote[0] = 2;
+    quote[3] = 10;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod->iprodMac = 1;
+    planet.lpplprod->rgprod()[0] = row(1, iobjPacket, grobjPlanet, 0);
+    Produce(app);
+    CHECK(planet.lpplprod && planet.lpplprod->iprodMac == 1 && planet.lpplprod->rgprod()[0].cItem == 1);
+    CHECK(app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(planet.rgwtMin[0] == 10 && app.state.rgplr[0].lResLastYear == gross);
     // Fleet limit uses first-order point, first null/greater owner and strict
     // 32766-built > prior count, independently of fleet point or dead flag.
     reset(app);

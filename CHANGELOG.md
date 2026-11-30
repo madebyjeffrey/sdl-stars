@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** A full packet roster cancels the launch without charging
+  the colony and reports that no packet slot is available (#148).
+
 - **Host results:** Reserved production rows are canceled without consuming
   minerals or blocking the next valid construction order (#162).
 

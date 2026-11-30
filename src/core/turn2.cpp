@@ -10,10 +10,19 @@
 #include "race_query_io.h"
 #include "random_io.h"
 
+static void SendProductionAlchemyNotice(APPSESSION &app, PLANET *lppl, std::int16_t cAlchemy) {
+    if (cAlchemy != 0 && app.state.gd.fGeneratingTurn) {
+        TurnIO().pfnMessage2(app, lppl->iPlayer, idmScientistsHaveTransmutedCommonMaterialsKtEach, static_cast<MsgGoto>(lppl->id), lppl->id, cAlchemy);
+    }
+}
+
 void Produce(APPSESSION &app) {
     std::int32_t    lResCur;
     std::int16_t    cMax;
     std::int32_t    rgResAvail[4];
+    std::int32_t    rgResBeforePacket[4];
+    bool            fPacket;
+    std::int16_t    cAlchemy;
     std::int16_t    iprodCur;
     mdProdStat mdStatus;
     std::int16_t    mdStatusRaw;
@@ -133,14 +142,31 @@ void Produce(APPSESSION &app) {
                         continue;
                     }
                     prodPartial.cItem = 0;
-                    cBuilt = ProductionIO().pfnBuild(app, lppl, lpprod, &prodPartial, std::span<std::int32_t, 4>{rgResAvail}, fPrevProdIsAlch, &mdStatusRaw, 0);
+                    cAlchemy = 0;
+                    fPacket = lpprod->grobj == grobjPlanet &&
+                              (lpprod->iItem == iobjPacket || (lpprod->iItem >= iobjPacketIron && lpprod->iItem <= iobjPacketMixed));
+                    if (fPacket) {
+                        std::copy_n(rgResAvail, 4, rgResBeforePacket);
+                    }
+                    cBuilt = ProductionIO().pfnBuild(app, lppl, lpprod, &prodPartial, std::span<std::int32_t, 4>{rgResAvail}, fPrevProdIsAlch,
+                                                     &mdStatusRaw, 0, fPacket ? &cAlchemy : nullptr);
                     mdStatus = static_cast<mdProdStat>(mdStatusRaw);
+                    if (cBuilt > 0 && !ProductionIO().pfnApply(app, lppl, static_cast<GrobjClass>(lpprod->grobj), lpprod->iItem, cBuilt, std::span<std::int32_t, 4>{rgResAvail})) {
+                        if (fPacket) {
+                            // A failed launch leaves no packet or new partial build to charge for.
+                            std::copy_n(rgResBeforePacket, 4, rgResAvail);
+                            cAlchemy = 0;
+                            if (lpprod->iItem != iobjPacket) {
+                                goto RemoveFromQueue;
+                            }
+                            mdStatus = mdProdStatSkippedAuto;
+                        } else if (lpprod->grobj != grobjPlanet || lpprod->iItem >= mdIdleFactory) {
+                            lpprod->cItem = 0;
+                        }
+                    }
+                    SendProductionAlchemyNotice(app, lppl, cAlchemy);
                     if (fAutoBuildDone && (mdStatus == mdProdStatSomeAuto || mdStatus == mdProdStatNoneAuto)) {
                         fAutoBuildDone = 0;
-                    }
-                    if (cBuilt > 0 && !ProductionIO().pfnApply(app, lppl, static_cast<GrobjClass>(lpprod->grobj), lpprod->iItem, cBuilt, std::span<std::int32_t, 4>{rgResAvail}) &&
-                        (lpprod->grobj != grobjPlanet || lpprod->iItem >= mdIdleFactory)) {
-                        lpprod->cItem = 0;
                     }
                     if (lppl->iPlayer == iplrNone && !lppl->lpplprod)
                         goto TopOfQueue;
@@ -203,7 +229,7 @@ void Produce(APPSESSION &app) {
     return;
 }
 
-std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *pprodPartial, std::span<std::int32_t, 4> rgRes, std::int16_t fAlchemy, std::int16_t *pmdStatus, std::int16_t fCalcOnly) {
+std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *pprodPartial, std::span<std::int32_t, 4> rgRes, std::int16_t fAlchemy, std::int16_t *pmdStatus, std::int16_t fCalcOnly, std::int16_t *pcAlchemy) {
     std::int32_t  pctT;
     std::int16_t  cMax;
     std::uint32_t iobjOther;
@@ -356,8 +382,10 @@ std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *p
             rgRes[i] += cBuilt;
         }
     }
-    if (cAlchemy != 0 && !fCalcOnly && app.state.gd.fGeneratingTurn) {
-        TurnIO().pfnMessage2(app, lppl->iPlayer, idmScientistsHaveTransmutedCommonMaterialsKtEach, static_cast<MsgGoto>(lppl->id), lppl->id, cAlchemy);
+    if (pcAlchemy) {
+        *pcAlchemy = cAlchemy;
+    } else if (!fCalcOnly) {
+        SendProductionAlchemyNotice(app, lppl, cAlchemy);
     }
     if (pmdStatus) {
         if (fAutoBuild == 2) {
@@ -636,8 +664,8 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             }
             lpth = LpthNew(app, lppl->iPlayer, ithMineralPacket);
             if (!lpth) {
-                TurnIO().pfnMessage2(app, lppl->iPlayer, idmHasOrdersBuildMineralPacketEitherDoesnt, static_cast<MsgGoto>(lppl->id), lppl->id, 0);
-                return 1;
+                TurnIO().pfnMessage2(app, lppl->iPlayer, idmCouldntLaunchNoPacketSlot, static_cast<MsgGoto>(lppl->id), lppl->id, 0);
+                return 0;
             }
             for (i = 0; i < 3; i++) {
                 lpth->thp().SetRgwtMin(i, rgwt[i]);

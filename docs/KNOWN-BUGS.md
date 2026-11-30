@@ -418,6 +418,12 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
+## A full packet roster can consume unshipped minerals — fixed
+
+`FBuildObject` reports the missing packet slot when neither merging nor
+allocation can succeed. `Produce` keeps the stock and resources available
+for later orders when that launch fails (#148).
+
 ## Unsupported production orders can spend minerals or stall the queue — fixed
 
 `GetProductionCosts` supplies zero costs for unsupported order kinds and

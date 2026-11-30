@@ -540,7 +540,7 @@ PRODUCTIONESTIMATE EstimateItemProdSched(APPSESSION &app, PLANET *lppl, PLPROD *
                     }
                     lpprod->cItem = 1020;
                 }
-                cBuilt = ProductionIO().pfnBuild(app, &pl, lpprod, i == -1 ? nullptr : &prodPartial, std::span<std::int32_t, 4>{rgRes}, fAlchemy, &mdStatusRaw, 0);
+                cBuilt = ProductionIO().pfnBuild(app, &pl, lpprod, i == -1 ? nullptr : &prodPartial, std::span<std::int32_t, 4>{rgRes}, fAlchemy, &mdStatusRaw, 0, nullptr);
                 mdStatus = static_cast<mdProdStat>(mdStatusRaw);
                 if (iItem == i) {
                     if (cBuilt > 0 && estimate.iFirst == 0) {
