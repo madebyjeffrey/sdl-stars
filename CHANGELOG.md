@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — A complete mobile ship design saved with zero slots
+  regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
 - A failed final turn publication reports the host save write error after
   rollback, including during otherwise quiet hosting (#166).
 

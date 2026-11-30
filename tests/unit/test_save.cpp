@@ -859,11 +859,14 @@ static void test_design_wire_admission(void) {
         }
     }
     TEST_ASSERT(FReadShDef(app, std::span(rgb).first(19), rgshdefT, 0));
-    TEST_CHECK(rgshdefT[2].det == detAll && rgshdefT[2].ishdef == 2 && rgshdefT[2].hul.chs == 0);
+    const auto &hul = LphuldefFromId(ihuldefScout)->hul;
+    TEST_CHECK(rgshdefT[2].det == detAll && rgshdefT[2].ishdef == 2 && rgshdefT[2].hul.chs == hul.chs);
+    TEST_CHECK(rgshdefT[2].hul.rghs[0].grhst == hstEngine && rgshdefT[2].hul.rghs[0].iItem == iengineQuickJump5 &&
+               rgshdefT[2].hul.rghs[0].cItem == hul.rghs[0].cItem);
     TEST_CHECK(rgshdefT[2].turn == 0xffff && rgshdefT[2].cBuilt == 0x12345678 && rgshdefT[2].cExist == 0x80000000);
     ibmp = (LphuldefFromId(ihuldefScout)->hul.ibmp | 3);
     TEST_CHECK(rgshdefT[2].hul.ibmp == ibmp);
-    TEST_CHECK(rgshdefT[2].hul.wtEmpty == LphuldefFromId(ihuldefScout)->hul.wtEmpty);
+    TEST_CHECK(rgshdefT[2].hul.wtEmpty == hul.wtEmpty + hul.rghs[0].cItem * LpengineFromId(iengineQuickJump5)->cMass);
     strcpy(rgshdefT[2].hul.szClass, "kept full knowledge");
     memcpy(before, rgshdefT, sizeof(before));
     rgb[0] = detSome; rgb[3] = (uint8_t)ibmp;

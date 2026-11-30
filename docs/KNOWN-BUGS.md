@@ -17,6 +17,14 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## A zero-slot ship design skips engine repair — fixed
+
+`FReadShDef` repaired a missing engine while walking the saved slots. A
+complete mobile design with no slots skipped that loop, and the fallback
+in `FGenerateTurn` did not restore the slot count. The loader restores the
+catalog slot layout and required Quick Jump 5 engines before calculating
+the design's cost and mass (#158).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the
