@@ -880,6 +880,8 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
                 }
                 OutputSz(app, 7, szTemp);
             }
+        } else {
+            app.state.vretExitValue = 2;
         }
         return 1;
     }

@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Host validation exits with status 2 when it cannot load the host save
+  (#144).
+
 - The host batch command returns failure status 2 when it rejects a later
   batch entry. Turns already generated remain committed (#143).
 

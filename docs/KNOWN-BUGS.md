@@ -243,6 +243,11 @@ later overlong path. The separate batch-size wrapping repair is recorded above.
 rejected a later path. It now returns failure status 2 while preserving
 already committed turns (#143).
 
+## Host validation reports success without a host save — fixed
+
+`FRunCmdLine` returned success without a validation report when the host save
+failed to load. Validation now exits with status 2 on load failure (#144).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the

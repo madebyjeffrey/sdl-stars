@@ -309,6 +309,32 @@ static void test_BatchRun_conditional_orders(void) {
     TEST_CHECK(app.state.vretExitValue == 2);
 }
 
+static void test_Validate_missing_host(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("validate-host", szDir, sizeof(szDir)));
+    const std::string szBase = std::string(szDir) + chDirSep + "game";
+    const std::string szCmd = "-v " + szBase + ".hst";
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    TEST_CHECK(!FFileExists(szBase + ".chk"));
+
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 0);
+    TEST_CHECK(FFileExists(szBase + ".chk"));
+    DestroyCurGame(app);
+}
+
 static void test_ConditionalHost_stale_orders(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -915,6 +941,7 @@ static void test_MoveThings_packet_terraform_notices(void) {
 TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
+             {"validation fails when the host save is missing", test_Validate_missing_host},
              {"conditional hosting waits for a current submission after stale redelivery", test_ConditionalHost_stale_orders},
              {"conditional hosting checks draft and foreign order receipts", test_ConditionalHost_order_receipts},
              {"conditional hosting ignores eliminated seats", test_ConditionalHost_eliminated_player},
