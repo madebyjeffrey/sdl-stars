@@ -10,6 +10,7 @@
 #include "random_io.h"
 #include "record_io.h"
 #include "turn_io.h"
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -243,6 +244,7 @@ static void test_BatchRun_games(void) {
     TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
     TEST_CHECK(FRunCmdLine(app));
     TEST_CHECK(!app.state.ini.fBatch && !app.state.ini.fGen && app.state.szBase[0] == 0 && app.state.hf == -1);
+    TEST_CHECK(app.state.vretExitValue == 2);
     TEST_ASSERT(CchCopyUtf8(std::span{app.state.szBase}, szFirstBase) >= 0);
     TEST_ASSERT(FStarsTestLoadHost(app));
     TEST_CHECK(app.state.game.turn == 2);
@@ -306,6 +308,32 @@ static void test_BatchRun_conditional_orders(void) {
     TEST_ASSERT(ParseCmdLine(app, std::string("-t -g1 ") + szPending + szDirSep + "missing.hst").fValid);
     TEST_CHECK(FRunCmdLine(app));
     TEST_CHECK(app.state.vretExitValue == 2);
+}
+
+static void test_Validate_missing_host(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("validate-host", szDir, sizeof(szDir)));
+    const std::string szBase = std::string(szDir) + chDirSep + "game";
+    const std::string szCmd = "-v " + szBase + ".hst";
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    TEST_CHECK(!FFileExists(szBase + ".chk"));
+
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 0);
+    TEST_CHECK(FFileExists(szBase + ".chk"));
+    DestroyCurGame(app);
 }
 
 static void test_ConditionalHost_stale_orders(void) {
@@ -568,6 +596,59 @@ static std::vector<std::byte> RgbReadBackupFile(const std::string &szFile) {
     return rgb;
 }
 
+static void test_generate_rejects_truncated_submission(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-truncated-orders", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    const std::string szBase = app.state.szBase;
+    for (const std::int16_t iPlayer : {0, 1}) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iPlayer));
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, iPlayer));
+    }
+    {
+        NATIVEFILEOWNER lpfile(PfNativeOpenFlags(szBase + ".x2", {.mdAccess = NATIVEFILEACCESS::readWrite, .fNative = true}),
+                               ICloseNativeFile);
+        TEST_ASSERT(lpfile);
+        const auto cb = CbNativeFile(lpfile.get());
+        TEST_ASSERT(cb && *cb > 0);
+        TEST_ASSERT(ITruncateNativeFile(lpfile.get(), *cb - 1) == 0);
+    }
+
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".m2", szBase + ".x1", szBase + ".x2",
+                            szBackup + ".hst", szBackup + ".m1", szBackup + ".m2"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    DestroyCurGame(app);
+    const std::string szCmd = "-s12345 -g1 " + szBase + ".hst";
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+
+    TEST_ASSERT(RemoveNativeFile(szBase + ".x2") == 0);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 1) && app.state.game.turn == 1);
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 1);
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
+}
+
 static void test_generate_rolls_back_failed_host_write(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -605,6 +686,73 @@ static void test_generate_rolls_back_failed_host_write(void) {
     TEST_ASSERT(FStarsTestGenerate(app));
     TEST_ASSERT(FStarsTestLoadHost(app));
     TEST_CHECK(app.state.game.turn == 2);
+}
+
+static bool fFinalHostWrite;
+static bool fCommitMarkerMoved;
+static std::string szCommitMarker;
+
+static void test_generate_reports_failed_family_commit(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-commit-fault", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    const std::string szBase = app.state.szBase;
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".x1", szBackup + ".hst", szBackup + ".m1"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    szCommitMarker = std::string(szDir) + chDirSep + "save-transactions" + chDirSep + "game" +
+                     chDirSep + "transaction" + chDirSep + "ready";
+    fFinalHostWrite = fCommitMarkerMoved = false;
+    app.state.fFileErrSilent = 1;
+    const auto cAlertBefore = cStarsTestAlert;
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &app, DtFileType dt, std::int16_t iPlayer,
+                               std::optional<std::string_view> szName) {
+            const auto fCreated = FCreateFile(app, dt, iPlayer, szName);
+            if (fCreated && dt == dtHost) fFinalHostWrite = true;
+            return fCreated;
+        };
+        io.pfnStreamClose = [](APPSESSION &app) {
+            StreamClose(app);
+            if (std::exchange(fFinalHostWrite, false)) {
+                // Fail only the final publication, after all save streams have closed.
+                TEST_CHECK(IRenameNativePath(szCommitMarker, szCommitMarker + ".fault", false, false) == 0);
+                fCommitMarkerMoved = true;
+            } else if (std::exchange(fCommitMarkerMoved, false)) {
+                // Restore the marker before the generation failure recovers the journal.
+                TEST_CHECK(IRenameNativePath(szCommitMarker + ".fault", szCommitMarker, false, false) == 0);
+            }
+        };
+        RECORDIOSCOPE recordScope(io);
+        TEST_CHECK(!FGenerateTurn(app));
+    }
+    TEST_CHECK(cStarsTestAlert == cAlertBefore + 1);
+    TEST_CHECK(app.state.idsFileError == idsErrorWritingFile);
+    TEST_CHECK(std::string_view(szStarsTestAlert).find("game.hst") != std::string_view::npos);
+    TEST_CHECK(app.state.fFileErrSilent);
+    TEST_CHECK(!fFinalHostWrite && !fCommitMarkerMoved);
+    TEST_CHECK(app.state.game.turn == 1);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+    TEST_ASSERT(FGenerateTurn(app));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
 }
 
 static void test_generate_backup_path_capacity(void) {
@@ -975,9 +1123,55 @@ static void test_minefield_intervals_follow_route_order(void) {
     }
 }
 
-TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
+static void test_MoveThings_large_packet_annihilates_large_colony(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("large-packet-impact", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+
+    for (const std::int32_t cColonists : {8'000, 50'000}) {
+        TEST_CASE_("%d units of colonists", cColonists);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        PLANET *lppl = LpplStarsTestHomeworld(app, 1);
+        TEST_ASSERT(lppl);
+        lppl->fStarbase = 0;
+        lppl->cDefenses = 0;
+        lppl->rgwtMin[3] = cColonists;
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        THING *lpth = LpthNew(app, 0, ithMineralPacket);
+        TEST_ASSERT(lpth);
+        POINT16 pt = app.state.rgptPlan[lppl->id];
+        pt.x += 4;
+        lpth->pt().Set(pt);
+        lpth->thp().SetIdPlanet(lppl->id);
+        lpth->thp().SetIWarp(8);
+        lpth->thp().SetIDecayRate(decayNone);
+        lpth->thp().SetRgwtMin(0, 25'000);
+        lpth->thp().SetRgwtMin(1, 25'000);
+        lpth->thp().SetWtMax(5'000);
+
+        MoveThings(app, 0);
+
+        TEST_CHECK(app.state.cThing == 0);
+        TEST_CHECK(lppl->iPlayer == iplrNone && lppl->rgwtMin[3] == 0);
+        TEST_CHECK(FFindPlayerMessage(app, 1, idmAnnihilatedMineralPacketColonistsKilled, static_cast<MsgGoto>(lppl->id)));
+    }
+}
+
+TEST_LIST = {{"large mineral packets annihilate large undefended colonies", test_MoveThings_large_packet_annihilates_large_colony},
+             {"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
+             {"validation fails when the host save is missing", test_Validate_missing_host},
              {"conditional hosting waits for a current submission after stale redelivery", test_ConditionalHost_stale_orders},
              {"conditional hosting checks draft and foreign order receipts", test_ConditionalHost_order_receipts},
              {"conditional hosting ignores eliminated seats", test_ConditionalHost_eliminated_player},
@@ -985,6 +1179,8 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"definition creation succeeds with logging and the command-line basename", test_DefinitionCreation_logging},
              {"generate one turn", test_generate_one_turn},
              {"generate backs up an unsubmitted turn", test_generate_backs_up_unsubmitted_turn},
+             {"forced generation rejects a truncated current submission", test_generate_rejects_truncated_submission},
+             {"final family commit failure reports a write error and rolls back", test_generate_reports_failed_family_commit},
              {"failed final host write rolls back all player turns", test_generate_rolls_back_failed_host_write},
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
