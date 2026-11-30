@@ -1,5 +1,7 @@
 #include "common.h"
 #include <algorithm>
+#include <bit>
+#include <limits>
 #include "appstate.h"
 #include "colony_io.h"
 #include "turn_io.h"
@@ -776,26 +778,47 @@ void TransferToOthers(APPSESSION &app) {
     return;
 }
 
+static std::int64_t LScaleLanding(std::int64_t cUnits, std::int64_t cPart, std::int64_t cTotal) {
+    std::int64_t cScaled = 0;
+    std::int64_t cRemainder = 0;
+
+    if (cPart == 0)
+        return 0;
+    if (cUnits <= std::numeric_limits<std::int64_t>::max() / cPart)
+        return cUnits * cPart / cTotal;
+
+    // Each remainder step is bounded by three times the landing strength total.
+    // Resolve the product in pieces to keep integer rounding even for wide totals.
+    const auto cBits = static_cast<std::uint64_t>(cUnits);
+    for (auto grbit = std::bit_floor(cBits); grbit != 0; grbit >>= 1) {
+        cRemainder = cRemainder * 2 + ((cBits & grbit) ? cPart : 0);
+        cScaled = cScaled * 2 + cRemainder / cTotal;
+        cRemainder %= cTotal;
+    }
+    return cScaled;
+}
+
 void DropColonists(APPSESSION &app) {
     COLDROP *lpcdLook;
     std::int16_t  fTie;
-    std::int32_t  cMax;
+    std::int64_t  cMax;
     PLANET   pl;
-    std::int32_t  lDefensePower;
-    std::int32_t  cPowerTot;
+    std::int64_t  lDefensePower;
+    std::int64_t  cPowerTot;
     COLDROP *lpcdCur;
     std::int16_t  iMax;
     std::int16_t  idPlanet;
     std::int16_t  iplrOldOwner;
-    std::int32_t  cColTot;
+    std::int64_t  cColTot;
     std::int32_t  lOldPop;
-    std::int32_t  c2nd;
+    std::int64_t  c2nd;
     std::int16_t  i;
-    std::int32_t  rgcPower[16];
+    std::int64_t  rgcPower[16];
     std::int16_t  cSides;
     float    pctSurvive;
-    std::int32_t  rgcCol[16];
-    std::int32_t  lPower;
+    std::int64_t  rgcCol[16];
+    std::int64_t  lPower;
+    std::int64_t  cSurvivors;
     COLDROP *lpcdMax;
     std::int16_t  cpq;
     std::int16_t  iDst;
@@ -837,7 +860,7 @@ void DropColonists(APPSESSION &app) {
                             } else {
                                 lPower = 110;
                             }
-                            lPower = static_cast<std::int32_t>((static_cast<double>((static_cast<std::int64_t>(lpcdLook->cColonist) * lPower) / 100) * pctSurvive));
+                            lPower = static_cast<std::int64_t>((static_cast<double>((lpcdLook->cColonist * lPower) / 100) * pctSurvive));
                             cPowerTot += lPower;
                             rgcPower[lpcdLook->idPlr] = rgcPower[lpcdLook->idPlr] + lPower;
                         }
@@ -850,7 +873,7 @@ void DropColonists(APPSESSION &app) {
                     } else {
                         lPower = 100;
                     }
-                    lDefensePower = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * lPower) / 100);
+                    lDefensePower = (pl.rgwtMin[3] * lPower) / 100;
                     if (lDefensePower > cPowerTot) {
                         for (i = 0; i < 16; i++) {
                             if (rgcCol[i] != 0) {
@@ -978,17 +1001,15 @@ void DropColonists(APPSESSION &app) {
                         app.state.rglpshdefSB[iMax]->cBuilt++;
                     }
                     if (cPowerTot == 0 || cMax == 0) {
-                        pl.rgwtMin[3] = rgcCol[iMax];
+                        cSurvivors = rgcCol[iMax];
                     } else {
-                        lPower = static_cast<std::int32_t>((static_cast<std::int64_t>(cMax) * (cPowerTot - lDefensePower)) / cPowerTot);
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(rgcCol[iMax]) * lPower) / cMax);
+                        lPower = LScaleLanding(cMax, cPowerTot - lDefensePower, cPowerTot);
+                        cSurvivors = LScaleLanding(rgcCol[iMax], lPower, cMax);
                     }
                     if (c2nd > 0) {
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * (cMax - c2nd)) / cMax);
+                        cSurvivors = LScaleLanding(cSurvivors, cMax - c2nd, cMax);
                     }
-                    if (pl.rgwtMin[3] < 1) {
-                        pl.rgwtMin[3] = 1;
-                    }
+                    pl.rgwtMin[3] = static_cast<std::int32_t>(std::clamp<std::int64_t>(cSurvivors, 1, std::numeric_limits<std::int32_t>::max()));
                 }
             WritePlanet:
                 if (pl.iPlayer != iplrNone && pl.fArtifact) {

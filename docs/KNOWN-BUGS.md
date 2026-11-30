@@ -29,7 +29,8 @@ and destination, and landings resolve in their original order (#151).
 `DropColonists` multiplied population and troop strength in 32-bit
 arithmetic before division. A large uncontested landing could leave
 just 100 colonists. Wider intermediate products retain the existing
-rounding order (#152).
+rounding order. Combined landing counts and strengths also use 64-bit
+totals through the winner, runner-up, and casualty calculations (#152).
 
 ## Mineral packet damage could overflow at large colonies — fixed
 

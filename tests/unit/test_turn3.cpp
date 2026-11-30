@@ -864,8 +864,45 @@ static void test_DropColonists_large_uncontested_landing(void) {
     }
 }
 
+static void test_DropColonists_wide_combat_strength(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("wide-combat-strength", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str(), szRace.c_str(), szRace.c_str(), szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 4));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+
+    PLANET *lppl = LpplStarsTestHomeworld(app, 3);
+    TEST_ASSERT(lppl);
+    const auto idPlanet = lppl->id;
+    lppl->rgwtMin[3] = 1000;
+    lppl->cDefenses = 0;
+    lppl->fStarbase = 0;
+    lppl->fArtifact = 0;
+    app.state.lpcd = {
+        {0, 0, idPlanet, true, 0, 1'000'000'000},
+        {1, 0, idPlanet, true, 0, 1'000'000'000},
+        {512, 1, idPlanet, true, 0, 1'000'000'000},
+        {1024, 2, idPlanet, true, 0, 1'000'000'000},
+    };
+    DropColonists(app);
+
+    TEST_CHECK(lppl->iPlayer == 0);
+    // Defense takes 455 kT from the winner before the runner-up halves the remainder.
+    TEST_CHECK(lppl->rgwtMin[3] == 999'999'772);
+}
+
 TEST_LIST = {{"all 1001 simultaneous colonization landings are counted", test_colonize_more_than_one_thousand_landings},
              {"larger uncontested colony landings leave more colonists", test_DropColonists_large_uncontested_landing},
+             {"ground combat retains wide strengths and casualty ratios", test_DropColonists_wide_combat_strength},
              {"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
              {"simultaneous colonization uses the runner-up's combat strength", test_DropColonists_uses_runner_up},
              {"steal minerals", test_steal_minerals},
