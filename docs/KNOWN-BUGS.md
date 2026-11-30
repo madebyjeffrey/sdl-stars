@@ -422,7 +422,8 @@ open. No queue limit or runtime validation is newly enforced.
 
 `FBuildObject` reports the missing packet slot when neither merging nor
 allocation can succeed. `Produce` keeps the stock and resources available
-for later orders when that launch fails (#148).
+for later orders when that launch fails. An automatic order remains queued
+and prevents the queue-completion notice until work can succeed (#148).
 
 ## Unsupported production orders can spend minerals or stall the queue — fixed
 

@@ -249,14 +249,14 @@ int main(void) {
     CHECK(planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == gross);
 
     messages = 0;
-    quote[0] = 2;
+    quote[0] = 6;
     quote[3] = 10;
     planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
     planet.lpplprod->iprodMac = 1;
-    planet.lpplprod->rgprod()[0] = row(1, iobjPacket, grobjPlanet, 0);
+    planet.lpplprod->rgprod()[0] = row(2, iobjPacket, grobjPlanet, 0);
     Produce(app);
-    CHECK(planet.lpplprod && planet.lpplprod->iprodMac == 1 && planet.lpplprod->rgprod()[0].cItem == 1);
-    CHECK(app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(planet.lpplprod && planet.lpplprod->iprodMac == 1 && planet.lpplprod->rgprod()[0].cItem == 2);
+    CHECK(app.state.cThing == 512 && messages == 1 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
     CHECK(planet.rgwtMin[0] == 10 && app.state.rgplr[0].lResLastYear == gross);
     // Fleet limit uses first-order point, first null/greater owner and strict
     // 32766-built > prior count, independently of fleet point or dead flag.

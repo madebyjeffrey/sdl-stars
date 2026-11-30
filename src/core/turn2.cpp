@@ -159,7 +159,7 @@ void Produce(APPSESSION &app) {
                             if (lpprod->iItem != iobjPacket) {
                                 goto RemoveFromQueue;
                             }
-                            mdStatus = mdProdStatSkippedAuto;
+                            mdStatus = mdProdStatNoneAuto;
                         } else if (lpprod->grobj != grobjPlanet || lpprod->iItem >= mdIdleFactory) {
                             lpprod->cItem = 0;
                         }
