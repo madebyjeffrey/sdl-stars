@@ -1684,6 +1684,9 @@ void MoveFleets(APPSESSION &app) {
                                 lpfl->SetDMoveLeft(0);
                                 if (lpfl->fDead)
                                     continue;
+                                // The pre-collision budget cannot restore fuel from lost ships.
+                                if (mineTravel.fShipsLost)
+                                    fGotEnufFuel = 0;
                                 if (dMineTravel < dActTravel) {
                                     dTravel = dMineTravel;
                                 }
@@ -2128,7 +2131,7 @@ LHitSkip1:
             dTravel = dEnd;
         }
         lpfl->fNoHeal = 1;
-        return {false, lpthHit ? std::nullopt : std::optional<std::int16_t>{dTravel}};
+        return {false, lpthHit ? std::nullopt : std::optional<std::int16_t>{dTravel}, cshDead != 0};
     LDoNext:
         rgi[iType]++;
         cFields--;

@@ -21,6 +21,7 @@ void    MoveFleets(APPSESSION &app);
 struct MINEFIELDTRAVELRESULT {
     bool fSafe;
     std::optional<std::int16_t> dTravel;
+    bool fShipsLost = false;
 };
 MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std::optional<std::int16_t> dTravel, THING *lpthHit);
 void    VerifyTurns(APPSESSION &app);

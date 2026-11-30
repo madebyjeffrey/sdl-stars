@@ -811,6 +811,67 @@ static void test_MoveFleets_acceleration_loss_fuel_budget(void) {
     }
 }
 
+static void test_MoveFleets_mine_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+
+    for (const std::int16_t dLeg : {1000, 1600}) {
+        TEST_CASE_("%d ly leg", dLeg);
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-mine-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceStat(&app.state.rgplr[0], rsMajorAdv, raTerra);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        app.state.rgplr[1].rgmdRelation[0] = 2;
+        SetMoverDesign(app, 12, ihuldefFuelTransport, iengineInterspace10);
+        SetMoverDesign(app, 13, ihuldefMediumFreighter, iengineInterspace10);
+        auto &hul = app.state.rglpshdef[0][13].hul;
+        hul.rghs[2] = {hstArmor, iarmorNeutronium, 1};
+        hul.wtEmpty += rgarmor[iarmorNeutronium].cMass;
+        hul.dp += rgarmor[iarmorNeutronium].dp;
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[13] = 1;
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, dLeg);
+        lpfl->lpplord->rgord()[1].iWarp = 10;
+        lpfl->rgwtMin[4] = 1200;
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        lpth->pt().SetX(ptStart.x + 50);
+        lpth->pt().SetY(ptStart.y);
+        lpth->thm().SetCMines(9000);
+        lpth->thm().SetIType(mineStandard);
+
+        // Hit the same mine on the seventh roll regardless of the destination.
+        static std::int16_t cRoll;
+        cRoll = 0;
+        auto random = RandomIO();
+        random.pfnRandom = [](APPSESSION &app, std::int16_t cMax) -> std::int16_t {
+            return cMax == 1000 ? (cRoll++ < 6 ? 999 : 0) : Random(app, cMax);
+        };
+        RANDOMIOSCOPE scope(random);
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[12] == 0 && lpfl->rgcsh[13] == 1);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + 6, "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK_(lpfl->rgwtMin[4] == 419, "fuel left %d mg", lpfl->rgwtMin[4]);
+    }
+}
+
 // "Stuck" pursuit: A chases B, which chases C. When A caught up with B,
 // MoveFleets marked B done although it hadn't finished its own pursuit, so
 // B stopped where A caught it.
@@ -1030,5 +1091,6 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
              {"MoveFleets calculates fuel for ships surviving reactor loss", test_MoveFleets_reactor_loss_fuel_budget},
              {"MoveFleets uses surviving passenger mass after acceleration", test_MoveFleets_acceleration_loss_fuel_budget},
+             {"MoveFleets preserves mine-collision fuel loss", test_MoveFleets_mine_loss_fuel_budget},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
              {NULL, NULL}};

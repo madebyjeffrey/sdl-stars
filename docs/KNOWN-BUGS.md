@@ -17,6 +17,12 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## A mine collision can restore fuel to surviving ships — fixed
+
+`MoveFleets` used the route's pre-collision fuel budget when it adjusted
+fuel after movement. It skips this adjustment after losing ships, so the
+same collision leaves the same fuel aboard with either route length (#164).
+
 ## Acceleration losses can stop a newly affordable leg — fixed
 
 `MoveFleets` calculated fuel range using the original passenger mass
