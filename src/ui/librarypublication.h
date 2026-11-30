@@ -1,6 +1,7 @@
 #ifndef STARS_LIBRARY_PUBLICATION_H
 #define STARS_LIBRARY_PUBLICATION_H
 #include "win.h"
+#include "libraryinspect.h"
 #include <string_view>
 struct LIBRARYIMPORT {
     std::string_view pszStem;
@@ -24,20 +25,6 @@ struct LIBRARYPATHS {
     std::span<char, 256> szLibraryPending;
     std::span<char, 256> szLibraryName;
 };
-struct LIBRARYFILEINFO {
-    std::int32_t lidGame = 0;
-    std::optional<std::uint16_t> turn;
-    std::optional<std::uint16_t> wGen;
-    std::int16_t fMulti = 0;
-};
-struct LIBRARYFILEINSPECTREQUEST {
-    bool fTurn = false;
-    bool fGeneration = false;
-};
-struct LIBRARYFILEINSPECTRESULT {
-    bool fComplete = false;
-    LIBRARYFILEINFO info{};
-};
 std::int16_t FCopyNativeFileContents(NATIVEFILE *pfSource, NATIVEFILE *pfTarget);
 std::int16_t FCopyNativeFileExclusive(std::string_view szSource, std::string_view szTarget);
 std::int16_t FReplaceConflictingLibraryTurn(APPSESSION &app, const LIBRARYPATHS &paths, HWND hwnd,
@@ -47,8 +34,6 @@ std::int16_t FReplaceConflictingLibraryTurn(APPSESSION &app, const LIBRARYPATHS 
 std::int16_t FImportConflictingTurnAsCopy(APPSESSION &app, const LIBRARYPATHS &paths, HWND hwnd,
                                           std::string_view pszName, std::string_view pszSource, int iplr,
                                           std::int32_t lidGame, std::uint16_t turn);
-LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType dt, int iplr,
-                                            LIBRARYFILEINSPECTREQUEST request);
 std::int16_t FValidManagedLibraryGame(APPSESSION &app, std::string_view pszName, std::span<char> pszDirectory,
                                       int &iplr, long long &lPlayed, std::span<char> pszExchangeName);
 std::int16_t FCreateLibraryGameStagePath(APPSESSION &app, std::span<char> pszStage);
