@@ -6,6 +6,22 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** A full packet roster cancels the launch without charging
+  the colony and reports that no packet slot is available. An automatic
+  order stays queued without a false queue-completion notice (#148).
+
+- **Host results:** Reserved production rows are canceled without consuming
+  minerals or blocking the next valid construction order (#162).
+
+- **Host results:** Ship construction canceled for a missing starbase or an
+  unavailable design leaves this year's minerals and resources available
+  for other production (#150).
+
+- **Host results:** A completed Genesis Device clears the surface stock for
+  the rest of the production queue and the saved turn (#157).
+
+- **Host results:** Terraforming skips climate endpoints that clamp to the
+  current value, so a paid order can improve another axis (#159).
 - **Host results:** On a moving minefield collision, surviving ships
   retain their share of the fleet's minerals (#163).
 

@@ -90,8 +90,10 @@ module M08TerraformSelection {
   function NativeBounds(current: E.I8,original: E.I8,ideal: E.I8,immune: bool,ability: S.I16,help: bool): Bounds {
     if ability==0 || immune then Bounds(-1,-1) else
     var rawLow:=E.Word(original-ability);var rawHigh:=E.Word(original+ability);
-    var low:=if rawLow>=current then -1 else if rawLow<1 then 1 else rawLow;
-    var high:=if rawHigh<=current then -1 else if rawHigh>99 then 99 else rawHigh;
+    var min:=if rawLow<1 then 1 else rawLow;
+    var max:=if rawHigh>99 then 99 else rawHigh;
+    var low:=if min>=current then -1 else min;
+    var high:=if max<=current then -1 else max;
     if help then
       if current==ideal then Bounds(-1,-1) else
       if current>ideal then Bounds(if low==-1 then -1 else if low<=ideal then ideal else low,-1) else

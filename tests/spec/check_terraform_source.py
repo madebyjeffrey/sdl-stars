@@ -23,7 +23,8 @@ def base():
 def bounds(current,original,ideal,immune,ability,helpful):
     if not ability or immune:return -1,-1
     low=signed(original-ability,16);high=signed(original+ability,16)
-    low=max(1,low) if low<current else -1;high=min(99,high) if high>current else -1
+    low=max(1,low);high=min(99,high)
+    low=low if low<current else -1;high=high if high>current else -1
     if helpful:
         if current==ideal:return -1,-1
         if current>ideal:return max(low,ideal) if low!=-1 else -1,-1

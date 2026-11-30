@@ -28,20 +28,22 @@ performance budgets remain the owning M09/S05 requirements, not a new screen.
 
 | Input | Mapping / validity boundary |
 | --- | --- |
-| `PROD` | Reuse S01 `Prod`: ten-bit count, seven-bit item, three-bit object category; progress is present but ignored by this routine. Only object category fleet (2) enters design pricing; every other category uses the planetary switch. |
+| `PROD` | Reuse S01 `Prod`: ten-bit count, seven-bit item, three-bit object category. Pricing ignores progress. Fleet (2) enters design pricing and planet (1) enters the planetary switch. Other categories get a zero quote. |
 | Planet and pricing player | `lppl->iPlayer` supplies the colony primary trait; explicit `iplr` supplies design rosters and pricing-player race values. Both indexes must address live player storage. They need not be equal for the caller algorithm. |
 | Stored design totals | Four unsigned 16-bit words from `GetTrueHullCost`, which reads `HUL.rgwtOreCost[3]` and `resCost` without repricing. Design arrays have 16 ship and 10 base slots. |
 | Slots | Sixteen physical `HS` slots; category u16, item/count eight-bit fields. The existing base's `chs` determines the loop bound. M09 marks a bound above 16 rather than inventing a successful out-of-array result. |
 | Part/hull quotes | Four returned unsigned 16-bit words per actual `GetTruePartCost` call. Bare-hull and paired old/new slot quotes are explicit inputs in source order. C writes some of them into signed 16-bit arrays; the model reinterprets those words before arithmetic. |
 | Race fields | Resource build costs and primary traits come from signed eight-bit `rgAttr` through `GetRaceStat`; trait getters return 0/1. The signed field domain is preserved separately from proposed legal race-setting ranges. |
 | Defense catalog | Three signed 16-bit ore values and one unsigned 16-bit resource value. Normal catalog entries are nonnegative; native-width cases do not approve negative costs as a game feature. |
-| Incoming/output buffer | Four defined unsigned 32-bit words. The switch has no default assignment for unknown items, so a defined incoming buffer is required to model that path. No value is assigned to a caller's indeterminate stack buffer. |
+| Output buffer | Four 32-bit words. The quote initializes them even for an unsupported item or category. |
 
-`InvalidDesign`, `InvalidCurrentBase` and `InvalidSlots` are formal native-domain
-markers. They are not implemented error returns. A free valid design returns all
-zero costs before current-base access or part quotation; the colony race getter
-still runs before that early return. Native roster/pointer construction and
-actual pricing/helper failure behavior remain explicit adapters.
+`InvalidCurrentBase` and `InvalidSlots` mark out-of-domain storage access in
+the model. An out-of-range design ID or a free design slot gets four zero
+costs. During hosting, a missing starbase for a ship order or an unavailable
+design also gets a zero quote. `Cost` receives the buildability result through
+`Hosting`. `FBuildObject` handles cancellation and its notice. The colony race
+query still runs before the early return. Native roster/pointer construction
+and actual helper results remain explicit adapters.
 
 ## Design costs and ordered base credits
 
@@ -95,7 +97,7 @@ The values below are per item; quantity multiplication follows afterward.
 | Pure packets 14/15/16 | Corresponding mineral only: colony-owner Packet Physics 70, Interstellar Traveller 120, otherwise 110; resources 5 for Packet Physics, otherwise 10. |
 | Mixed/automatic packet 6/17 | All three minerals: colony-owner Packet Physics 25, Interstellar Traveller 48, otherwise 44; resources as above. |
 | Scanners 18..26 / generic scanner 27 | Explicit IDs map to planetary index `item-18`; generic scanner maps to index 0. Consume four quoted part words. Lookup success/pricing pointer validity remains M11/S03. |
-| Any unhandled item | Preserve all four incoming buffer words. The native switch supplies no zero initialization or rejection. |
+| Any unhandled item | Set all four quote words to zero. The host can cancel unsupported work without spending the colony's budget. |
 
 For known nonnegative catalog/race values the usual costs follow directly. The
 model also retains native sign extension and unsigned wrap where a stored field
@@ -108,9 +110,7 @@ with proposed validation or an unlimited mathematical integer.
 it unchanged even when the row count is zero; zero multiplies each dimension by
 the ten-bit row count modulo 2^32 (`Scale`). `ScaleIdentity` proves single-item
 preservation and zero-quantity results. A free design's early zero return remains
-zero without pricing its parts. With an unknown item and a defined buffer,
-quantity still multiplies the prior words; with an indeterminate prior buffer
-there is no defined output claim.
+zero without pricing its parts. A zero quote stays zero for every row count.
 
 Pricing/call effects remain distinct from numerical output. Same-hull upgrade
 quotes the bare hull first, then old/new occupied slots in order. `FLookupPart`

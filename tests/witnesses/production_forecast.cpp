@@ -199,7 +199,7 @@ static void TestcheckedCopy(std::span<std::byte> dst, std::span<const std::byte>
         }                                                                                                                                                      \
     } while (0)
 
-static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *partial, std::span<int32_t, 4> res, int16_t alchemy, int16_t *status, int16_t calc) {
+static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *partial, std::span<int32_t, 4> res, int16_t alchemy, int16_t *status, int16_t calc, int16_t *pcAlchemy) {
     seen = p;
     escape(4);
     assert(!calc && builds < 400);
@@ -219,7 +219,7 @@ static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *p
     builds++;
     int16_t built;
     if (script == 0)
-        built = CBuildProdItem(app, p, row, partial, res, alchemy, status, calc);
+        built = CBuildProdItem(app, p, row, partial, res, alchemy, status, calc, pcAlchemy);
     else if (script == 2) {
         built = index == 0 ? 1 : 0;
         *status = (int16_t)(index == 0 ? wordStatus : static_cast<uint16_t>(mdProdStatBlockedSame));

@@ -264,17 +264,22 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
     iItem = lpprod->iItem;
     cItem = lpprod->cItem;
     if (lpprod->grobj == grobjFleet) {
-        if (iItem >= iobjPacketGerm) {
+        if (iItem >= 16 + 10) {
+            std::ranges::fill(rgCost, 0);
+            return;
+        }
+        if (iItem >= 16) {
             lpshdef = app.state.rglpshdefSB[iplr];
             iItem -= 16;
             fStarbase = 1;
         } else {
             lpshdef = app.state.rglpshdef[iplr];
         }
-        if (lpshdef[iItem].fFree) {
-            for (i = 0; i < 4; i++) {
-                rgCost[i] = 0;
-            }
+        // Leave cancellation and its notice to FBuildObject, at no new cost.
+        if (lpshdef[iItem].fFree ||
+            (app.state.gd.fGeneratingTurn &&
+             ((!fStarbase && !lppl->fStarbase) || !ProductionIO().pfnBuildable(app, &lpshdef[iItem], iplr)))) {
+            std::ranges::fill(rgCost, 0);
             return;
         }
         GetTrueHullCost(iplr, &lpshdef[iItem].hul, rgCosts);
@@ -353,7 +358,7 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
         }
-    } else {
+    } else if (lpprod->grobj == grobjPlanet || !app.state.gd.fGeneratingTurn) {
         switch (iItem) {
         case iobjFactory:
         case mdIdleFactory:
@@ -458,7 +463,14 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
             for (i = 0; i < 4; i++) {
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
+            break;
+        default:
+            std::ranges::fill(rgCost, 0);
+            return;
         }
+    } else {
+        std::ranges::fill(rgCost, 0);
+        return;
     }
     if (!fOnlyOne) {
         for (i = 0; i < 4; i++) {
@@ -528,7 +540,7 @@ PRODUCTIONESTIMATE EstimateItemProdSched(APPSESSION &app, PLANET *lppl, PLPROD *
                     }
                     lpprod->cItem = 1020;
                 }
-                cBuilt = ProductionIO().pfnBuild(app, &pl, lpprod, i == -1 ? nullptr : &prodPartial, std::span<std::int32_t, 4>{rgRes}, fAlchemy, &mdStatusRaw, 0);
+                cBuilt = ProductionIO().pfnBuild(app, &pl, lpprod, i == -1 ? nullptr : &prodPartial, std::span<std::int32_t, 4>{rgRes}, fAlchemy, &mdStatusRaw, 0, nullptr);
                 mdStatus = static_cast<mdProdStat>(mdStatusRaw);
                 if (iItem == i) {
                     if (cBuilt > 0 && estimate.iFirst == 0) {

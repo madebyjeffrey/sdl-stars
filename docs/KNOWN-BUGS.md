@@ -503,24 +503,40 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
-## Genesis stock write-back — located on main
+## A full packet roster can consume unshipped minerals — fixed
 
-`turn2.c`: `FBuildObject` item 13 clears the planet's mineral fields and changes
-its environment/concentration, but does not use its `rgMinerals` parameter to
-clear the caller's separate working stock. `Produce` later writes that working
-stock back over the planet fields. Direct application therefore reports zero
-mineral stocks while the ordinary host path can finish with the previous stocks
-less construction charges.
+`FBuildObject` reports the missing packet slot when neither merging nor
+allocation can succeed. `Produce` keeps the stock and resources available
+for later orders when that launch fails. An automatic order remains queued
+and prevents the queue-completion notice until work can succeed (#148).
 
-The [construction-effects contract](../spec/M19-construction-effects.md#terraforming-genesis-and-scanners),
-M19 `Rebirth`, M09 `FinalStock` and [actual source fixtures](../tests/spec/check_construction_effects_source.py)
-record both stages. The fixture executes actual Produce, builder, application
-and RNG bodies with explicit cost/economy/message/heap providers and native
-structs; stocks 10/20/30 survive the ordinary host publication in that case.
-This locates the current mechanism, not original-binary parity or an approved
-change to mineral-erasure semantics. Full saved-game/UI qualification, historical
-comparison and the intended preserve/erase behavior remain open. No runtime
-repair or baseline change was made by this specification work.
+## Unsupported production orders can spend minerals or stall the queue — fixed
+
+`GetProductionCosts` supplies zero costs for unsupported order kinds and
+reserved planetary items during hosting. `FBuildObject` rejects them and
+out-of-range design slots, so the next valid entry can run (#162).
+
+## Rejected ship orders can charge the colony — fixed
+
+`GetProductionCosts` quotes no new costs during hosting for a ship order
+that `FBuildObject` will cancel for a missing starbase or unavailable design.
+The colony keeps those minerals and resources (#150).
+
+## Terraforming selects a zero-distance endpoint — fixed
+
+`FCanTerraformLppl` now clamps its endpoints to 1–99 before checking whether
+they move the climate. `IBestTerraform` can score the remaining candidates
+without dividing by zero. Paid terraforming can improve another axis when
+the preferred value on one axis is beyond the climate limit (#159).
+
+<a id="genesis-stock-write-back--located-on-main"></a>
+
+## Genesis stock write-back — fixed
+
+`FBuildObject` now clears both the planet's minerals and the working balances
+that `Produce` uses for subsequent construction. The Genesis Device's reset
+survives to the published turn, and the following production order can spend
+only the new stock (#157).
 
 ## Forecast helper side effects — located on main
 

@@ -20,17 +20,17 @@ module M19ConstructionEffects {
   import DB = M11DesignBuildability
   datatype Dispatch = Reject | InvalidDesign | Ship(index: nat) | Base(index: nat) | Planet(item: nat)
   function Route(kind: S.U16,item: S.I16,hasBase: bool): Dispatch {
-    if kind==2 then (if item>=16 then (if item<26 then Base(item-16) else InvalidDesign)
-      else if !hasBase then Reject else if item<0 then InvalidDesign else Ship(item))
-    else if kind!=1 || item<0 || item>27 then Reject else Planet(item)
+    if kind==2 then (if item<0 || item>=26 then InvalidDesign
+      else if item>=16 then Base(item-16) else if !hasBase then Reject else Ship(item))
+    else if kind!=1 || item<0 || item>27 || item==10 then Reject else Planet(item)
   }
-  datatype PlanetFamily = InstallationFamily | TerraformFamily | GenesisFamily | ScannerFamily | PacketFamily | NoOpFamily
+  datatype PlanetFamily = InstallationFamily | TerraformFamily | GenesisFamily | ScannerFamily | PacketFamily | NoOpFamily | UnsupportedFamily
   function Family(item: nat): PlanetFamily
     requires item<=27
   {
     if item in {0,1,2,7,8,9} then InstallationFamily else if item in {4,5,12} then TerraformFamily
     else if item==13 then GenesisFamily else if item>=18 then ScannerFamily
-    else if item in {6,14,15,16,17} then PacketFamily else NoOpFamily
+    else if item in {6,14,15,16,17} then PacketFamily else if item==10 then UnsupportedFamily else NoOpFamily
   }
   datatype Installation = Installation(accepted: bool,installed: nat,applied: int,message: int,plural: bool)
   function Install(prior: nat,maximum: S.I16,built: S.I16,removedMessage: S.I16): Installation
@@ -172,6 +172,10 @@ module M19ConstructionEffects {
       if ar then mines else 0,if ar then factories else 0,if ar then defenses else 0,if ar then scanner else 31)
   }
   function GenesisBounds(): seq<nat> { [50,50,40,40,50,50,40,40,50,50,40,40] }
+  function GenesisBudget(resources: seq<int>): seq<int>
+    requires |resources|==4
+    ensures |GenesisBudget(resources)|==4 && GenesisBudget(resources)[3]==resources[3]
+  { [0,0,0,resources[3]] }
   datatype GenesisEvent = Notify(player: nat) | RaceQuery | ClearInstallations
     | ClearMineral(axis: nat) | RandomEnvironment(axis: nat) | RandomConcentration(axis: nat)
   function GenesisPlan(players: nat,ar: bool): seq<GenesisEvent>
@@ -260,26 +264,26 @@ module M19ConstructionEffects {
     PacketRow(owner,1,point,plan.warp%16,plan.decay%4,plan.target%1024,Weight(plan.ore,0),
       Ore(plan))
   }
-  // Allocation failure is a TRUE return after a failure notice, unlike lost
-  // ship construction at capacity. No object is manufactured by this predicate.
+  // Allocation failure reports the missing slot and returns false. Only
+  // merging into an existing packet or creating a new one accepts the launch.
   datatype PacketOutcome = Rejected | Merged | Created | AllocationFailed
   function PacketApplication(plan: PacketPlan,found: bool,success: bool): PacketOutcome {
     if plan.PacketRejected? then Rejected else if found then Merged else if success then Created else AllocationFailed
   }
-  function PacketAccepted(outcome: PacketOutcome): bool { outcome!=Rejected }
+  function PacketAccepted(outcome: PacketOutcome): bool { outcome in {Merged,Created} }
   lemma SameBaseExistence(rows: seq<Counts>,index: nat)
     requires |rows|==10 && index<10
     ensures BaseCounters(rows,index,index,true)[index].exist==rows[index].exist
   {}
   lemma NoOpOnlyKnown(item: nat)
     requires item<=27
-    ensures Family(item)==NoOpFamily <==> item in {3,10,11}
+    ensures Family(item)==NoOpFamily <==> item in {3,11}
   {}
   lemma {:isolate_assertions} Vectors() {
     assert C.Pow2(4)==16 && C.Pow2(8)==256 && C.Pow2(12)==4096;
     assert C.Pow2(15)==32768 && C.Pow2(16)==65536;
-    assert Route(2,26,false)==InvalidDesign && Route(2,-1,false)==Reject && Route(2,-1,true)==InvalidDesign;
-    assert Route(1,-1,false)==Reject && Route(1,10,false)==Planet(10);
+    assert Route(2,26,false)==InvalidDesign && Route(2,-1,false)==InvalidDesign && Route(2,-1,true)==InvalidDesign;
+    assert Route(1,-1,false)==Reject && Route(1,10,false)==Reject;
     assert Install(10,12,5,3)==Installation(true,12,2,5,true);
     assert Install(4095,-32768,1,0).installed==0;
     assert Install(0,32767,32767,32767)==Installation(true,4095,32767,-2,false);
@@ -291,10 +295,13 @@ module M19ConstructionEffects {
     assert TerraformTrace([50,50,50],2,[0]).status==Pending;
     var rebirth:=Rebirth(seq(12,i=>0),false,1,2,3,31);
     assert rebirth.stocks==[0,0,0];
-    assert H.FinalStock([10,20,30,90])==[10,20,30];
-    assert H.FinalStock([10,20,30,90])!=rebirth.stocks;
+    assert GenesisBudget([10,20,30,90])==[0,0,0,90];
+    assert H.FinalStock(GenesisBudget([10,20,30,90]))==rebirth.stocks;
     assert Weight([32760,32760,32760],0)==6556;
     assert PlanPacket(17,1000,0,10,0,6,5).ore==[32760,32760,32760];
-    assert PacketAccepted(PacketApplication(PlanPacket(17,1,0,10,0,6,5),false,false));
+    var packet:=PlanPacket(17,1,0,10,0,6,5);
+    assert !PacketAccepted(PacketApplication(packet,false,false));
+    assert PacketAccepted(PacketApplication(packet,false,true));
+    assert PacketAccepted(PacketApplication(packet,true,false));
   }
 }

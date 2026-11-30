@@ -5,6 +5,7 @@
 #endif
 #include "callbackcontext.h"
 #include "turn_io.h"
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -345,6 +346,185 @@ static void test_FBuildObject_reports_starbase_shipbuilding_capacity(void) {
     TEST_CHECK_(iNotice == 3, "after loading: %d shipyard notices of %d messages", iNotice, app.state.cMsg);
 }
 
+static void test_paid_terraform_skips_a_clamped_endpoint(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int32_t rgMinerals[4]{};
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("terraform_clamped_endpoint", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl);
+    PLAYER &plr = app.state.rgplr[0];
+    app.state.idPlayer = 0;
+    for (auto &iTech : plr.rgTech) {
+        iTech = 26;
+    }
+    plr.rgEnvVar[Temperature] = 50;
+    plr.rgEnvVarMin[Temperature] = 30;
+    plr.rgEnvVarMax[Temperature] = 70;
+    plr.rgEnvVar[Radiation] = 50;
+    plr.rgEnvVarMin[Radiation] = envImmune;
+    plr.rgEnvVarMax[Radiation] = envImmune;
+    lppl->rgEnvVar[Radiation] = lppl->rgEnvVarOrig[Radiation] = 50;
+
+    for (const auto iLimit : {1, 99}) {
+        lppl->rgEnvVar[Gravity] = lppl->rgEnvVarOrig[Gravity] = iLimit;
+        plr.rgEnvVar[Gravity] = iLimit == 1 ? 0 : 100;
+        plr.rgEnvVarMin[Gravity] = iLimit == 1 ? 0 : 99;
+        plr.rgEnvVarMax[Gravity] = iLimit == 1 ? 1 : 100;
+        lppl->rgEnvVar[Temperature] = lppl->rgEnvVarOrig[Temperature] = 51;
+
+        const auto terra = FCanTerraformLppl(app, lppl, 1);
+        TEST_ASSERT(terra && terra->fCan);
+        TEST_CHECK(terra->rgEnvMin[Gravity] == envNone);
+        TEST_CHECK(terra->rgEnvMax[Gravity] == envNone);
+        TEST_CHECK(IpctCanTerraformLppl(app, lppl) == 1);
+        TEST_ASSERT(FBuildObject(app, lppl, grobjPlanet, mdIdleTerraform, 1, rgMinerals));
+        TEST_CHECK(lppl->rgEnvVar[Gravity] == iLimit);
+        TEST_CHECK(lppl->rgEnvVar[Temperature] == 50);
+    }
+}
+
+static void SetProductionTestQueue(APPSESSION &app, PLANET *lppl, std::span<const PROD> rgprod) {
+    if (lppl->lpplprod) {
+        FreePl(app, lppl->lpplprod);
+        lppl->lpplprod = nullptr;
+    }
+    if (!rgprod.empty()) {
+        const auto cprod = static_cast<std::uint16_t>(rgprod.size());
+        lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), cprod, htOrd);
+        lppl->lpplprod->iprodMac = static_cast<std::uint8_t>(cprod);
+        std::ranges::copy(rgprod, lppl->lpplprod->rgprod());
+    }
+}
+
+static void test_rejected_ship_order_preserves_minerals(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int16_t ish;
+    std::int32_t rgwtControl[3];
+    std::uint32_t cBuilt;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    for (const bool fStarbase : {false, true}) {
+        for (const bool fOrder : {false, true}) {
+            TEST_ASSERT(FStarsTestDir("rejected_ship_order", szDir, sizeof(szDir)));
+            TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            lppl->fStarbase = fStarbase;
+            std::fill_n(lppl->rgwtMin, 3, 6000);
+            for (ish = 0; ish < 16 && app.state.rglpshdef[0][ish].fFree; ish++) {
+            }
+            TEST_ASSERT(ish < 16);
+            SHDEF &shdef = app.state.rglpshdef[0][ish];
+            cBuilt = shdef.cBuilt;
+            if (fStarbase) {
+                TEST_ASSERT(shdef.hul.chs != 0 && shdef.hul.rghs[0].grhst == hstEngine);
+                // Gifted designs can contain parts the recipient cannot build.
+                shdef.fGift = 1;
+                shdef.hul.rghs[0].iItem = iengineTransStar10;
+                TEST_ASSERT(!FCanBuildShdef(app, &shdef, 0));
+            }
+            PROD prod{};
+            prod.grobj = grobjFleet;
+            prod.iItem = ish;
+            prod.cItem = 1;
+            SetProductionTestQueue(app, lppl, fOrder ? std::span<const PROD>{&prod, 1} : std::span<const PROD>{});
+
+            TEST_ASSERT(FStarsTestSaveHost(app));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            TEST_CHECK(lppl->fStarbase == fStarbase);
+            if (fStarbase) {
+                TEST_CHECK(app.state.rglpshdef[0][ish].hul.rghs[0].iItem == iengineTransStar10);
+                TEST_ASSERT(!FCanBuildShdef(app, &app.state.rglpshdef[0][ish], 0));
+            }
+            Randomize2(app, 12345);
+            TEST_ASSERT(FStarsTestGenerate(app));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            TEST_CHECK(!lppl->lpplprod);
+            TEST_CHECK(app.state.rglpshdef[0][ish].cBuilt == cBuilt);
+            if (fOrder) {
+                TEST_CHECK_(std::equal(rgwtControl, rgwtControl + 3, lppl->rgwtMin),
+                            "starbase=%d stock %d/%d/%d against %d/%d/%d", fStarbase,
+                            lppl->rgwtMin[0], lppl->rgwtMin[1], lppl->rgwtMin[2], rgwtControl[0], rgwtControl[1], rgwtControl[2]);
+            } else {
+                std::copy_n(lppl->rgwtMin, 3, rgwtControl);
+            }
+        }
+    }
+}
+
+static void test_unsupported_production_order_does_not_block_or_charge(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int32_t rgwtControl[3];
+    std::uint16_t cDefenses;
+
+    const PROD rgprodInvalid[] = {{1, 7, grobjOther, 0, 0},
+                                 {1, 10, grobjPlanet, 0, 0},
+                                 {1, 28, grobjPlanet, 0, 0},
+                                 {1, 26, grobjFleet, 0, 0}};
+    const PROD prodDefense{1, mdIdleDefense, grobjPlanet, 0, 0};
+    TEST_ASSERT(FStarsTestInit(app));
+    for (std::size_t i = 0; i <= std::size(rgprodInvalid); i++) {
+        TEST_ASSERT(FStarsTestDir("unsupported_production_order", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        cDefenses = lppl->cDefenses;
+        std::fill_n(lppl->rgwtMin, 3, 6000);
+        if (i == 0) {
+            SetProductionTestQueue(app, lppl, std::span{&prodDefense, 1U});
+        } else {
+            const PROD rgprod[] = {rgprodInvalid[i - 1], prodDefense};
+            SetProductionTestQueue(app, lppl, rgprod);
+        }
+
+        TEST_ASSERT(FStarsTestSaveHost(app));
+        Randomize2(app, 12345);
+        TEST_ASSERT(FStarsTestGenerate(app));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        TEST_CHECK(!lppl->lpplprod && lppl->cDefenses == cDefenses + 1);
+        if (i == 0) {
+            std::copy_n(lppl->rgwtMin, 3, rgwtControl);
+        } else {
+            TEST_CHECK_(std::equal(rgwtControl, rgwtControl + 3, lppl->rgwtMin),
+                        "invalid queue case %zu stock %d/%d/%d against %d/%d/%d", i,
+                        lppl->rgwtMin[0], lppl->rgwtMin[1], lppl->rgwtMin[2], rgwtControl[0], rgwtControl[1], rgwtControl[2]);
+        }
+    }
+}
+
 static void test_large_fleet_sweeps_mines(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -464,4 +644,7 @@ TEST_LIST = {{"newly eliminated empires lose score and the sole survivor wins", 
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
              {"large fleets sweep after crossing the signed power limit", test_large_fleet_sweeps_mines},
+             {"paid terraforming skips clamped endpoints", test_paid_terraform_skips_a_clamped_endpoint},
+             {"rejected ship construction preserves minerals", test_rejected_ship_order_preserves_minerals},
+             {"unsupported production orders leave the next order and stock intact", test_unsupported_production_order_does_not_block_or_charge},
              {NULL, NULL}};

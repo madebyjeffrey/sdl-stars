@@ -158,6 +158,7 @@ module M08ColonyCapabilities {
   }
   lemma {:isolate_assertions} Vectors() {
     E.WordPreserves(0);E.WordPreserves(-24);
+    assert T.NativeBounds(-23,-23,-50,false,30,true)==T.Bounds(-1,-1);
     assert AxisSteps(-23,1,-1)==-24;
     assert SumSteps([-23,50,50],[1,-1,-1],[-1,-1,-1],0,0)==-24;
     assert Range(-1)==10000 && Range(-2)==-2;

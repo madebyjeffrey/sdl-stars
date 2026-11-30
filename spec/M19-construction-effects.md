@@ -41,20 +41,19 @@ proof, source-fixture and repository results.
 ## Interface, outcome and ownership
 
 The actor is the host applying already charged construction for a player.
-`FBuildObject` receives a live planet, unsigned-16 category, signed-16 item and
-quantity, and a resource pointer. Ordinary `Produce` calls it only for positive
-built counts. Direct-call behavior for other native signed quantities is
-distinguished from a supported player order. The body does not directly read or
-write its resource-pointer parameter. It does modify planet fields and invokes
-helpers with their own side effects; those effects are not an atomic transaction.
+`FBuildObject` receives a live planet, an unsigned-16 category, a signed-16 item
+and quantity, and the four-word working budget. Ordinary `Produce` calls it for
+positive built counts. Direct-call behavior for other signed quantities is
+modeled separately from player orders. Genesis clears the three working
+mineral words. Other construction effects use planet fields and helpers that
+have their own side effects.
 
-`Route` follows the initial branch order. Fleet items 16..25 select ten base
-slots; 0..15 select ship slots only after the starbase test. A negative ship item
-with no base rejects before design access; with a base it reaches an invalid
-array index. Planet items outside 0..27 reject; other categories reject. Formal
-`InvalidDesign` and undefined arithmetic/axis outcomes are source-domain markers,
-not newly implemented validation errors. Active player/design/pointer/storage
-validity must be established where those values are actually dereferenced.
+`Route` follows the initial branch order. Fleet items outside 0..25 return
+failure before design access. Items 16..25 select ten base slots, and items
+0..15 select ship slots only after the starbase test. Planet items outside
+0..27 and reserved item 10 return failure, as do other object categories.
+`InvalidDesign` records the invalid slot result. Valid player, design and
+pointer storage remains a requirement for indexed access.
 
 Native widths matter: installations 12 bits, scanner 5, planet fling target 10,
 fling warp 4, fleet stacks signed 16, design counts unsigned 32, damage share 7
@@ -84,9 +83,9 @@ This is later than the builder's charging and uses absolute capacity, whereas
 host validation compares absolute and operable limits. With supplied limits 2/5,
 a charged five-factory request can install two and retain the full charge.
 Actual derivation/coherence of those helper values remains M08/M19 work.
-Alchemy IDs 3/11 and unused ID 10 return true without applying another mineral
-increment here; the builder already handled alchemy. A successful boolean alone
-does not imply a positive new object quantity.
+Alchemy IDs 3 and 11 return success after the builder has applied their mineral
+increment. Reserved item 10 returns failure. A successful result can represent
+completed work whose effects were already applied by the builder.
 
 ## Starbase replacement and queue invalidation
 
@@ -184,10 +183,11 @@ from the zeroed object created by `LpthNew` and applies the same weight rule;
 this zeroing dependency is source-backed, not assumed for an arbitrary allocator.
 
 `PacketApplication` distinguishes rejection, merge, new object and allocation
-failure. `PacketAccepted` returns true for allocation failure after its failure
-notice. This differs from lost ship construction at the fleet limit; neither
-boolean is a resource refund. S06 retains full thing-array/ID/heap refinement;
-M19 retains subsequent packet movement, decay and interactions.
+failure. `PacketAccepted` accepts a merge or new object. A full roster with
+no eligible merge reports the missing slot and returns failure.
+[M09's caller](M09-production-execution.md#application-result-and-queue-control)
+then restores the pre-build budget. S06 retains full thing-array, ID and heap
+refinement. M19 retains later packet movement, decay and interactions.
 
 ## Terraforming, Genesis and scanners
 
@@ -208,12 +208,12 @@ mineral stock fields. `GenesisBounds` records twelve RNG calls, interleaving
 environment is the same sum+1 (1..99); concentration is sum+25 (25..103). The
 construction quantity does not repeat the Genesis operation.
 
-Direct Genesis effects differ from the final host state: `Produce` later uses
-canonical M09 `FinalStock` to publish its separate working mineral array. Actual
-`Produce`/builder/application/RNG fixtures confirm that preexisting working
-stocks can overwrite Genesis's direct zeroing. [GAP-17](README.md#gap-17) records
-this mechanism, with historical comparison, full game qualification and intended
-behavior left open. No mineral-erasure fix or gameplay change is made here.
+`FBuildObject` also clears the working mineral budget through `GenesisBudget`.
+The resource balance after paying for the device carries forward. The next
+production order sees zero minerals, and M09 `FinalStock` publishes the working
+stocks at queue exit. The [linked witness](../tests/spec/check_construction_effects_source.py)
+checks a Genesis Device followed by a mineral-dependent defense order.
+[GAP-17](README.md#gap-17) records the resolved stock overwrite.
 
 `ScannerInstall` maps explicit 18..26 to scanner index and preserves global
 `idPlayer`. Generic 27 sets that global to the owner for lookup, then sets it to

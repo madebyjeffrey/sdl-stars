@@ -84,7 +84,7 @@ int main(void) {
         reset(app);
         unsigned ids[] = {3, 10, 11};
         PLANET   before = planet;
-        CHECK(call(app, 1, ids[item], -1));
+        CHECK(call(app, 1, ids[item], -1) == (ids[item] != 10));
         CHECK(memcmp(&before, &planet, sizeof(planet)) == 0 && !messages);
     }
     for (int choice = -3; choice <= 3; choice++)
@@ -130,12 +130,12 @@ int main(void) {
         CHECK(call(app, 1, 13, 10) && randomCalls == 12 && messages == 3);
         CHECK(planet.cMines == (unsigned)(ar ? 3 : 0) && planet.iScanner == (unsigned)(ar ? 6 : 31));
         for (int i = 0; i < 3; i++) {
-            CHECK(planet.rgwtMin[i] == 0);
+            CHECK(planet.rgwtMin[i] == 0 && resources[i] == 0);
             CHECK(planet.rgEnvVar[i] == randomValues[4 * i] + randomValues[4 * i + 1] + 1 && planet.rgEnvVarOrig[i] == planet.rgEnvVar[i]);
             CHECK(planet.rgMinConc[i] == randomValues[4 * i + 2] + randomValues[4 * i + 3] + 25);
             CHECK(randomBounds[4 * i] == 50 && randomBounds[4 * i + 1] == 50 && randomBounds[4 * i + 2] == 40 && randomBounds[4 * i + 3] == 40);
         }
-        CHECK(resources[0] == 10 && resources[3] == 40 && (app.state.lRandSeed1 != 7 || app.state.lRandSeed2 != 11));
+        CHECK(resources[3] == 40 && (app.state.lRandSeed1 != 7 || app.state.lRandSeed2 != 11));
         CHECK(messageScanner[0] == 6 && messageScanner[1] == 6 && messageScanner[2] == 6);
     }
     for (unsigned part = 0; part < 256; part++) {
@@ -226,7 +226,38 @@ int main(void) {
         app.state.lpThings[i].SetId(i);
         app.state.lpThings[i].pt().SetX(99);
     }
-    CHECK(call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmHasOrdersBuildMineralPacketEitherDoesnt);
+    CHECK(!call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    messages = 0;
+    quote[0] = 2;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod->iprodMac = 1;
+    planet.lpplprod->rgprod()[0] = row(1, iobjPacketIron, grobjPlanet, 0);
+    Produce(app);
+    CHECK(!planet.lpplprod && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == gross);
+    // A canceled launch also rolls back alchemy proposed for that launch.
+    messages = 0;
+    quote[0] = 11;
+    quote[3] = 0;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod->iprodMac = 2;
+    planet.lpplprod->rgprod()[0] = row(1, iobjAlchemy, grobjPlanet, 0);
+    planet.lpplprod->rgprod()[1] = row(1, iobjPacketIron, grobjPlanet, 0);
+    Produce(app);
+    CHECK(!planet.lpplprod && messages == 2 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(messageIds[1] == idmHasCompletedOrdersProductionQueueEmpty);
+    CHECK(planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == gross);
+
+    messages = 0;
+    quote[0] = 6;
+    quote[3] = 10;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod->iprodMac = 1;
+    planet.lpplprod->rgprod()[0] = row(2, iobjPacket, grobjPlanet, 0);
+    Produce(app);
+    CHECK(planet.lpplprod && planet.lpplprod->iprodMac == 1 && planet.lpplprod->rgprod()[0].cItem == 2);
+    CHECK(app.state.cThing == 512 && messages == 1 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
+    CHECK(planet.rgwtMin[0] == 10 && app.state.rgplr[0].lResLastYear == gross);
     // Fleet limit uses first-order point, first null/greater owner and strict
     // 32766-built > prior count, independently of fleet point or dead flag.
     reset(app);
@@ -399,14 +430,17 @@ int main(void) {
     planet.lpplprod->rgprod()[0] = row(5, 7, 1, 0);
     Produce(app);
     CHECK(planet.cFactories == 2 && app.state.rgplr[0].lResLastYear == 50 && !planet.lpplprod);
-    // Genesis clears native planet stock directly; the caller's working stock
-    // is later written back. Keep this distinction visible in the specification.
+    // The next row must see the regenerated surface stock in this same turn.
     reset(app);
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
-    planet.lpplprod->iprodMac = 1;
-    planet.lpplprod->rgprod()[0] = row(1, 13, 1, 0);
+    quote[0] = 2;
+    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod->iprodMac = 2;
+    planet.lpplprod->rgprod()[0] = row(1, iobjGenesis, grobjPlanet, 99);
+    planet.lpplprod->rgprod()[1] = row(1, mdIdleDefense, grobjPlanet, 0);
     Produce(app);
-    CHECK(randomCalls == 12 && planet.rgwtMin[0] == 10 && planet.rgwtMin[1] == 20 && planet.rgwtMin[2] == 30 && app.state.rgplr[0].lResLastYear == 90);
+    CHECK(randomCalls == 12 && planet.rgwtMin[0] == 0 && planet.rgwtMin[1] == 0 && planet.rgwtMin[2] == 0);
+    CHECK(planet.cDefenses == 0 && planet.lpplprod && planet.lpplprod->iprodMac == 1);
+    CHECK(planet.lpplprod->rgprod()[0].iItem == mdIdleDefense && planet.lpplprod->rgprod()[0].pct < 100);
     reset(app);
     printf("Construction effects linked fixtures: %d assertions passed\n", checks);
     return 0;
