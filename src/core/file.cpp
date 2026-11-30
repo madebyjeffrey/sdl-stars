@@ -55,11 +55,18 @@ std::int16_t FReadShDef(APPSESSION &app, std::span<const std::uint8_t> rgbRecord
     if (!FDecodeShDefFixed(std::as_bytes(rgbRecord), shdef, ibName) ||
         shdef.hul.ihuldef > ihuldefDeathStart || rgbRecord.size() <= ibName) return 0;
     lpb = rgbRecord.data() + ibName;
-    iFirst = PartQueryIO().pfnHull(shdef.hul.ihuldef)->hul.ibmp;
+    lphulBase = &PartQueryIO().pfnHull(shdef.hul.ihuldef)->hul;
+    iFirst = lphulBase->ibmp;
     if (shdef.hul.ibmp < iFirst || shdef.hul.ibmp >= iFirst + 4) {
         shdef.hul.ibmp = (shdef.hul.ibmp & 3) | iFirst;
     }
     if (!FReadUserString(app, std::as_bytes(rgbRecord.subspan(ibName)), std::span{shdef.hul.szClass}.first(sizeof(shdef.hul.szClass)))) return 0;
+    if (shdef.det == detAll && !shdef.fFree && shdef.hul.chs == 0 && lphulBase->rghs[0].grhst == hstEngine) {
+        // The per-slot repair never sees an engine when the saved slot list is empty.
+        shdef.hul.chs = lphulBase->chs;
+        shdef.hul.rghs[0] = lphulBase->rghs[0];
+        shdef.hul.rghs[0].iItem = iengineQuickJump5;
+    }
     ishdef = shdef.ishdef;
     if (ishdef >= 16) {
         ishdef -= 16;

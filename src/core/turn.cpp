@@ -118,7 +118,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
             j = mpiplr2[i];
             CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, j + 1);
             app.state.idPlayer = j;
-            if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+            if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsPlayerLogFileAppearsCorruptUnableLoad, {}).data(), win32::MB_ICONHAND);
                 goto FreeStuffUp;
             }
@@ -388,6 +388,7 @@ enum class MDTURNGEN { failed, pending, generated };
 static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     bool fSuccess = false;
     bool fReady = true;
+    bool fCommitFailed = false;
     const auto fSilent = app.state.fFileErrSilent;
     const auto fHost = app.state.gd.fHostMode;
     const auto fSubmit = app.state.gd.fSubmit;
@@ -407,7 +408,10 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
                         fReady = false;
                     }
                 }
-                fSuccess = fReady && EnsureAis(app) && FGenerateTurnContents(app) && family.Commit();
+                if (fReady && EnsureAis(app) && FGenerateTurnContents(app)) {
+                    fSuccess = family.Commit();
+                    fCommitFailed = !fSuccess;
+                }
             } catch (const StarsError &) {}
             if (!fSuccess) {
                 RecordIO().pfnStreamClose(app);
@@ -426,7 +430,13 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     }
     if (!fSuccess) {
         app.state.gd.fAisDone = 0;
-        FileError(app, idsErrorWritingFile);
+        if (fCommitFailed) {
+            SetSzWorkFromDt(app, dtHost, iplrNone);
+            app.state.idsFileError = idsErrorWritingFile;
+            AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
+        } else {
+            FileError(app, idsErrorWritingFile);
+        }
     }
     if (app.state.ini.fGen) app.state.vretExitValue = fSuccess ? 1 : 2;
     TurnLog(app, static_cast<StringId>(idsFailed + fSuccess));
@@ -517,7 +527,7 @@ void VerifyTurns(APPSESSION &app) {
             } else {
                 CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, i + 1);
                 app.state.idPlayer = i;
-                if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+                if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                     app.state.rgOut[i] = 3;
                 } else {
                     app.state.rgOut[i] = 0;
@@ -876,6 +886,8 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
                 }
                 OutputSz(app, 7, szTemp);
             }
+        } else {
+            app.state.vretExitValue = 2;
         }
         return 1;
     }
@@ -898,6 +910,7 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
             if (!FNextBatchPath(app)) {
                 app.state.ini.fBatch = 0;
                 app.state.ini.fGen = 0;
+                app.state.vretExitValue = 2;
                 return 1;
             }
             app.state.ini.fStartupFile = 1;
