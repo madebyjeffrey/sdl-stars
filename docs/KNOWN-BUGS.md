@@ -17,6 +17,43 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## A mine collision can restore fuel to surviving ships — fixed
+
+`MoveFleets` used to charge the planned distance even when a mine stopped
+movement early. It now deducts fuel through the point of collision before
+redistributing fuel and cargo from ship losses. The original route's estimate
+cannot top up the surviving ships after a collision (#164).
+
+## Acceleration losses can stop a newly affordable leg — fixed
+
+`MoveFleets` calculated fuel range using the original passenger mass
+even after Alternate Reality acceleration casualties. The reduced mass
+now determines affordability (#165).
+
+## A reactor accident leaves a fleet's old fuel budget active — fixed
+
+`MoveFleets` now recalculates maximum range and route cost following a
+warp-10 reactor accident. Surviving ships can move with their current
+fuel, and an outdated estimate cannot replenish their tank (#161).
+
+## A fleet can move farther than its fuel allows — fixed
+
+`EstFuelUse` formerly rounded down the fleet's rate before estimating its
+range. It now finds the farthest distance whose rounded fuel cost fits
+the tank, including partial legs that require no fuel after rounding (#160).
+
+## An under-engined ship can receive an unaffordable route — fixed
+
+`EstFuelUse` could overflow a 32-bit product even for a single light
+ship when the engine penalty raised the rate. Fuel estimates now keep
+the mass and distance product wide through the division (#156).
+
+## A large fleet’s fuel quote can wrap across years or waypoints — fixed
+
+`LFuelUseToWaypoint` now keeps its annual leg cost, fuel gain, and cumulative
+route peak in wide arithmetic. Quotes above the signed 32-bit limit return
+2,147,483,647 mg after applying fuel generation and usable depot stops.
+
 ## Export Orders loses its file filters — fixed
 
 `FExportLibraryOrders` overwrote the filter length when formatting the

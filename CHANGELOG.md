@@ -6,6 +6,25 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Large fleet fuel estimates remain positive when a route’s fuel demand exceeds
+  the largest representable quote, including routes with fuel generation.
+
+- **Host results** — A mine collision charges fuel for travel up to the
+  collision. Surviving ships retain their share of the remaining fuel (#164).
+
+- **Host results** — Alternate Reality fleets calculate fuel range with
+  the passenger mass left after acceleration casualties (#165).
+
+- **Host results** — A fleet that loses ships in a warp-10 reactor accident
+  calculates range and fuel use from the surviving ships and fuel (#161).
+
+- **Host results** — Fleet range uses the farthest distance the tank can
+  cover at the rounded travel cost, including short legs that round to zero
+  fuel use (#160).
+
+- **Host results** — Under-engined ships use the full fuel penalty even
+  when the mass and distance exceed the old integer calculation (#156).
+
 - The Export Orders dialog keeps the player’s orders-file filter alongside
   the all-files option.
 
