@@ -24,6 +24,13 @@ were removed. The host now grows the same queue for colonization orders
 and replayed cargo transfers. Matching entries still accumulate by fleet
 and destination, and landings resolve in their original order (#151).
 
+## Large ground landings could overflow the casualty calculation — fixed
+
+`DropColonists` multiplied population and troop strength in 32-bit
+arithmetic before division. A large uncontested landing could leave
+just 100 colonists. Wider intermediate products retain the existing
+rounding order (#152).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the

@@ -837,7 +837,7 @@ void DropColonists(APPSESSION &app) {
                             } else {
                                 lPower = 110;
                             }
-                            lPower = static_cast<std::int32_t>((static_cast<double>((static_cast<std::int32_t>((lpcdLook->cColonist * lPower)) / 100)) * pctSurvive));
+                            lPower = static_cast<std::int32_t>((static_cast<double>((static_cast<std::int64_t>(lpcdLook->cColonist) * lPower) / 100) * pctSurvive));
                             cPowerTot += lPower;
                             rgcPower[lpcdLook->idPlr] = rgcPower[lpcdLook->idPlr] + lPower;
                         }
@@ -850,7 +850,7 @@ void DropColonists(APPSESSION &app) {
                     } else {
                         lPower = 100;
                     }
-                    lDefensePower = static_cast<std::int32_t>((pl.rgwtMin[3] * lPower)) / 100;
+                    lDefensePower = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * lPower) / 100);
                     if (lDefensePower > cPowerTot) {
                         for (i = 0; i < 16; i++) {
                             if (rgcCol[i] != 0) {
@@ -867,7 +867,7 @@ void DropColonists(APPSESSION &app) {
                                 }
                             }
                         }
-                        pl.rgwtMin[3] -= static_cast<std::int32_t>((static_cast<std::int32_t>((pl.rgwtMin[3] * cPowerTot)) / lDefensePower));
+                        pl.rgwtMin[3] -= static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * cPowerTot) / lDefensePower);
                         goto WritePlanet;
                     }
                     lOldPop = pl.rgwtMin[3];
@@ -980,11 +980,11 @@ void DropColonists(APPSESSION &app) {
                     if (cPowerTot == 0 || cMax == 0) {
                         pl.rgwtMin[3] = rgcCol[iMax];
                     } else {
-                        lPower = static_cast<std::int32_t>((static_cast<std::int32_t>((cMax * (cPowerTot - lDefensePower))) / cPowerTot));
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int32_t>((rgcCol[iMax] * lPower)) / cMax));
+                        lPower = static_cast<std::int32_t>((static_cast<std::int64_t>(cMax) * (cPowerTot - lDefensePower)) / cPowerTot);
+                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(rgcCol[iMax]) * lPower) / cMax);
                     }
                     if (c2nd > 0) {
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int32_t>((pl.rgwtMin[3] * (cMax - c2nd))) / cMax));
+                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * (cMax - c2nd)) / cMax);
                     }
                     if (pl.rgwtMin[3] < 1) {
                         pl.rgwtMin[3] = 1;

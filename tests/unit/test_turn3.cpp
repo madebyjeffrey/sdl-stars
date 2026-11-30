@@ -820,7 +820,52 @@ static void test_colonize_more_than_one_thousand_landings(void) {
     TEST_CHECK(lpplColony->iPlayer == 1 && lpplColony->rgwtMin[3] > 0);
 }
 
+static void test_DropColonists_large_uncontested_landing(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    std::int32_t cColonistsPrevious = 0;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    for (const std::int16_t cShip : {1'600, 2'000, 3'000}) {
+        TEST_CASE_("%d colony ships", cShip);
+        const auto szCase = std::string("uncontested-landing-") + std::to_string(cShip);
+        TEST_ASSERT(FStarsTestDir(szCase.c_str(), szDir, sizeof(szDir)));
+        const std::string szRace = std::string(szDir) + szDirSep + "human.r1";
+        const char *rgszPlayer[] = {szRace.c_str()};
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        const auto rgpl = std::span{app.state.lpPlanets, static_cast<std::size_t>(app.state.cPlanet)};
+        auto lppl = std::ranges::find_if(rgpl, [](const PLANET &pl) { return pl.iPlayer == iplrNone; });
+        TEST_ASSERT(lppl != rgpl.end());
+        const auto idPlanet = lppl->id;
+        lppl->fArtifact = 0;
+        std::ranges::fill(lppl->rgEnvVar, 50);
+        std::int16_t ihs;
+        const auto ish = IshColonyDesign(app, 0, &ihs);
+        TEST_ASSERT(ish >= 0);
+        FLEET *lpfl = LpflStarsTestAddFleet(app, 0, idPlanet, ish, cShip);
+        lpfl->rgwtMin[3] = cShip * 25;
+        lpfl->lpplord->rgord()[0].grTask = grTaskColonize;
+
+        TEST_ASSERT(FStarsTestSaveHost(app));
+        TEST_ASSERT(FStarsTestGenerate(app));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        const PLANET *lpplColony = LpplFromId(app, idPlanet);
+        TEST_ASSERT(lpplColony);
+        TEST_CHECK(lpplColony->iPlayer == 0);
+        TEST_CHECK_(lpplColony->rgwtMin[3] > cColonistsPrevious, "%ld kT survived, previous landing left %ld kT",
+                    static_cast<long>(lpplColony->rgwtMin[3]), static_cast<long>(cColonistsPrevious));
+        cColonistsPrevious = lpplColony->rgwtMin[3];
+    }
+}
+
 TEST_LIST = {{"all 1001 simultaneous colonization landings are counted", test_colonize_more_than_one_thousand_landings},
+             {"larger uncontested colony landings leave more colonists", test_DropColonists_large_uncontested_landing},
              {"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
              {"simultaneous colonization uses the runner-up's combat strength", test_DropColonists_uses_runner_up},
              {"steal minerals", test_steal_minerals},

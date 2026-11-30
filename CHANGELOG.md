@@ -7,6 +7,10 @@ produce different results from a 2.6j host for the same turn.
 ## Unreleased
 
 - **Host results**
+  Preserve the correct surviving population after large ground landings
+  by widening the intermediate casualty calculations (#152).
+
+- **Host results**
   Count all queued colony landings during turn generation. More than
   1,000 landings previously discarded the excess colonists and could alter
   the winner of a contested planet (#151).
