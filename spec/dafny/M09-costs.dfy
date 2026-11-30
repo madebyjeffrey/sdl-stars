@@ -75,14 +75,15 @@ module M09Costs {
   function Discounted(cost: S.U16,base: bool,discount: bool): S.U32 {
     if !base then cost else U32(P.BaseCost(cost,discount))
   }
-  datatype Result = Quoted(values: seq<S.U32>) | InvalidDesign | InvalidCurrentBase | InvalidSlots
+  datatype Result = Quoted(values: seq<S.U32>) | InvalidCurrentBase | InvalidSlots
+  datatype QuoteContext = Forecast | Hosting(buildable: bool)
   function Ship(x: Inputs,item: nat): Result
     requires InputFits(x)
     ensures Ship(x,item).Quoted? ==> |Ship(x,item).values|==4
   {
     var base:=item>=16;
     var index:=if base then item-16 else item;
-    if (!base && index>=16) || (base && index>=10) then InvalidDesign else
+    if base && index>=10 then Quoted([0,0,0,0]) else
     var design:=if base then x.bases[index] else x.ships[index];
     assert design in x.ships+x.bases;
     assert DesignFits(design);
@@ -99,9 +100,9 @@ module M09Costs {
         Slots(unhulled,prior.slots,design.slots,0,prior.used);
     Quoted(seq(4,j requires 0<=j<4 => Discounted(initial[j],base,x.isb || x.pricing==8)))
   }
-  function Planetary(x: Inputs,item: nat,prior: seq<S.U32>): seq<S.U32>
-    requires InputFits(x) && |prior|==4
-    ensures |Planetary(x,item,prior)|==4
+  function Planetary(x: Inputs,item: nat): seq<S.U32>
+    requires InputFits(x)
+    ensures |Planetary(x,item)|==4
   {
     if item in {1,7} then
       var c:=if x.cheap then 1 else 0;
@@ -122,7 +123,7 @@ module M09Costs {
     else if 18<=item<=27 then
       var index:=if item==27 then 0 else item-18;
       seq(4,j requires 0<=j<4 => U32(x.scanners[index][j]))
-    else prior
+    else [0,0,0,0]
   }
   function Scale(values: seq<S.U32>,count: nat): seq<S.U32>
     requires |values|==4
@@ -134,10 +135,15 @@ module M09Costs {
     ensures Scale(values,1)==values
     ensures Scale(values,0)==[0,0,0,0]
   { assert values==[values[0],values[1],values[2],values[3]]; }
-  function Cost(x: Inputs,row: O.Prod,prior: seq<S.U32>,onlyOne: bool): Result
-    requires InputFits(x) && O.FProd(row) && |prior|==4
+  function Cost(x: Inputs,row: O.Prod,context: QuoteContext,onlyOne: bool): Result
+    requires InputFits(x) && O.FProd(row)
   {
-    var unit:=if row.grobj==2 then Ship(x,row.iItem) else Quoted(Planetary(x,row.iItem,prior));
+    var unit:=
+      if row.grobj==2 then
+        (if context.Hosting? && (!context.buildable || (row.iItem<16 && !x.base))
+          then Quoted([0,0,0,0]) else Ship(x,row.iItem))
+      else if row.grobj==1 then Quoted(Planetary(x,row.iItem))
+      else Quoted([0,0,0,0]);
     if !unit.Quoted? then unit else
     Quoted(Scale(unit.values,if onlyOne then 1 else row.cItem))
   }
@@ -155,17 +161,20 @@ module M09Costs {
     var d:=Design(false,1,[100,200,300,400],seq(16,i=>empty),0);
     var x:=Inputs(seq(16,i=>d),seq(10,i=>d),false,0,[0,0,0,0],6,4,false,false,false,false,false,10,3,[10,20,30],100,[7,8,9,10],seq(9,i=>[20,30,40,50]));
     assert InputFits(x);
-    assert Planetary(x,14,[9,9,9,9])==[70,0,0,5];
-    assert Planetary(x,2,[9,9,9,9])==[6,12,18,60];
-    assert Planetary(x,10,[9,9,9,9])==[9,9,9,9];
+    assert Planetary(x,14)==[70,0,0,5];
+    assert Planetary(x,2)==[6,12,18,60];
+    assert Planetary(x,10)==[0,0,0,0];
     assert Scale([9,9,9,9],3)==[27,27,27,27];
     assert x.ships[0]==d && !d.free && d.total==[100,200,300,400];
     assert Ship(x,0)==Quoted(seq(4,j requires 0<=j<4 => Discounted(d.total[j],false,false)));
     assert (seq(4,j requires 0<=j<4 => Discounted(d.total[j],false,false)))==[100,200,300,400];
     assert Ship(x,0)==Quoted([100,200,300,400]);
     ScaleIdentity([100,200,300,400]);
-    assert Cost(x,O.Prod(3,10,1,0),[9,9,9,9],false)==Quoted([27,27,27,27]);
-    assert Cost(x,O.Prod(0,0,2,0),[9,9,9,9],true)==Quoted([100,200,300,400]);
-    assert Ship(x,26)==InvalidDesign;
+    assert Cost(x,O.Prod(3,10,1,0),Forecast,false)==Quoted([0,0,0,0]);
+    assert Cost(x,O.Prod(3,0,0,0),Forecast,false)==Quoted([0,0,0,0]);
+    assert Cost(x,O.Prod(0,0,2,0),Forecast,true)==Quoted([100,200,300,400]);
+    assert Cost(x,O.Prod(1,0,2,0),Hosting(true),true)==Quoted([0,0,0,0]);
+    assert Cost(x.(base:=true),O.Prod(1,0,2,0),Hosting(false),true)==Quoted([0,0,0,0]);
+    assert Ship(x,26)==Quoted([0,0,0,0]);
   }
 }

@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 #include "filesession.h"
 
 // Original debug names remain owned fields; callers receive the owner explicitly.
@@ -16,7 +17,7 @@ struct APPGAMESTATE {
     alignas(std::max_align_t) std::int32_t lFileSeed1 = 0;
     alignas(std::max_align_t) std::int32_t lFileSeed2 = 0;
     alignas(std::max_align_t) BTLPLAN *rglpbtlplan[16] = {};
-    alignas(std::max_align_t) COLDROP *lpcd = nullptr;
+    std::vector<COLDROP> lpcd;
     alignas(std::max_align_t) FLEET  **rglpfl = nullptr;
     alignas(std::max_align_t) GAME     game = {};
     alignas(std::max_align_t) GDATA    gd = {};
@@ -84,7 +85,7 @@ struct APPGAMESTATE {
     alignas(std::max_align_t) std::int16_t  *vrgiflMerge = nullptr;
     alignas(std::max_align_t) std::int16_t  *vrgiplrPopScore = nullptr;
     alignas(std::max_align_t) std::int16_t   bitTbl[8] = {1, 2, 4, 8, 16, 32, 64, 128};
-    alignas(std::max_align_t) std::int16_t   cColDrop = 0;
+    alignas(std::max_align_t) std::int16_t   cColDrop = 0; // The race wizard uses this field for the selected trait.
     alignas(std::max_align_t) std::int16_t   cFleet = 0;
     alignas(std::max_align_t) std::int16_t   cMsg = 0;
     alignas(std::max_align_t) std::int16_t   cPlanet = 0;

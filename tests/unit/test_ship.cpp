@@ -4,6 +4,7 @@
 #include "uistate.h"
 #endif
 #include "callbackcontext.h"
+#include <limits>
 
 #include "stars_test.h"
 
@@ -390,9 +391,58 @@ static void test_EstFuelUse_large_fleet_range_matches_cost(void) {
     TEST_CHECK(EstFuelUse(app, lpfl, 0, 8, -1, 1) == 20);
 }
 
+static void test_LFuelUseToWaypoint_large_quotes(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    FLEET *lpfl, *lpflOther;
+    std::int16_t ish;
+    constexpr auto lQuoteMax = std::numeric_limits<std::int32_t>::max();
+    constexpr std::int16_t ishTender = 13;
+
+    TEST_ASSERT(FAddScoutPair(app, "large-route-fuel", &lpfl, &lpflOther, &ish));
+    app.state.idPlayer = 0;
+    SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+    auto &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefLargeFreighter)->hul;
+    hul.rghs[0].cItem = 1;
+    hul.rghs[0].iItem = iengineLongHump6;
+    hul.wtEmpty += LpengineFromId(iengineLongHump6)->cMass;
+    auto &hulTender = app.state.rglpshdef[0][ishTender].hul;
+    hulTender = LphuldefFromId(ihuldefFuelTransport)->hul;
+    hulTender.rghs[0].iItem = iengineInterspace10;
+    hulTender.wtEmpty += LpengineFromId(iengineInterspace10)->cMass;
+    lpfl->cord = 3;
+    lpfl->lpplord->iordMac = 3;
+    auto *lpord = lpfl->lpplord->rgord();
+    for (std::int16_t i = 1; i < lpfl->cord; ++i) {
+        lpord[i] = {};
+        lpord[i].pt = {static_cast<std::int16_t>(lpfl->pt.x + 333 * i), lpfl->pt.y};
+        lpord[i].grobj = grobjOther;
+        lpord[i].iWarp = 6;
+    }
+
+    TEST_CASE("multiple years with a fuel tender");
+    lpfl->rgcsh[ish] = 10000;
+    lpfl->rgcsh[ishTender] = 1;
+    TEST_ASSERT(EstFuelUse(app, lpfl, 0, 6, 333, 0) == lQuoteMax);
+    TEST_CHECK(LFuelUseToWaypoint(app, lpfl, 1, 1) == lQuoteMax);
+
+    TEST_CASE("two representable legs with a larger total");
+    lpfl->rgcsh[ish] = 5000;
+    lpfl->rgcsh[ishTender] = 0;
+    const auto lLeg = LFuelUseToWaypoint(app, lpfl, 1, 1);
+    TEST_ASSERT(lQuoteMax / 2 < lLeg && lLeg < lQuoteMax);
+    TEST_CHECK(LFuelUseToWaypoint(app, lpfl, 2, 1) == lQuoteMax);
+}
+
 TEST_LIST = {{"jettison preserves signed log quantities and lookup read paths", test_jettison_log_bytes},
              {"EstFuelUse uses the actual fuel quote when finding range", test_EstFuelUse_large_fleet_range_matches_cost},
              {"EstFuelUse applies the under-engine penalty to a single light ship", test_EstFuelUse_under_engined_freighter},
+             {"LFuelUseToWaypoint saturates large quotes across years and legs", test_LFuelUseToWaypoint_large_quotes},
              {"fleet ID log bytes preserve order, duplicates and prefix length", test_fleet_id_log_bytes},
              {"ship-transfer log bytes retain signed quantities and lookup order", test_ship_transfer_log_bytes},
              {"Merge2Fleets keeps no-heal", test_Merge2Fleets_keeps_no_heal},

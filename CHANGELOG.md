@@ -6,8 +6,11 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
-- **Host results** — A mine collision that destroys ships no longer
-  replenishes the surviving fleet from its original fuel estimate (#164).
+- Large fleet fuel estimates remain positive when a route’s fuel demand exceeds
+  the largest representable quote, including routes with fuel generation.
+
+- **Host results** — A mine collision charges fuel for travel up to the
+  collision. Surviving ships retain their share of the remaining fuel (#164).
 
 - **Host results** — Alternate Reality fleets calculate fuel range with
   the passenger mass left after acceleration casualties (#165).
@@ -15,11 +18,77 @@ produce different results from a 2.6j host for the same turn.
 - **Host results** — A fleet that loses ships in a warp-10 reactor accident
   calculates range and fuel use from the surviving ships and fuel (#161).
 
-- **Host results** — Fleet range is capped at a distance the fuel tank
-  can cover after applying the rounded travel cost (#160).
+- **Host results** — Fleet range uses the farthest distance the tank can
+  cover at the rounded travel cost, including short legs that round to zero
+  fuel use (#160).
 
 - **Host results** — Under-engined ships use the full fuel penalty even
   when the mass and distance exceed the old integer calculation (#156).
+
+- **Host results:** A full packet roster cancels the launch without charging
+  the colony and reports that no packet slot is available. An automatic
+  order stays queued without a false queue-completion notice (#148).
+
+- **Host results:** Reserved production rows are canceled without consuming
+  minerals or blocking the next valid construction order (#162).
+
+- **Host results:** Ship construction canceled for a missing starbase or an
+  unavailable design leaves this year's minerals and resources available
+  for other production (#150).
+
+- **Host results:** A completed Genesis Device clears the surface stock for
+  the rest of the production queue and the saved turn (#157).
+
+- **Host results:** Terraforming skips climate endpoints that clamp to the
+  current value, so a paid order can improve another axis (#159).
+- **Host results:** On a moving minefield collision, surviving ships
+  retain their share of the fleet's minerals (#163).
+
+- **Host results:** Large fleets keep sweeping mines after their combined
+  sweep power exceeds the signed display limit (#155).
+
+- **Host results:** Hosting cancels a deep-space scrap order and preserves
+  the fleet and cargo when its first salvage packet cannot be created (#146).
+- **Host results:** Minefield crossings retain all disjoint intervals and check
+  them in order of entry along the route (#147). The smallai4 native regression
+  first changes at turn 135 (2535), with its first affected checkpoint at turn 150.
+
+- **Host results**
+  Resolve simultaneous ground landings with 64-bit combat totals and preserve
+  integer casualty rounding when the combined strength exceeds 32 bits (#152).
+
+- **Host results**
+  Exclude technology points from newly eliminated empires and send the
+  elimination victory notice to the surviving player even if scores tie (#154). The
+  first changed scores are in smallai4 at turn 80, oneai1 at 84, oneai5 at 107,
+  oneai6 at 110, and smallai6 at 129. The native baseline includes these scores.
+
+- **Host results**
+  Correct mineral packet casualties on large colonies whose population
+  made the intermediate damage product overflow (#153).
+
+- **Host results**
+  Preserve the correct surviving population after large ground landings
+  by widening the intermediate casualty calculations (#152).
+
+- **Host results**
+  Count all queued colony landings during turn generation. More than
+  1,000 landings previously discarded the excess colonists and could alter
+  the winner of a contested planet (#151).
+- **Host results** — A complete mobile ship design saved with zero slots
+  regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
+- A failed final turn publication reports the host save write error after
+  rollback, including during otherwise quiet hosting (#166).
+
+- **Host results:** Forced generation rejects a current submission that it
+  fails to read, preserving the game for a retry after the orders are replaced
+  (#149).
+
+- Host validation exits with status 2 when it cannot load the host save
+  (#144).
+
+- The host batch command returns failure status 2 when it rejects a later
+  batch entry. Turns already generated remain committed (#143).
 
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force

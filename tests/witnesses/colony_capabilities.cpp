@@ -271,7 +271,8 @@ int main(int argc, char **argv) {
     capcfg[17] = -75;
     capcfg[20] = -25;
     ready(app);
-    CHECK(IpctCanTerraformLppl(app, &planet) == -24);
+    // The clamped minimum is on the wrong side of the raw current value.
+    CHECK(IpctCanTerraformLppl(app, &planet) == 0);
     planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(3, mdIdleTerraform, grobjPlanet, 0);

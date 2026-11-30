@@ -19,9 +19,10 @@ and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
 ## A mine collision can restore fuel to surviving ships — fixed
 
-`MoveFleets` used the route's pre-collision fuel budget when it adjusted
-fuel after movement. It skips this adjustment after losing ships, so the
-same collision leaves the same fuel aboard with either route length (#164).
+`MoveFleets` used to charge the planned distance even when a mine stopped
+movement early. It now deducts fuel through the point of collision before
+redistributing fuel and cargo from ship losses. The original route's estimate
+cannot top up the surviving ships after a collision (#164).
 
 ## Acceleration losses can stop a newly affordable leg — fixed
 
@@ -38,14 +39,81 @@ fuel, and an outdated estimate cannot replenish their tank (#161).
 ## A fleet can move farther than its fuel allows — fixed
 
 `EstFuelUse` formerly rounded down the fleet's rate before estimating its
-range. It now caps its estimate at the farthest distance whose rounded
-fuel cost fits the tank (#160).
+range. It now finds the farthest distance whose rounded fuel cost fits
+the tank, including partial legs that require no fuel after rounding (#160).
 
 ## An under-engined ship can receive an unaffordable route — fixed
 
 `EstFuelUse` could overflow a 32-bit product even for a single light
 ship when the engine penalty raised the rate. Fuel estimates now keep
 the mass and distance product wide through the division (#156).
+
+## A large fleet’s fuel quote can wrap across years or waypoints — fixed
+
+`LFuelUseToWaypoint` now keeps its annual leg cost, fuel gain, and cumulative
+route peak in wide arithmetic. Quotes above the signed 32-bit limit return
+2,147,483,647 mg after applying fuel generation and usable depot stops.
+## Minefield collision salvage can consume the surviving fleet's cargo — fixed
+
+`FTravelThroughMineFields` balanced cargo between survivors and casualties,
+then salvaged the survivors' minerals. Moving collisions now salvage the
+casualties' share. When every ship is destroyed, all cargo still goes
+into salvage (#163).
+
+## A large fleet can stop sweeping mines — fixed
+
+`CMineSweepFromLpfl` multiplied ship count by per-ship sweep power in
+signed 32-bit arithmetic. It now multiplies and accumulates in 64 bits
+and caps the returned power at the existing signed limit (#155).
+
+## Deep-space scrapping can exhaust salvage IDs — fixed
+
+`SatisfyOrdersPass` dereferenced a missing salvage object when the owner's
+salvage IDs were full. It now reports the canceled order, and the fleet and
+cargo remain available. `DropSalvage` reports the last deposited packet if
+a later allocation fails, so canceling a scrap order cannot duplicate
+minerals already deposited (#146).
+## Minefield IDs can change which interval stops a fleet — fixed
+
+`FTravelThroughMineFields` kept a maximum of eight separate intervals for
+each mine type and silently dropped later entries. It now merges same-type
+overlaps in route order and retains every interval (#147).
+## The colonization queue could drop landings after 1,000 entries — fixed
+
+`FQueueColonistDrop` rejected additional landings even as their fleets
+were removed. The host now grows the same queue for colonization orders
+and replayed cargo transfers. Matching entries still accumulate by fleet
+and destination, and landings resolve in their original order (#151).
+
+## Large ground landings could overflow the casualty calculation — fixed
+
+`DropColonists` multiplied population and troop strength in 32-bit
+arithmetic before division. A large uncontested landing could leave
+just 100 colonists. Wider intermediate products retain the existing
+rounding order. Combined landing counts and strengths also use 64-bit
+totals through the winner, runner-up, and casualty calculations (#152).
+
+## Mineral packet damage could overflow at large colonies — fixed
+
+`MoveThings` multiplied the population by packet damage in 32-bit
+arithmetic. An impact that annihilated a smaller colony could leave a larger
+colony alive. The casualty calculation and annihilation check now use wider
+arithmetic (#153).
+
+## A newly eliminated empire could outrank the survivor — fixed
+
+`UpdatePlayerScores` published technology points before marking the
+empire eliminated. A newly eliminated empire now scores as one already
+marked dead. Game-over notices identify the sole survivor even if its
+score is zero, and mutual extinction sends defeat notices to both seats
+(#154).
+## A zero-slot ship design skips engine repair — fixed
+
+`FReadShDef` repaired a missing engine while walking the saved slots. A
+complete mobile design with no slots skipped that loop, and the fallback
+in `FGenerateTurn` did not restore the slot count. The loader restores the
+catalog slot layout and required Quick Jump 5 engines before calculating
+the design's cost and mass (#158).
 
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
@@ -269,6 +337,29 @@ copying beyond the path. Real tests reproduce the LF truncation and exercise
 both initial and later names through two generated games, with rejection of a
 later overlong path. The separate batch-size wrapping repair is recorded above.
 
+`FRunCmdLine` previously retained a successful generation status when it
+rejected a later path. It now returns failure status 2 while preserving
+already committed turns (#143).
+
+## Host validation reports success without a host save — fixed
+
+`FRunCmdLine` returned success without a validation report when the host save
+failed to load. Validation now exits with status 2 on load failure (#144).
+
+## Forced hosting ignores a truncated current submission — fixed
+
+`FGenerateTurnContents` aborted when order replay failed after a successful
+read but advanced if reading the orders failed. Both cases now abort and
+roll back generation. `VerifyTurns` reports corruption if its read or replay
+fails (#149).
+
+## Turn publication failure can roll back silently — fixed
+
+`MdGenerateTurn` reported a failed save-family commit through a file-error
+path that could suppress the alert. It now reports the host save write error
+after rolling back and releasing the transaction lock. The previous game
+and submitted orders remain available for retry (#166).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the
@@ -448,24 +539,40 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
-## Genesis stock write-back — located on main
+## A full packet roster can consume unshipped minerals — fixed
 
-`turn2.c`: `FBuildObject` item 13 clears the planet's mineral fields and changes
-its environment/concentration, but does not use its `rgMinerals` parameter to
-clear the caller's separate working stock. `Produce` later writes that working
-stock back over the planet fields. Direct application therefore reports zero
-mineral stocks while the ordinary host path can finish with the previous stocks
-less construction charges.
+`FBuildObject` reports the missing packet slot when neither merging nor
+allocation can succeed. `Produce` keeps the stock and resources available
+for later orders when that launch fails. An automatic order remains queued
+and prevents the queue-completion notice until work can succeed (#148).
 
-The [construction-effects contract](../spec/M19-construction-effects.md#terraforming-genesis-and-scanners),
-M19 `Rebirth`, M09 `FinalStock` and [actual source fixtures](../tests/spec/check_construction_effects_source.py)
-record both stages. The fixture executes actual Produce, builder, application
-and RNG bodies with explicit cost/economy/message/heap providers and native
-structs; stocks 10/20/30 survive the ordinary host publication in that case.
-This locates the current mechanism, not original-binary parity or an approved
-change to mineral-erasure semantics. Full saved-game/UI qualification, historical
-comparison and the intended preserve/erase behavior remain open. No runtime
-repair or baseline change was made by this specification work.
+## Unsupported production orders can spend minerals or stall the queue — fixed
+
+`GetProductionCosts` supplies zero costs for unsupported order kinds and
+reserved planetary items during hosting. `FBuildObject` rejects them and
+out-of-range design slots, so the next valid entry can run (#162).
+
+## Rejected ship orders can charge the colony — fixed
+
+`GetProductionCosts` quotes no new costs during hosting for a ship order
+that `FBuildObject` will cancel for a missing starbase or unavailable design.
+The colony keeps those minerals and resources (#150).
+
+## Terraforming selects a zero-distance endpoint — fixed
+
+`FCanTerraformLppl` now clamps its endpoints to 1–99 before checking whether
+they move the climate. `IBestTerraform` can score the remaining candidates
+without dividing by zero. Paid terraforming can improve another axis when
+the preferred value on one axis is beyond the climate limit (#159).
+
+<a id="genesis-stock-write-back--located-on-main"></a>
+
+## Genesis stock write-back — fixed
+
+`FBuildObject` now clears both the planet's minerals and the working balances
+that `Produce` uses for subsequent construction. The Genesis Device's reset
+survives to the published turn, and the following production order can spend
+only the new stock (#157).
 
 ## Forecast helper side effects — located on main
 

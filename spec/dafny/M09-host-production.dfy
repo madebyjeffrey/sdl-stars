@@ -118,14 +118,23 @@ module M09HostProduction {
     else if b.phase.Undefined? then UndefinedConstruction(b) else Pending(b)
   }
   datatype Action = Restart | Remove | Stop | Next | UndefinedRow
-  datatype Application = Application(clearCapturedCount: bool,action: Action)
+  datatype Application = Application(clearCapturedCount: bool,action: Action,status: S.U16,restoreBudget: bool)
   function AfterApplication(built: S.I16,status: S.U16,row: R.Row,applied: bool,live: bool,owner: S.I16,present: bool): Application {
-    if built>0 && !applied && !live then Application(false,UndefinedRow) else
-    var clear:=built>0 && !applied && (row.value.grobj!=1 || row.value.iItem>=7);
-    Application(clear,if owner==-1 && !present then Restart
-      else if status==P.StatusWord(P.Complete) then Remove
-      else if B.Signed16(status)>=P.StatusWord(P.Some) then Stop else Next)
+    var failed:=built>0 && !applied;
+    if failed && !live then Application(false,UndefinedRow,status,false) else
+    var automatic:=row.value.iItem==6;
+    var packet:=failed && row.value.grobj==1 && (automatic || 14<=row.value.iItem<=17);
+    var clear:=failed && !packet && (row.value.grobj!=1 || row.value.iItem>=7);
+    var finalStatus: S.U16:=if packet && automatic then P.StatusWord(P.NoneAuto) as S.U16 else status;
+    Application(clear,if packet && !automatic then Remove
+      else if owner==-1 && !present then Restart
+      else if finalStatus==P.StatusWord(P.Complete) then Remove
+      else if B.Signed16(finalStatus)>=P.StatusWord(P.Some) then Stop else Next,finalStatus,packet)
   }
+  function ApplicationBudget(before: seq<int>,working: seq<int>,result: Application): seq<int>
+    requires |before|==4 && |working|==4
+    ensures |ApplicationBudget(before,working,result)|==4
+  { if result.restoreBudget then before else working }
   datatype Queue = NoQueue | Allocated(block: Q.Block)
   datatype Event = Free | Resize(size: nat) | Move(destination: nat,source: nat,count: nat)
     | Write(index: nat,word: S.U32) | Count(used: S.U8)
@@ -202,9 +211,16 @@ module M09HostProduction {
     assert Enter(false,0,0)==EmptyNoticeAndResources && Enter(true,0,0)==SkipAllocated;
     assert Extra(-10,10).Undefined? && Extra(100,100)==Value(150);
     assert Reserve(100,50,false,7)==Reserved(50,50,57);
-    assert AfterApplication(1,5,R.Row(R.O.Prod(2,0,2,0),0),false,true,0,true)==Application(true,Stop);
-    assert AfterApplication(1,0,R.ZeroRow(),true,false,-1,false)==Application(false,Restart);
+    assert AfterApplication(1,5,R.Row(R.O.Prod(2,0,2,0),0),false,true,0,true)==Application(true,Stop,5,false);
+    assert AfterApplication(1,0,R.ZeroRow(),true,false,-1,false)==Application(false,Restart,0,false);
     assert AfterApplication(1,0,R.ZeroRow(),false,false,-1,false).action==UndefinedRow;
+    var autoPacket:=R.Row(R.O.Prod(2,6,1,0),0);
+    var failedAuto:=AfterApplication(1,3,autoPacket,false,true,0,true);
+    assert failedAuto==Application(false,Next,4,true);
+    assert !AutoDone(true,failedAuto.status);
+    assert ApplicationBudget([10,20,30,90],[4,20,30,80],failedAuto)==[10,20,30,90];
+    assert AfterApplication(1,5,R.Row(R.O.Prod(2,14,1,0),0),false,true,0,true)==Application(false,Remove,5,true);
+    assert AfterApplication(1,3,autoPacket,true,true,0,true)==Application(false,Next,3,false);
     var rows: seq<S.U32>:=seq(256,i=>i);
     var p:=R.Row(R.O.Prod(1,11,1,5),31);
     var result:=Prepend(Q.Block(255,255,rows),p,true,0,rows);

@@ -146,23 +146,23 @@ cost/annual and message/allocator/caller-frame integration remains open.
 
 `AfterApplication` records the native ordering:
 
-1. For positive built count and rejected application, read the captured row
-   pointer. Clear its count if category is nonplanet or item is at least 7;
-   automatic planet items below 7 are retained. A dead captured pointer at this
-   read is an undefined boundary. A successful application short-circuits this
-   read, so it must not be rejected merely because that pointer later died.
+1. For positive built count and rejected application, read the captured row.
+   For a failed packet launch, `ApplicationBudget` restores all four pre-build
+   resource words and the caller suppresses the proposed alchemy notice.
+   Remove the manual packet order immediately. Retain the automatic packet
+   order, discard the proposed partial work and use NoneAuto (4) so the
+   automatic-done latch clears. For other rejected work, keep the builder
+   status and clear the count if the category is nonplanet or the item is at
+   least 7. A dead captured pointer is an undefined boundary for these reads.
 2. If the actual post-call owner is unowned and queue is null, restart at the
    top-of-queue label before inspecting status. This source branch does not
    establish that every destructive callback outcome is safe.
-3. Only status Complete (0) removes work. CompleteAuto/SkippedAuto (1/2) do not
-   take that removal branch. Otherwise signed-16 status >=5 stops; all other
-   status words advance. Negative raw status words are not >=5.
+3. In the status dispatch, Complete (0) removes work. A signed-16 status of 5
+   or greater stops. All other statuses advance to the next row.
 
-Clearing a count after failed application does not change the builder's status.
-For example, a rejected partially completed ordinary row can retain its slot
-with count zero until the next visit removes it. There is no caller refund.
-The actual application helper may itself modify the supplied resources or queue;
-the caller uses its returned state, not a restored pre-build snapshot.
+A rejected partially completed ordinary row can retain its slot with count
+zero until the next visit removes it. Outside the failed packet rollback, the
+caller uses the resource and queue state supplied by the application helper.
 
 ## Physical queue operations and ordinary exit
 
@@ -199,8 +199,9 @@ extents and dead-pointer reads are model boundaries, not implemented error paths
 cursor has reached the current count and the automatic-done latch remains true.
 It does not merely test whether every physical row was removed. Ordinary exit
 then writes the three working mineral stocks and adds leftover resources to the
-actual owner's annual pool. Helper effects must be accounted for before this
-handoff. M18 owns surrounding turn phases; full `FBuildObject`/economy effects
+actual owner's annual pool. Genesis clears the working minerals at application
+through M19's `GenesisBudget`, before any following order or the final
+stock write. M18 owns surrounding turn phases. Full `FBuildObject`/economy effects
 remain M19/M09/M10/M11 dependencies.
 
 ## Evidence, failure coverage and remaining work

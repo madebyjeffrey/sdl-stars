@@ -10,6 +10,7 @@
 #include "random_io.h"
 #include "record_io.h"
 #include "turn_io.h"
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -243,6 +244,7 @@ static void test_BatchRun_games(void) {
     TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
     TEST_CHECK(FRunCmdLine(app));
     TEST_CHECK(!app.state.ini.fBatch && !app.state.ini.fGen && app.state.szBase[0] == 0 && app.state.hf == -1);
+    TEST_CHECK(app.state.vretExitValue == 2);
     TEST_ASSERT(CchCopyUtf8(std::span{app.state.szBase}, szFirstBase) >= 0);
     TEST_ASSERT(FStarsTestLoadHost(app));
     TEST_CHECK(app.state.game.turn == 2);
@@ -306,6 +308,32 @@ static void test_BatchRun_conditional_orders(void) {
     TEST_ASSERT(ParseCmdLine(app, std::string("-t -g1 ") + szPending + szDirSep + "missing.hst").fValid);
     TEST_CHECK(FRunCmdLine(app));
     TEST_CHECK(app.state.vretExitValue == 2);
+}
+
+static void test_Validate_missing_host(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("validate-host", szDir, sizeof(szDir)));
+    const std::string szBase = std::string(szDir) + chDirSep + "game";
+    const std::string szCmd = "-v " + szBase + ".hst";
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    TEST_CHECK(!FFileExists(szBase + ".chk"));
+
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    app.state.vretExitValue = 0;
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 0);
+    TEST_CHECK(FFileExists(szBase + ".chk"));
+    DestroyCurGame(app);
 }
 
 static void test_ConditionalHost_stale_orders(void) {
@@ -568,6 +596,59 @@ static std::vector<std::byte> RgbReadBackupFile(const std::string &szFile) {
     return rgb;
 }
 
+static void test_generate_rejects_truncated_submission(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-truncated-orders", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    const std::string szBase = app.state.szBase;
+    for (const std::int16_t iPlayer : {0, 1}) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iPlayer));
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, iPlayer));
+    }
+    {
+        NATIVEFILEOWNER lpfile(PfNativeOpenFlags(szBase + ".x2", {.mdAccess = NATIVEFILEACCESS::readWrite, .fNative = true}),
+                               ICloseNativeFile);
+        TEST_ASSERT(lpfile);
+        const auto cb = CbNativeFile(lpfile.get());
+        TEST_ASSERT(cb && *cb > 0);
+        TEST_ASSERT(ITruncateNativeFile(lpfile.get(), *cb - 1) == 0);
+    }
+
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".m2", szBase + ".x1", szBase + ".x2",
+                            szBackup + ".hst", szBackup + ".m1", szBackup + ".m2"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    DestroyCurGame(app);
+    const std::string szCmd = "-s12345 -g1 " + szBase + ".hst";
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+
+    TEST_ASSERT(RemoveNativeFile(szBase + ".x2") == 0);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 1) && app.state.game.turn == 1);
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 1);
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
+}
+
 static void test_generate_rolls_back_failed_host_write(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -605,6 +686,73 @@ static void test_generate_rolls_back_failed_host_write(void) {
     TEST_ASSERT(FStarsTestGenerate(app));
     TEST_ASSERT(FStarsTestLoadHost(app));
     TEST_CHECK(app.state.game.turn == 2);
+}
+
+static bool fFinalHostWrite;
+static bool fCommitMarkerMoved;
+static std::string szCommitMarker;
+
+static void test_generate_reports_failed_family_commit(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-commit-fault", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    const std::string szBase = app.state.szBase;
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 1);
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".x1", szBackup + ".hst", szBackup + ".m1"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    szCommitMarker = std::string(szDir) + chDirSep + "save-transactions" + chDirSep + "game" +
+                     chDirSep + "transaction" + chDirSep + "ready";
+    fFinalHostWrite = fCommitMarkerMoved = false;
+    app.state.fFileErrSilent = 1;
+    const auto cAlertBefore = cStarsTestAlert;
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &app, DtFileType dt, std::int16_t iPlayer,
+                               std::optional<std::string_view> szName) {
+            const auto fCreated = FCreateFile(app, dt, iPlayer, szName);
+            if (fCreated && dt == dtHost) fFinalHostWrite = true;
+            return fCreated;
+        };
+        io.pfnStreamClose = [](APPSESSION &app) {
+            StreamClose(app);
+            if (std::exchange(fFinalHostWrite, false)) {
+                // Fail only the final publication, after all save streams have closed.
+                TEST_CHECK(IRenameNativePath(szCommitMarker, szCommitMarker + ".fault", false, false) == 0);
+                fCommitMarkerMoved = true;
+            } else if (std::exchange(fCommitMarkerMoved, false)) {
+                // Restore the marker before the generation failure recovers the journal.
+                TEST_CHECK(IRenameNativePath(szCommitMarker + ".fault", szCommitMarker, false, false) == 0);
+            }
+        };
+        RECORDIOSCOPE recordScope(io);
+        TEST_CHECK(!FGenerateTurn(app));
+    }
+    TEST_CHECK(cStarsTestAlert == cAlertBefore + 1);
+    TEST_CHECK(app.state.idsFileError == idsErrorWritingFile);
+    TEST_CHECK(std::string_view(szStarsTestAlert).find("game.hst") != std::string_view::npos);
+    TEST_CHECK(app.state.fFileErrSilent);
+    TEST_CHECK(!fFinalHostWrite && !fCommitMarkerMoved);
+    TEST_CHECK(app.state.game.turn == 1);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+    TEST_ASSERT(FGenerateTurn(app));
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
 }
 
 static void test_generate_backup_path_capacity(void) {
@@ -777,8 +925,15 @@ static void test_MoveFleets_acceleration_loss_fuel_budget(void) {
     COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
     char szDir[cbTestPath];
 
-    for (const std::int32_t wtFuel : {0, 1}) {
-        TEST_CASE_("%d mg before acceleration", wtFuel);
+    struct CASE {
+        std::int16_t dLeg;
+        std::int32_t wtFuel;
+        std::int16_t dExpected;
+    };
+    const CASE rgCases[] = {{1, 0, 1}, {1, 1, 1}, {25, 0, 1}, {25, 1, 11}};
+
+    for (const auto &cs : rgCases) {
+        TEST_CASE_("%d mg before acceleration and %d ly to the waypoint", cs.wtFuel, cs.dLeg);
         TEST_ASSERT(FStarsTestInit(app));
         TEST_ASSERT(FStarsTestDir("MoveFleets-acceleration-fuel", szDir, sizeof(szDir)));
         TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
@@ -796,18 +951,18 @@ static void test_MoveFleets_acceleration_loss_fuel_budget(void) {
         TEST_ASSERT(lpfl);
         const auto id = lpfl->id;
         const auto ptStart = lpfl->pt;
-        SetFleetDest(app, lpfl, nullptr, 1);
+        SetFleetDest(app, lpfl, nullptr, cs.dLeg);
         lpfl->lpplord->rgord()[1].iWarp = 10;
         lpfl->rgwtMin[3] = 29;
-        lpfl->rgwtMin[4] = wtFuel;
+        lpfl->rgwtMin[4] = cs.wtFuel;
         TEST_ASSERT(EstFuelUse(app, lpfl, 0, 10, 1, 0) == 1);
 
         MoveFleets(app);
 
         lpfl = LpflFromId(app, id);
         TEST_ASSERT(lpfl && !lpfl->fDead);
-        TEST_CHECK_(lpfl->pt.x == ptStart.x + 1, "traveled %d ly", lpfl->pt.x - ptStart.x);
-        TEST_CHECK(lpfl->rgwtMin[3] == 28 && lpfl->rgwtMin[4] == wtFuel);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + cs.dExpected, "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK(lpfl->rgwtMin[3] == 28 && lpfl->rgwtMin[4] == (cs.dLeg == 1 ? cs.wtFuel : 0));
     }
 }
 
@@ -821,8 +976,18 @@ static void test_MoveFleets_mine_loss_fuel_budget(void) {
     char szDir[cbTestPath];
     const char *rgszAi[] = {"#1 4"};
 
-    for (const std::int16_t dLeg : {1000, 1600}) {
-        TEST_CASE_("%d ly leg", dLeg);
+    struct CASE {
+        std::int16_t dLeg;
+        std::int16_t iWarp;
+        MineFieldType iMine;
+        std::int32_t wtFuel;
+        std::int32_t wtFuelExpected;
+    };
+    const CASE rgCases[] = {{1000, 10, mineStandard, 1200, 449}, {1600, 10, mineStandard, 1200, 449},
+                            {1000, 7, mineSpeedBump, 1200, 1196}, {1000, 10, mineSpeedBump, 50, 45}};
+
+    for (const auto &cs : rgCases) {
+        TEST_CASE_("%d ly leg at warp %d with %d mg", cs.dLeg, cs.iWarp, cs.wtFuel);
         TEST_ASSERT(FStarsTestInit(app));
         TEST_ASSERT(FStarsTestDir("MoveFleets-mine-fuel", szDir, sizeof(szDir)));
         TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
@@ -844,15 +1009,17 @@ static void test_MoveFleets_mine_loss_fuel_budget(void) {
         lpfl->rgcsh[13] = 1;
         const auto id = lpfl->id;
         const auto ptStart = lpfl->pt;
-        SetFleetDest(app, lpfl, nullptr, dLeg);
-        lpfl->lpplord->rgord()[1].iWarp = 10;
-        lpfl->rgwtMin[4] = 1200;
+        SetFleetDest(app, lpfl, nullptr, cs.dLeg);
+        lpfl->lpplord->rgord()[1].iWarp = cs.iWarp;
+        lpfl->rgwtMin[4] = cs.wtFuel;
+        // The test session retains Things across games. Each case crosses one field.
+        app.state.cThing = 0;
         auto *lpth = LpthNew(app, 1, ithMinefield);
         TEST_ASSERT(lpth);
         lpth->pt().SetX(ptStart.x + 50);
         lpth->pt().SetY(ptStart.y);
         lpth->thm().SetCMines(9000);
-        lpth->thm().SetIType(mineStandard);
+        lpth->thm().SetIType(cs.iMine);
 
         // Hit the same mine on the seventh roll regardless of the destination.
         static std::int16_t cRoll;
@@ -866,9 +1033,10 @@ static void test_MoveFleets_mine_loss_fuel_budget(void) {
 
         lpfl = LpflFromId(app, id);
         TEST_ASSERT(lpfl && !lpfl->fDead);
-        TEST_CHECK(lpfl->rgcsh[12] == 0 && lpfl->rgcsh[13] == 1);
+        TEST_CHECK(lpfl->rgcsh[12] == (cs.iMine == mineStandard ? 0 : 1) && lpfl->rgcsh[13] == 1);
         TEST_CHECK_(lpfl->pt.x == ptStart.x + 6, "traveled %d ly", lpfl->pt.x - ptStart.x);
-        TEST_CHECK_(lpfl->rgwtMin[4] == 419, "fuel left %d mg", lpfl->rgwtMin[4]);
+        TEST_CHECK_(lpfl->rgwtMin[4] == cs.wtFuelExpected, "fuel left %d mg", lpfl->rgwtMin[4]);
+        TEST_CHECK(lpfl->lpplord->rgord()[1].iWarp == cs.iWarp);
     }
 }
 
@@ -1075,9 +1243,196 @@ static void test_MoveThings_packet_terraform_notices(void) {
     TEST_CHECK(rgPacketNotices == rgExpected);
 }
 
-TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
+static std::int16_t RollMineCollision(APPSESSION &, std::int16_t cMax) {
+    return cMax == 1000 ? 0 : 1;
+}
+
+static void test_mine_collision_salvages_only_destroyed_cargo(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    for (const auto ihul : {ihuldefFuelTransport, ihuldefSmallFreighter, ihuldefMediumFreighter}) {
+        const bool fTotalLoss = ihul == ihuldefMediumFreighter;
+        TEST_CASE_("casualty hull %d", static_cast<int>(ihul));
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("mine-collision-cargo", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        app.state.rgplr[1].rgmdRelation[0] = 2;
+
+        constexpr std::int16_t ishSurvivor = 14;
+        constexpr std::int16_t ishCasualty = 15;
+        auto &survivor = app.state.rglpshdef[0][ishSurvivor];
+        auto &casualty = app.state.rglpshdef[0][ishCasualty];
+        TEST_ASSERT(survivor.fFree && casualty.fFree);
+        survivor = {};
+        survivor.ishdef = ishSurvivor;
+        survivor.det = detAll;
+        survivor.hul = LphuldefFromId(ihuldefMediumFreighter)->hul;
+        survivor.hul.dp = 1000;
+        casualty = survivor;
+        casualty.ishdef = ishCasualty;
+        casualty.hul = LphuldefFromId(ihul)->hul;
+        casualty.hul.dp = 1;
+        for (auto *lpshdef : {&survivor, &casualty}) {
+            lpshdef->hul.rghs[0].iItem = iengineInterspace10;
+            for (auto &hs : std::span(lpshdef->hul.rghs, lpshdef->hul.chs).subspan(1)) {
+                hs.cItem = 0;
+            }
+        }
+
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, ishCasualty, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[ishSurvivor] = fTotalLoss ? 0 : 1;
+        lpfl->pt = {1460, 1400};
+        lpfl->rgwtMin[0] = 210;
+        SetFleetDest(app, lpfl, nullptr, 0);
+        lpfl->lpplord->rgord()[1].pt = {2040, 1400};
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        lpth->pt().Set(POINT16{1510, 1400});
+        lpth->thm().SetCMines(9000);
+        lpth->thm().SetIType(mineStandard);
+
+        RANDOMIO io = RandomIO();
+        io.pfnRandom = RollMineCollision;
+        RANDOMIOSCOPE scope(io);
+        const auto hit = FTravelThroughMineFields(app, lpfl, 100, nullptr);
+        TEST_CHECK(!hit.fSafe && hit.dTravel == 0);
+        TEST_CHECK(fTotalLoss ? lpfl->fDead : !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[ishCasualty] == 0);
+        const auto wtLost = fTotalLoss ? 210 : 210 * casualty.hul.wtCargoMax / (210 + casualty.hul.wtCargoMax);
+        TEST_CHECK(lpfl->rgwtMin[0] == 210 - wtLost);
+        TEST_ASSERT(app.state.cThing == 2);
+        for (const auto &th : std::span(app.state.lpThings, app.state.cThing)) {
+            if (th.ith() == ithMineralPacket) {
+                TEST_CHECK(th.pt().x() == 1460 && th.pt().y() == 1400);
+                TEST_CHECK(th.thp().rgwtMin(0) == (wtLost == 0 ? 1 : wtLost));
+            }
+        }
+    }
+}
+
+static std::int16_t iMineRoll;
+static int cMineRolls;
+
+static std::int16_t RollMineEncounter(APPSESSION &, std::int16_t cMax) {
+    TEST_CHECK(cMax == 1000);
+    cMineRolls++;
+    return iMineRoll;
+}
+
+static void test_minefield_intervals_follow_route_order(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("minefield-intervals", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+    auto *lpfl = LpflFromId(app, 0);
+    TEST_ASSERT(lpfl && lpfl->rgcsh[0] == 1);
+    POINT16 pt = lpfl->pt;
+    SetFleetDest(app, lpfl, nullptr, 0);
+    auto &ord = lpfl->lpplord->rgord()[1];
+    ord.pt = pt;
+    ord.pt.x += 81;
+    app.state.rgplr[1].rgmdRelation[0] = 2;
+
+    RANDOMIO io = RandomIO();
+    io.pfnRandom = RollMineEncounter;
+    RANDOMIOSCOPE scope(io);
+    for (bool fReverse : {false, true}) {
+        TEST_CASE_("%s field IDs", fReverse ? "descending" : "ascending");
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        for (std::int16_t i = 0; i < 9; i++) {
+            auto *lpth = LpthNew(app, 1, ithMinefield);
+            TEST_ASSERT(lpth);
+            const auto dx = 5 + 8 * (fReverse ? 8 - i : i);
+            lpth->pt().SetX(pt.x + dx);
+            lpth->pt().SetY(pt.y);
+            lpth->thm().SetCMines(4);
+            lpth->thm().SetIType(mineSpeedBump);
+        }
+        iMineRoll = 999;
+        cMineRolls = 0;
+        const auto clear = FTravelThroughMineFields(app, lpfl, 81, nullptr);
+        TEST_CHECK(clear.fSafe && clear.dTravel == 81);
+        TEST_CHECK_(cMineRolls == 36, "rolled for %d of 36 covered light-years", cMineRolls);
+
+        iMineRoll = 0;
+        const auto hit = FTravelThroughMineFields(app, lpfl, 81, nullptr);
+        TEST_CHECK(!hit.fSafe && hit.dTravel == 3);
+        TEST_CHECK(app.state.cThing == 8);
+        for (const auto &th : std::span(app.state.lpThings, app.state.cThing)) {
+            TEST_CHECK(th.pt().x() != pt.x + 5);
+        }
+    }
+}
+
+static void test_MoveThings_large_packet_annihilates_large_colony(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("large-packet-impact", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+
+    for (const std::int32_t cColonists : {8'000, 50'000}) {
+        TEST_CASE_("%d units of colonists", cColonists);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        PLANET *lppl = LpplStarsTestHomeworld(app, 1);
+        TEST_ASSERT(lppl);
+        lppl->fStarbase = 0;
+        lppl->cDefenses = 0;
+        lppl->rgwtMin[3] = cColonists;
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        THING *lpth = LpthNew(app, 0, ithMineralPacket);
+        TEST_ASSERT(lpth);
+        POINT16 pt = app.state.rgptPlan[lppl->id];
+        pt.x += 4;
+        lpth->pt().Set(pt);
+        lpth->thp().SetIdPlanet(lppl->id);
+        lpth->thp().SetIWarp(8);
+        lpth->thp().SetIDecayRate(decayNone);
+        lpth->thp().SetRgwtMin(0, 25'000);
+        lpth->thp().SetRgwtMin(1, 25'000);
+        lpth->thp().SetWtMax(5'000);
+
+        MoveThings(app, 0);
+
+        TEST_CHECK(app.state.cThing == 0);
+        TEST_CHECK(lppl->iPlayer == iplrNone && lppl->rgwtMin[3] == 0);
+        TEST_CHECK(FFindPlayerMessage(app, 1, idmAnnihilatedMineralPacketColonistsKilled, static_cast<MsgGoto>(lppl->id)));
+    }
+}
+
+TEST_LIST = {{"large mineral packets annihilate large undefended colonies", test_MoveThings_large_packet_annihilates_large_colony},
+             {"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
+             {"validation fails when the host save is missing", test_Validate_missing_host},
              {"conditional hosting waits for a current submission after stale redelivery", test_ConditionalHost_stale_orders},
              {"conditional hosting checks draft and foreign order receipts", test_ConditionalHost_order_receipts},
              {"conditional hosting ignores eliminated seats", test_ConditionalHost_eliminated_player},
@@ -1085,12 +1440,16 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"definition creation succeeds with logging and the command-line basename", test_DefinitionCreation_logging},
              {"generate one turn", test_generate_one_turn},
              {"generate backs up an unsubmitted turn", test_generate_backs_up_unsubmitted_turn},
+             {"forced generation rejects a truncated current submission", test_generate_rejects_truncated_submission},
+             {"final family commit failure reports a write error and rolls back", test_generate_reports_failed_family_commit},
              {"failed final host write rolls back all player turns", test_generate_rolls_back_failed_host_write},
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
              {"MoveFleets calculates fuel for ships surviving reactor loss", test_MoveFleets_reactor_loss_fuel_budget},
              {"MoveFleets uses surviving passenger mass after acceleration", test_MoveFleets_acceleration_loss_fuel_budget},
-             {"MoveFleets preserves mine-collision fuel loss", test_MoveFleets_mine_loss_fuel_budget},
+             {"MoveFleets spends fuel only to a mine collision", test_MoveFleets_mine_loss_fuel_budget},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
+             {"nine minefield intervals are checked in route order", test_minefield_intervals_follow_route_order},
+             {"mine collision salvages only destroyed cargo", test_mine_collision_salvages_only_destroyed_cargo},
              {NULL, NULL}};

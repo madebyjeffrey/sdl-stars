@@ -468,17 +468,10 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
     if (lRateTot == 0)
         return 1000000000;
 
-    // Keep the historical range when it is affordable, including cases where
-    // rounding would let the fleet travel farther.
-    const auto lEstimate = FuelTenthsForDistance(dTravel == -1 ? 1000 : dTravel) / 10;
-    const auto dEstimated = lEstimate == 0 ? 1000000000 :
-        lEstimate > 100000 ? lpfl->rgwtMin[4] / (lEstimate / 1000) :
-        static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 1000 / lEstimate;
-
     // Each design's fuel use is truncated to tenths before the total is
     // rounded up. Search only the distances where those fractions can matter.
     const auto lFuel = static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 10;
-    auto dHigh = std::min<std::int64_t>({((lFuel + cRate) * 2000 - 1) / lRateTot, dEstimated, dRangeMax});
+    auto dHigh = std::min<std::int64_t>(((lFuel + cRate) * 2000 - 1) / lRateTot, dRangeMax);
     auto dLow = std::min(lFuel * 2000 / lRateTot, dHigh);
     while (dLow < dHigh) {
         const auto dMid = (dLow + dHigh + 1) / 2;
@@ -667,20 +660,20 @@ std::int16_t IWarpBestForWaypoint(APPSESSION &app, FLEET *lpfl, ORDER *lpord) { 
 std::int16_t IWarpFastestForWaypoint(APPSESSION &app, FLEET *lpfl, ORDER *lpord) { return IWarpForWaypoint(app, lpfl, lpord, 1); }
 
 std::int32_t LFuelUseToWaypoint(APPSESSION &app, FLEET *lpfl, std::int16_t iwp, std::int16_t fMaxCargo) {
-    std::int32_t lCur;
+    std::int64_t lCur;
     std::int16_t iWarp;
     std::int16_t dist;
     PLANET *lppl;
     std::int16_t i;
-    std::int32_t lTot;
+    std::int64_t lTot;
     ORDER  *lpord;
     std::int16_t cYears;
     SHDEF  *lpshdef;
     std::int16_t j;
     double  dbl;
-    std::int32_t l;
-    std::int32_t lOneYearUse;
-    std::int32_t lFuelGain;
+    std::int64_t l;
+    std::int64_t lOneYearUse;
+    std::int64_t lFuelGain;
 
     lTot = 0;
     lCur = 0;
@@ -699,7 +692,7 @@ std::int32_t LFuelUseToWaypoint(APPSESSION &app, FLEET *lpfl, std::int16_t iwp, 
         }
         if (cYears > 1) {
             lOneYearUse = EstFuelUse(app, lpfl, i, iWarp, static_cast<std::int16_t>((iWarp * iWarp)), 0);
-            lFuelGain = static_cast<std::uint32_t>((lOneYearUse * static_cast<std::int16_t>((cYears - 1))));
+            lFuelGain = lOneYearUse * (cYears - 1);
             lFuelGain += EstFuelUse(app, lpfl, i, iWarp, static_cast<std::int16_t>((dist - iWarp * iWarp * (cYears - 1))), 0);
             if (lFuelGain > l) {
                 l = lFuelGain;
@@ -709,7 +702,7 @@ std::int32_t LFuelUseToWaypoint(APPSESSION &app, FLEET *lpfl, std::int16_t iwp, 
                 if (lpfl->rgcsh[j] != 0) {
                     lpshdef = app.state.rglpshdef[app.state.idPlayer] + j;
                     if (lpshdef->hul.ihuldef == ihuldefFuelTransport || lpshdef->hul.ihuldef == ihuldefSuperFuelXport) {
-                        lFuelGain += static_cast<std::uint32_t>((lpfl->rgcsh[j] * 200));
+                        lFuelGain += lpfl->rgcsh[j] * 200;
                     }
                 }
             }
@@ -717,7 +710,7 @@ std::int32_t LFuelUseToWaypoint(APPSESSION &app, FLEET *lpfl, std::int16_t iwp, 
                 if (lOneYearUse <= lFuelGain) {
                     l = lOneYearUse;
                 } else {
-                    lOneYearUse = static_cast<std::uint32_t>(((lOneYearUse - lFuelGain) * static_cast<std::int16_t>((cYears - 1)))) + lOneYearUse;
+                    lOneYearUse += (lOneYearUse - lFuelGain) * (cYears - 1);
                     if (lOneYearUse < l) {
                         l = lOneYearUse;
                     }
@@ -735,7 +728,7 @@ std::int32_t LFuelUseToWaypoint(APPSESSION &app, FLEET *lpfl, std::int16_t iwp, 
             }
         }
     }
-    return lTot;
+    return static_cast<std::int32_t>(std::min<std::int64_t>(lTot, std::numeric_limits<std::int32_t>::max()));
 }
 
 void FleetTransferCargoBalance(APPSESSION &app, FLEET *pflNew1, FLEET *pflNew2) {
