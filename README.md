@@ -119,7 +119,9 @@ selects the platform's Debug preset automatically.
 `stars-host` creates universes, generates turns and writes dumps using the
 original `stars.exe` host command line (`-a game.def`, `-g[n] game.hst`,
 `-v game.hst`, `-b`, `-t`, `-s<seed>`, `-dm`/`-dp`/`-df game.mN`).
-For a host-only build, use the same compiler, CMake, Ninja and Python 3.12 or newer:
+For a host-only build, use the same compiler, CMake, Ninja and Python 3.12 or newer.
+Host test builds also require zlib headers and libraries (`zlib1g-dev` on Ubuntu
+and Pop!_OS).
 
 ```sh
 cmake --preset host-release
@@ -145,6 +147,47 @@ The host differs from the original in these ways:
 
 Turn generation uses binary64 `double`, with intentional differences from the
 original documented in [double precision](docs/DOUBLE-PRECISION.md).
+
+### Mineral packet damage calculator
+
+Run `python3 tools/packet_damage.py` for guided entry. It uses only Python's
+standard library and runs independently of the game. You can also enter a
+shot on one command line.
+
+```sh
+python3 tools/packet_damage.py --drivers 7 7 --warp 9 --mass 1000 --distance 100 \
+  --target-drivers 7 --population 250000 --defenses 20 --defense-type laser
+```
+
+This fires one 1,000 kT single-mineral packet from two Mass Driver 7 slots.
+After one turn, 880 kT arrive. The receiving Mass Driver 7 and 20 Laser
+Batteries limit losses to 27,000 colonists and 5 defenses. With the same
+inputs and a second receiving Mass Driver 7, the colony loses 14,200 colonists.
+
+Enter the rating of each occupied driver slot. Two slots matching the highest
+rating give a single +1 warp bonus. Use `--mass` for actual launched kT, or
+`--loads 10 --mixed` for ten mixed loads built together. Supply target population,
+defenses, defense technology and habitability as of impact. Distance alone
+assumes axial travel. For exact map rounding use `--offset DX DY`, the target
+coordinates minus the launch coordinates. Run with `--help` for race traits
+and all options.
+
+To find the smallest packet that wipes out a colony, run
+`python3 tools/packet_damage.py --wipeout` and follow the prompts. For the
+target above, the same calculation can be run directly.
+
+```sh
+python3 tools/packet_damage.py --wipeout --drivers 7 7 --distance 100 \
+  --target-drivers 7 --population 250000 --defenses 20 --defense-type laser
+```
+
+Queue **67 single-mineral loads (6,700 kT) at warp 10**. At that speed, 66
+loads leave 2,500 colonists alive. The calculator compares every legal firing
+warp and both standard packet types. It reports the lightest packet you can
+build from one queue entry and the launch-mass threshold before rounding to
+whole loads. All loads must finish in the same turn. Equal-mass ties favor
+the higher warp. Use `--warp 9` to fix the speed or `--mixed` to require
+equal amounts of all three minerals.
 
 ## Verify changes
 

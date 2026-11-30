@@ -20839,126 +20839,126 @@
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 145,
       "code": "uint8_t *rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 146,
       "code": "NATIVEFILE *pf = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 177,
       "code": "ZIPENTRY *rgzentry = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 179,
       "code": "NATIVEFILE *pf = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 223,
       "code": "if (ICloseNativeFile(pf) != 0) { pf = NULL; goto done; }",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 224,
       "code": "pf = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 249,
       "code": "uint8_t *rgbLocalName = NULL, *rgbCompressed = NULL, *rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 249,
       "code": "uint8_t *rgbLocalName = NULL, *rgbCompressed = NULL, *rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 249,
       "code": "uint8_t *rgbLocalName = NULL, *rgbCompressed = NULL, *rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 251,
       "code": "NATIVEFILE *pfOutput = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 315,
       "code": "SDL_free(rgbLocalName); rgbLocalName = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 346,
       "code": "pfOutput = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 348,
       "code": "SDL_free(rgbCompressed); rgbCompressed = NULL; SDL_free(rgbData); rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "null",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 348,
       "code": "SDL_free(rgbCompressed); rgbCompressed = NULL; SDL_free(rgbData); rgbData = NULL;",
       "disposition": "replaced-with-nullptr-L01a"
     },
     {
       "kind": "typedef",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 8,
       "code": "typedef struct { char **rgpsz; int c, cMax; const char *pszRoot; int16_t fBad; } ZIPFILES;",
       "disposition": "cpp-struct-or-using-L01a"
     },
     {
       "kind": "typedef",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 9,
       "code": "typedef struct { char *pszName; uint32_t dwCrc, cbSize, dwOffset; } ZIPENTRY;",
       "disposition": "cpp-struct-or-using-L01a"
     },
     {
       "kind": "typedef",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 10,
       "code": "typedef struct {",
       "disposition": "cpp-struct-or-using-L01a"
     },
     {
       "kind": "byte_initialization",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 331,
       "code": "memset(&zs, 0, sizeof(zs));",
       "disposition": "reviewed-L03",
@@ -20966,7 +20966,7 @@
     },
     {
       "kind": "unbounded_copy",
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "line": 238,
       "code": "strcpy(szPath, szFile);",
       "disposition": "resolved-current-source-audit-b6f06a97",
@@ -20974,7 +20974,7 @@
     },
     {
       "kind": "c_header",
-      "path": "src/ui/libraryzip.h",
+      "path": "src/platform/libraryzip.h",
       "line": 5,
       "code": "#include <stdint.h>",
       "disposition": "resolved",

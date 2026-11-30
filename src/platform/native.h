@@ -17,6 +17,7 @@ class APPSESSION;
 #include "encoding.h"
 #include "nativeformat.h"
 #include "fileio.h"
+#include "filesystem.h"
 #include "native_process.h"
 #include "windowtypes.h"
 
@@ -73,8 +74,6 @@ void    CloseFile(std::int16_t hf);
 bool FFileExists(std::string_view szFile);
 bool FFileReadOnly(std::string_view szFile);
 void    MakeDir(std::string_view szDir);
-// Unlike MakeDir, reservation fails if the directory already exists.
-int     CreateNativeDir(std::string_view pszDir);
 using FNativeDirectoryEntryProc = std::function<bool(APPSESSION &, std::string_view)>;
 // pszDir is borrowed for this synchronous call. Each callback entry name is
 // backed by the enumerator and is valid only until that callback returns.
@@ -89,27 +88,8 @@ bool FNativeEnumerateDirectory(APPSESSION &app, std::string_view pszDir,
     };
     return FNativeEnumerateDirectory(app, pszDir, pfnBound);
 }
-std::optional<std::int64_t> FNativeFileSize(std::string_view pszFile);
-bool FNativeDirectoryExists(std::string_view pszDir);
-// Inspect the final component without following links or Windows reparse points.
-struct NATIVEPATHINFO { bool fDirectory, fLink; };
-std::optional<NATIVEPATHINFO> FNativePathInfo(std::string_view psz);
 bool FEnsureNativeDir(std::string_view pszDir);
-int     RemoveNativeFile(std::string_view psz);
-int     RemoveNativePath(std::string_view psz);
-int     ReplaceNativeFile(std::string_view pszOld, std::string_view pszNew);
 std::int64_t LNativeTime(void);
-int     RenameNativeFile(std::string_view pszOld, std::string_view pszNew);
-NATIVEFILE *PfOpenNativeFile(std::string_view psz, NATIVEFILEMODE mode);
-
-// File names: the directory separator.
-#ifdef _WIN32
-inline constexpr char chDirSep = '\\';
-inline constexpr char szDirSep[] = "\\";
-#else
-inline constexpr char chDirSep = '/';
-inline constexpr char szDirSep[] = "/";
-#endif
 
 // GetDateTimeSz writes the date as MM/DD/YY and the time as HH:MM:SS, as
 // _strdate and _strtime did, for the turn log. Both spans need nine bytes.
@@ -127,11 +107,6 @@ template<class... ARGS>
 int CchSprintf(std::span<char> sz, std::string_view szFormat, ARGS... args) {
     const std::array<NATIVEFORMATARG, sizeof...(ARGS)> rgArgs = {NATIVEFORMATARG{args}...};
     return CchSprintfFields(sz, szFormat, rgArgs);
-}
-// Bounded native formatting uses standard C widths and reports truncation.
-template<class... ARGS>
-int CchSnprintf(std::span<char> psz, std::string_view szFormat, ARGS... args) {
-    return CchFormatNativeArgs(CchFormatNative, psz, szFormat, args...);
 }
 std::int32_t LMulDiv(std::int32_t lNumber, std::int32_t lNumerator, std::int32_t lDenominator);
 

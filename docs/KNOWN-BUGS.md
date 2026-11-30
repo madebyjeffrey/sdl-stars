@@ -53,6 +53,12 @@ the mass and distance product wide through the division (#156).
 `LFuelUseToWaypoint` now keeps its annual leg cost, fuel gain, and cumulative
 route peak in wide arithmetic. Quotes above the signed 32-bit limit return
 2,147,483,647 mg after applying fuel generation and usable depot stops.
+
+## Export Orders loses its file filters — fixed
+
+`FExportLibraryOrders` overwrote the filter length when formatting the
+default extension. It now uses the full filter text to build the save dialog.
+
 ## Minefield collision salvage can consume the surviving fleet's cargo — fixed
 
 `FTravelThroughMineFields` balanced cargo between survivors and casualties,

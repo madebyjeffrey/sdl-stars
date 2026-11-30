@@ -1,5 +1,5 @@
 #include "native_publish.h"
-#include "native.h"
+#include "filesystem.h"
 
 static thread_local const NATIVEPUBLISHIO *lpPublishIO;
 const NATIVEPUBLISHIO                     &NativePublishIO() noexcept {

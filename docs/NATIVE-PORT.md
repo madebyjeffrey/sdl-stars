@@ -25,6 +25,12 @@ is committed. Metadata is published by replacing a flushed temporary file throug
 `ReplaceNativeFile`; Windows uses `MoveFileExW` so failed replacement preserves
 previous metadata. The command-line host never resolves or requires this library.
 
+ZIP transport lives in `src/platform/libraryzip.cpp`, built as `stars_archive`
+without game or desktop headers. It uses the shared filesystem and encoding
+services; managed collection workflows remain in `libraryui.cpp`. Directory
+enumeration and native file convenience functions live in `filesystem.cpp`,
+with the session-aware enumeration adapter retained in `native.cpp`.
+
 The desktop client uses the SDL-backed Win32 wrapper on every supported platform.
 The shared game also builds as `stars-host`, independently of SDL. Owned production
 and ordinary test translation units compile as ISO C++20 with `.cpp` extensions
@@ -47,6 +53,10 @@ fast-math settings. Owned production disables language extensions and enforces
 strict diagnostics. Explicit record codecs preserve wire layouts independently
 of the inventoried private runtime packing and physical arena geometry; the
 [B ledger](CPP-B-IMPLEMENTATION.md) records final platform qualification.
+
+The `stars_file_inspection` library checks saved-game envelopes and framing
+using the core wire declarations and filesystem service. The desktop
+uses it during game import and export.
 
 Stored enums have explicit C++ underlying types (`uint16_t`, `int16_t` or
 `uint32_t`) with their original constant and type names. Text/data generators

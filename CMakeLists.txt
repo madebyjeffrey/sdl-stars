@@ -57,7 +57,7 @@ set(STARS_CORE_SOURCES
 
 # The shared desktop UI, implemented through the SDL Win32 wrapper.
 set(STARS_UI_SOURCES
-    src/ui/battleui.cpp src/ui/buildui.cpp src/ui/createui.cpp src/ui/fileui.cpp src/ui/globalsui.cpp src/ui/init.cpp src/ui/logui.cpp src/ui/libraryui.cpp src/ui/libraryzip.cpp src/ui/mdi.cpp
+    src/ui/battleui.cpp src/ui/buildui.cpp src/ui/createui.cpp src/ui/fileui.cpp src/ui/globalsui.cpp src/ui/init.cpp src/ui/logui.cpp src/ui/libraryui.cpp src/ui/mdi.cpp
     src/ui/mineui.cpp src/ui/msgui.cpp src/ui/nativeui.cpp src/ui/planetui.cpp src/ui/planetpaneui.cpp src/ui/popup.cpp src/ui/produceui.cpp src/ui/raceui.cpp
     src/ui/reportui.cpp src/ui/researchui.cpp src/ui/scan.cpp src/ui/scaninspect.cpp src/ui/ship2ui.cpp src/ui/shipui.cpp src/ui/stars.cpp src/ui/tb.cpp src/ui/thingui.cpp
     src/ui/tutor.cpp src/ui/tutor2.cpp src/ui/utilgenui.cpp src/ui/utilui.cpp src/ui/vcr.cpp
@@ -113,6 +113,15 @@ target_link_libraries(stars_filesystem PRIVATE stars_encoding stars_sanitizers)
 target_link_libraries(stars_filesystem PUBLIC stars_format)
 target_compile_options(stars_filesystem PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_link_libraries(stars_filesystem PRIVATE "$<$<PLATFORM_ID:Windows>:bcrypt>")
+
+# Archive transport also builds and runs without the game core or SDL.
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS)
+    find_package(ZLIB REQUIRED)
+    add_library(stars_archive STATIC src/platform/libraryzip.cpp)
+    target_include_directories(stars_archive PUBLIC "${PROJECT_SOURCE_DIR}/src/platform")
+    target_link_libraries(stars_archive PRIVATE stars_filesystem stars_encoding ZLIB::ZLIB stars_sanitizers)
+    target_compile_options(stars_archive PRIVATE -Wall -Wextra -Werror)
+endif()
 
 # The core is shared by the SDL client, host and unit tests.
 add_library(stars_core OBJECT ${STARS_CORE_SOURCES}
@@ -340,6 +349,12 @@ endif()
 if(STARS_BUILD_TESTS)
     add_test(NAME test_clang_compiler_policy
         COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tests/cmake/test_clang_policy.cmake")
+    add_executable(stars-test-archive tests/compat/archive.cpp)
+    target_link_libraries(stars-test-archive PRIVATE stars_archive)
+    target_compile_options(stars-test-archive PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME test_archive_contract COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/compat/test_archive.py" "$<TARGET_FILE:stars-test-archive>")
+    set_tests_properties(test_archive_contract PROPERTIES LABELS "archive" TIMEOUT 60)
     add_executable(stars-test-native-publication tests/compat/native_publication.cpp)
     target_link_libraries(stars-test-native-publication PRIVATE stars_filesystem)
     target_compile_options(stars-test-native-publication PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
@@ -380,6 +395,26 @@ if(STARS_BUILD_TESTS)
     set_tests_properties(test_record_layout PROPERTIES LABELS "build" TIMEOUT 30)
 endif()
 
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS)
+    add_library(stars_file_inspection STATIC src/core/libraryinspect.cpp)
+    # Keep the game's strings.h out of libc's angle-bracket header search.
+    target_compile_options(stars_file_inspection PUBLIC
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${PROJECT_SOURCE_DIR}/src/core\">"
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${STARS_GENERATED_DIR}\">")
+    add_dependencies(stars_file_inspection stars_data stars_text)
+    target_link_libraries(stars_file_inspection PUBLIC stars_filesystem PRIVATE stars_sanitizers)
+    target_compile_options(stars_file_inspection PRIVATE -Wall -Wextra -Werror -fsigned-char)
+endif()
+
+if(STARS_BUILD_TESTS)
+    add_executable(stars-test-file-inspection tests/compat/file_inspection.cpp)
+    target_link_libraries(stars-test-file-inspection PRIVATE stars_file_inspection)
+    target_compile_options(stars-test-file-inspection PRIVATE -Wall -Wextra -Wpedantic -Werror -fsigned-char)
+    add_test(NAME test_file_inspection_contract COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/compat/test_file_inspection.py" "$<TARGET_FILE:stars-test-file-inspection>")
+    set_tests_properties(test_file_inspection_contract PROPERTIES LABELS "file-inspection" TIMEOUT 60)
+endif()
+
 if(STARS_BUILD_SDL_CLIENT)
     if(STARS_BUILD_TESTS)
         add_executable(stars-test-filesystem tests/compat/filesystem.cpp)
@@ -389,6 +424,7 @@ if(STARS_BUILD_SDL_CLIENT)
         set_tests_properties(win32_utf8_filesystem PROPERTIES LABELS compat TIMEOUT 30)
     endif()
     include(cmake/sdl-client.cmake)
+    target_link_libraries(stars-ui-compat-check PUBLIC stars_file_inspection)
     if(TARGET stars-compat-client-startup)
         add_test(NAME win32_client_newgame_create_failure_dummy COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/tests/compat/run_newgame.py" "$<TARGET_FILE:stars-compat-client-startup>" --create-failure)

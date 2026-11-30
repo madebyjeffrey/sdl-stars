@@ -29,22 +29,20 @@ class Request(dbus.service.Object):
 
 class Chooser(dbus.service.Object):
     def choose(self, parent, title, options, sender, save):
-        assert options['modal'] and options['filters']
-        assert parent == '' or str(parent).startswith(('x11:', 'wayland:'))
-        calls.append(save)
-        assert calls == [False, False, True, True, False, True, True, True, True][:len(calls)]
-        if len(calls) == 6:
-            assert options['current_name'] == race.name
-        if len(calls) in (8, 9):
-            assert options['current_name'] == 'café-Ω.x1'
+        assert len(calls) < len(steps), (title, calls)
+        step, expected_save, selection, suggested_name = steps[len(calls)]
+        assert save == expected_save, (step, title)
+        assert options['modal'] and options.get('filters'), (step, options)
+        assert parent == '' or str(parent).startswith(('x11:', 'wayland:')), (step, parent)
+        if suggested_name is not None:
+            assert options['current_name'] == suggested_name, (step, options['current_name'])
+        calls.append(step)
         path = '/org/freedesktop/portal/desktop/request/' + str(sender)[1:].replace('.', '_') + '/' + str(options['handle_token'])
         request = Request(bus, path)
         requests.append(request)
-        cancel = len(calls) in (1, 3, 7)
-        uri = export_choice.as_uri() if len(calls) in (8, 9) else race_repeat.as_uri() if len(calls) == 6 else race.as_uri() if save or len(calls) == 5 else game.as_uri()
         def respond():
-            request.Response(dbus.UInt32(1 if cancel else 0), dbus.Dictionary(
-                {} if cancel else {'uris': dbus.Array([uri], signature='s')}, signature='sv'))
+            result = {} if selection is None else {'uris': dbus.Array([selection.as_uri()], signature='s')}
+            request.Response(dbus.UInt32(1 if selection is None else 0), dbus.Dictionary(result, signature='sv'))
             return False
         GLib.timeout_add(60, respond)
         return dbus.ObjectPath(path)
@@ -61,6 +59,8 @@ with tempfile.TemporaryDirectory(prefix='stars-file-workflow-') as directory:
         shutil.copyfile(fixture / ('game' + suffix), root / ('café-Ω' + suffix))
     game, race = root / 'café-Ω.m1', root / 'race-long-ΩΩΩΩ-native-filename.r1'
     race_repeat = root / 'race-repeat-é-Ω.r1'
+    race_export = root / 'Exports' / 'Managed.r1'
+    race_export.parent.mkdir()
     managed = root / 'Games' / 'Renamed copy'
     managed.mkdir(parents=True)
     for suffix in ('.m1', '.xy', '.hst'):
@@ -76,13 +76,30 @@ with tempfile.TemporaryDirectory(prefix='stars-file-workflow-') as directory:
     managed_orders = managed / 'Renamed copy.x1'
     managed_turn = managed / 'Renamed copy.m1'
     export_failure = root / 'missing-directory' / 'cannot-write.x1'
+    steps = [
+        ('typed open', False, game, None),
+        ('typed open cancelled', False, None, None),
+        ('open game cancelled', False, None, None),
+        ('open managed game', False, game, None),
+        ('save race cancelled', True, None, None),
+        ('save race', True, race, None),
+        ('open saved race', False, race, None),
+        ('save race with full filename suggestion', True, race_repeat, race.name),
+        ('export managed race', True, race_export, race_export.name),
+        ('import selected race', False, race_repeat, None),
+        ('export orders cancelled', True, None, 'café-Ω.x1'),
+        ('export orders replacement declined', True, export_choice, 'café-Ω.x1'),
+        ('export orders replacement confirmed', True, export_choice, 'café-Ω.x1'),
+    ]
     chooser = Chooser(bus, '/org/freedesktop/portal/desktop')
-    env = dict(os.environ, STARS_SETTINGS_DIR=str(root), STARS_TEST_GAME_PATH=str(game),
+    env = dict(os.environ, STARS_SETTINGS_DIR=str(root), STARS_PROFILE_DIR=str(root), STARS_TEST_GAME_PATH=str(game),
                STARS_TEST_RACE_PATH=str(race), STARS_TEST_RACE_REPEAT_PATH=str(race_repeat),
+               STARS_TEST_RACE_EXPORT_PATH=str(race_export),
                STARS_TEST_EXPORT_EXPECTED=str(exported), STARS_TEST_EXPORT_PREVIOUS=str(previous_export),
                STARS_TEST_MANAGED_ORDERS=str(managed_orders),
                STARS_TEST_MANAGED_TURN=str(managed_turn), STARS_TEST_EXPORT_FAILURE_TARGET=str(export_failure),
                STARS_FILE_DIALOG_BACKEND='portal', SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', STARS_SDL_RENDERER='software')
+    env.pop('STARS_LIBRARY_DIR', None)
     client = subprocess.Popen([str(Path(args.client).resolve())], cwd=root, env=env)
     def poll():
         if client.poll() is None: return True
@@ -93,8 +110,8 @@ with tempfile.TemporaryDirectory(prefix='stars-file-workflow-') as directory:
     GLib.timeout_add(30, poll)
     GLib.timeout_add_seconds(45, timeout)
     loop.run()
-    assert client.wait() == 0
-    assert calls == [False, False, True, True, False, True, True, True, True]
+    assert client.wait() == 0, calls
+    assert calls == [step[0] for step in steps], calls
     # The client compares the files immediately after export. The later failed
     # export saves again, including a fresh BOF salt in the managed copy.
     assert exported.is_file() and managed_orders.is_file()
@@ -102,4 +119,4 @@ with tempfile.TemporaryDirectory(prefix='stars-file-workflow-') as directory:
     assert (managed / 'Renamed copy.m1').is_file()
     assert race.is_file() and race.stat().st_size > 0
     assert race_repeat.is_file() and race_repeat.stat().st_size > 0
-print('Native portal game open/cancel and race save/cancel/reload passed on UTF-8 paths')
+print('Native portal game open, race save/import/export, and orders export passed on UTF-8 paths')

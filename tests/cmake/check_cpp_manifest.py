@@ -30,6 +30,11 @@ for row in rows:
         name = ""
     assert "/sdk-reference/" not in path.as_posix(), f"Generated SDK language adapter remains: {path}"
     command = row.get("command", " ".join(row.get("arguments", [])))
+    if name in ("src/platform/libraryzip.cpp", "tests/compat/archive.cpp"):
+        normalized = command.replace("\\", "/")
+        for directory in ("src/core", "src/ui", "res", "compat/win32"):
+            assert (root / directory).as_posix() not in normalized, f"Archive compilation exposes game or desktop headers: {path}"
+        assert not re.search(r"(?:-D|/D)STARS_UI_SDL(?:\b|=)", command), f"Archive compilation enables SDL UI: {path}"
     assert not re.search(r"(?:-D|/D)(?:STARS_TEST_(?:IMPL|ALLOC|CALL|REAL|STATE_DOUBLE)|[A-Za-z_]\w*=StarsTest_)", command), f"Test symbol substitution in compiler command: {path}"
     assert not re.search(r"(?:stars_core|stars-ui-compat-check|stars_win32|stars_filedialog_windows)-test-", command), f"Private production test clone in compiler command: {path}"
     cpp = "-x c++" in command or "-x objective-c++" in command or path.suffix in (".cpp", ".mm")

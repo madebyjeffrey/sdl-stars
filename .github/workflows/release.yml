@@ -81,7 +81,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang cmake ninja-build \
-            python3-pip python3-venv python3-yaml
+            python3-pip python3-venv python3-yaml zlib1g-dev
 
       - uses: actions/download-artifact@v4
         with:
@@ -110,9 +110,9 @@ jobs:
             echo "No host-release preset at this ref; skipping stars-host."
             exit 0
           fi
-          cmake --preset host-release -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --preset host-release -DCMAKE_EXE_LINKER_FLAGS=-static -DZLIB_USE_STATIC_LIBS=ON
           cmake --build --preset host-release --parallel 2
-          (cd dist/host-release && ctest --output-on-failure --timeout 300)
+          (cd dist/host-release && ctest --no-tests=error --output-on-failure --timeout 300)
           file dist/host-release/bin/stars-host
           dist/host-release/bin/stars-host --version
           tar -C dist/host-release/bin -czf dist/release/stars-host-linux-x64.tar.gz stars-host
