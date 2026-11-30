@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -52,32 +53,47 @@ def roundtrip(args):
     if not files:
         raise ValueError("corpus contains no save files")
 
-    def check(path):
+    def check(path, source):
         types = Counter()
+        original = source.read_bytes()
         with tempfile.TemporaryDirectory(prefix="stars-save-formats-") as directory:
             text = Path(directory) / "save.json"
             binary = Path(directory) / "save.bin"
             try:
-                convert(args.host, path, text, "json")
+                convert(args.host, source, text, "json")
                 document = json.loads(text.read_text(encoding="utf-8"))
                 for segment in document["segments"]:
                     types.update(record["type"] for record in segment["records"])
                 convert(args.host, text, binary, "binary")
-                if binary.read_bytes() != path.read_bytes():
+                if binary.read_bytes() != original:
                     return str(path), "JSON binary bytes differ", types
                 cbor = Path(directory) / "save.cbor"
                 convert(args.host, text, cbor, "cbor")
                 if not cbor.read_bytes().startswith(bytes.fromhex("d9d9f7")):
                     return str(path), "missing CBOR tag", types
                 convert(args.host, cbor, binary, "binary")
-                if binary.read_bytes() != path.read_bytes():
+                if binary.read_bytes() != original:
                     return str(path), "CBOR binary bytes differ", types
             except subprocess.CalledProcessError as error:
                 return str(path), error.stderr.strip(), types
         return str(path), None, types
 
+    families = {}
+    for path in files:
+        families.setdefault((path.parent, path.stem.casefold()), []).append(path)
+
+    def check_family(family):
+        # Histories need companion saves, and conversion locks the entire family.
+        with tempfile.TemporaryDirectory(prefix="stars-save-family-") as directory:
+            staged = Path(directory)
+            for path in family:
+                shutil.copyfile(path, staged / path.name)
+            return [check(path, staged / path.name) for path in family]
+
+    results = []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        results = list(pool.map(check, files))
+        for family_results in pool.map(check_family, families.values()):
+            results.extend(family_results)
     counts = Counter()
     for _, _, types in results:
         counts.update(types)
