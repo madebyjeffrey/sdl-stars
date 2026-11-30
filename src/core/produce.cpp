@@ -271,10 +271,11 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
         } else {
             lpshdef = app.state.rglpshdef[iplr];
         }
-        if (lpshdef[iItem].fFree) {
-            for (i = 0; i < 4; i++) {
-                rgCost[i] = 0;
-            }
+        // Leave cancellation and its notice to FBuildObject, at no new cost.
+        if (lpshdef[iItem].fFree ||
+            (app.state.gd.fGeneratingTurn &&
+             ((!fStarbase && !lppl->fStarbase) || !ProductionIO().pfnBuildable(app, &lpshdef[iItem], iplr)))) {
+            std::ranges::fill(rgCost, 0);
             return;
         }
         GetTrueHullCost(iplr, &lpshdef[iItem].hul, rgCosts);

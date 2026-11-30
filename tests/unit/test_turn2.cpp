@@ -5,6 +5,7 @@
 #endif
 #include "callbackcontext.h"
 #include "turn_io.h"
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -392,6 +393,87 @@ static void test_paid_terraform_skips_a_clamped_endpoint(void) {
     }
 }
 
+static void SetProductionTestQueue(APPSESSION &app, PLANET *lppl, std::span<const PROD> rgprod) {
+    if (lppl->lpplprod) {
+        FreePl(app, lppl->lpplprod);
+        lppl->lpplprod = nullptr;
+    }
+    if (!rgprod.empty()) {
+        const auto cprod = static_cast<std::uint16_t>(rgprod.size());
+        lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), cprod, htOrd);
+        lppl->lpplprod->iprodMac = static_cast<std::uint8_t>(cprod);
+        std::ranges::copy(rgprod, lppl->lpplprod->rgprod());
+    }
+}
+
+static void test_rejected_ship_order_preserves_minerals(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int16_t ish;
+    std::int32_t rgwtControl[3];
+    std::uint32_t cBuilt;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    for (const bool fStarbase : {false, true}) {
+        for (const bool fOrder : {false, true}) {
+            TEST_ASSERT(FStarsTestDir("rejected_ship_order", szDir, sizeof(szDir)));
+            TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            lppl->fStarbase = fStarbase;
+            std::fill_n(lppl->rgwtMin, 3, 6000);
+            for (ish = 0; ish < 16 && app.state.rglpshdef[0][ish].fFree; ish++) {
+            }
+            TEST_ASSERT(ish < 16);
+            SHDEF &shdef = app.state.rglpshdef[0][ish];
+            cBuilt = shdef.cBuilt;
+            if (fStarbase) {
+                TEST_ASSERT(shdef.hul.chs != 0 && shdef.hul.rghs[0].grhst == hstEngine);
+                // Gifted designs can contain parts the recipient cannot build.
+                shdef.fGift = 1;
+                shdef.hul.rghs[0].iItem = iengineTransStar10;
+                TEST_ASSERT(!FCanBuildShdef(app, &shdef, 0));
+            }
+            PROD prod{};
+            prod.grobj = grobjFleet;
+            prod.iItem = ish;
+            prod.cItem = 1;
+            SetProductionTestQueue(app, lppl, fOrder ? std::span<const PROD>{&prod, 1} : std::span<const PROD>{});
+
+            TEST_ASSERT(FStarsTestSaveHost(app));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            TEST_CHECK(lppl->fStarbase == fStarbase);
+            if (fStarbase) {
+                TEST_CHECK(app.state.rglpshdef[0][ish].hul.rghs[0].iItem == iengineTransStar10);
+                TEST_ASSERT(!FCanBuildShdef(app, &app.state.rglpshdef[0][ish], 0));
+            }
+            Randomize2(app, 12345);
+            TEST_ASSERT(FStarsTestGenerate(app));
+            TEST_ASSERT(FStarsTestLoadHost(app));
+            lppl = LpplStarsTestHomeworld(app, 0);
+            TEST_ASSERT(lppl);
+            TEST_CHECK(!lppl->lpplprod);
+            TEST_CHECK(app.state.rglpshdef[0][ish].cBuilt == cBuilt);
+            if (fOrder) {
+                TEST_CHECK_(std::equal(rgwtControl, rgwtControl + 3, lppl->rgwtMin),
+                            "starbase=%d stock %d/%d/%d against %d/%d/%d", fStarbase,
+                            lppl->rgwtMin[0], lppl->rgwtMin[1], lppl->rgwtMin[2], rgwtControl[0], rgwtControl[1], rgwtControl[2]);
+            } else {
+                std::copy_n(lppl->rgwtMin, 3, rgwtControl);
+            }
+        }
+    }
+}
+
 TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
@@ -399,4 +481,5 @@ TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonatio
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
              {"paid terraforming skips clamped endpoints", test_paid_terraform_skips_a_clamped_endpoint},
+             {"rejected ship construction preserves minerals", test_rejected_ship_order_preserves_minerals},
              {NULL, NULL}};

@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Ship construction canceled for a missing starbase or an
+  unavailable design leaves this year's minerals and resources available
+  for other production (#150).
+
 - **Host results:** A completed Genesis Device clears the surface stock for
   the rest of the production queue and the saved turn (#157).
 

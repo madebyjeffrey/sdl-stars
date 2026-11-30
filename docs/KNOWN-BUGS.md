@@ -418,6 +418,12 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
+## Rejected ship orders can charge the colony — fixed
+
+`GetProductionCosts` quotes no new costs during hosting for a ship order
+that `FBuildObject` will cancel for a missing starbase or unavailable design.
+The colony keeps those minerals and resources (#150).
+
 ## Terraforming selects a zero-distance endpoint — fixed
 
 `FCanTerraformLppl` now clamps its endpoints to 1–99 before checking whether
