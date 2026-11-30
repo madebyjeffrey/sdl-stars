@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "stars_test.h"
+#include <algorithm>
 
 // AddDetonatingField adds iplr's detonating standard minefield of radius
 // 100 ly centered on pt.
@@ -524,12 +525,125 @@ static void test_unsupported_production_order_does_not_block_or_charge(void) {
     }
 }
 
-TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
+static void test_large_fleet_sweeps_mines(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("large-mine-sweep", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+
+    std::int16_t ish;
+    const auto idfl = IdflAddScout(app, &ish);
+    TEST_ASSERT(idfl >= 0);
+    auto *lpfl = LpflFromId(app, idfl);
+    TEST_ASSERT(lpfl);
+    lpfl->pt = {1, 1};
+    HUL &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefNubian)->hul;
+    for (auto &hs : std::span(hul.rghs, hul.chs).subspan(1)) {
+        hs.grhst = hstBeam;
+        hs.iItem = ibeamBigMuthaCannon;
+        hs.cItem = 3;
+    }
+    TEST_ASSERT(CMineSweepFromLphul(app, &hul) == 117504);
+    app.state.rgplr[0].rgmdRelation[1] = 2;
+
+    TURNIO io = TurnIO();
+    io.pfnMessage = CaptureMineNotice;
+    TURNIOSCOPE scope(io);
+    for (const auto csh : {18000, 19000, 30000}) {
+        TEST_CASE_("sweeping with %d Nubians", csh);
+        lpfl->rgcsh[ish] = csh;
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        const auto id = lpth->idFull();
+        lpth->pt().Set(lpfl->pt);
+        lpth->thm().SetCMines(940);
+        lpth->thm().SetIType(mineStandard);
+        rgMineNotices.clear();
+        SweepForMines(app);
+        TEST_CHECK(LpthFromId(app, id) == nullptr);
+        const std::vector<std::pair<MessageId, std::int16_t>> rgExpected = {
+            {idmHasSweptMinesMineField, 940}, {idmSomeoneHasSweptMinesMineField, 940},
+        };
+        TEST_CHECK(rgMineNotices == rgExpected);
+    }
+}
+
+static void test_UpdatePlayerScores_elimination_notices(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("elimination-score", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+
+    struct ELIMINATION {
+        std::int16_t iSurvivor;
+        bool fWithColony;
+    };
+    const ELIMINATION rgElimination[] = {{0, true}, {0, false}, {1, false}, {iplrNone, false}};
+    for (const auto &elimination : rgElimination) {
+        const auto [iSurvivor, fWithColony] = elimination;
+        TEST_CASE_("survivor %d with colony %d", iSurvivor, fWithColony);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        TEST_ASSERT(app.state.game.cPlayer == 2);
+        for (std::int16_t i = 0; i < app.state.game.cPlayer; ++i) {
+            std::ranges::fill(app.state.rgplr[i].rgTech, fWithColony && i != iSurvivor ? 26 : 0);
+        }
+        for (PLANET &pl : std::span{app.state.lpPlanets, static_cast<std::size_t>(app.state.cPlanet)}) {
+            if (pl.iPlayer != iplrNone && (!fWithColony || pl.iPlayer != iSurvivor))
+                UninhabitPlanet(app, &pl);
+        }
+        bool fSurvivingFleet = false;
+        for (FLEET *lpfl : std::span{app.state.rglpfl, static_cast<std::size_t>(app.state.cFleet)}) {
+            if (!lpfl) break;
+            lpfl->fDead = lpfl->iPlayer != iSurvivor || fSurvivingFleet;
+            if (!lpfl->fDead) fSurvivingFleet = true;
+        }
+        TEST_ASSERT(fSurvivingFleet == (iSurvivor != iplrNone));
+
+        UpdatePlayerScores(app);
+
+        TEST_CHECK(app.state.gd.fGameOverMan);
+        for (std::int16_t i = 0; i < app.state.game.cPlayer; ++i) {
+            const bool fSurvived = i == iSurvivor;
+            TEST_CHECK(app.state.rgplr[i].fDead == !fSurvived);
+            const SCORE &score = app.state.vlprgScoreX[i].score;
+            TEST_CHECK(score.cTechLevels == 0);
+            TEST_CHECK((score.lScore > 0) == (fWithColony && fSurvived));
+            TEST_CHECK(static_cast<bool>(FFindPlayerMessage(app, i, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore)) == fSurvived);
+            TEST_CHECK(static_cast<bool>(FFindPlayerMessage(app, i, idmDeadPlanetsHaveOverrunSpaceshipsDefeated, gotoScore)) == !fSurvived);
+        }
+        if (fWithColony)
+            TEST_CHECK(app.state.rgplr[0].wScore == 1 && app.state.rgplr[1].wScore == 2);
+    }
+}
+
+TEST_LIST = {{"newly eliminated empires lose score and the sole survivor wins", test_UpdatePlayerScores_elimination_notices},
+             {"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
              {"mine notices match each field", test_mine_notices_match_each_field},
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
+             {"large fleets sweep after crossing the signed power limit", test_large_fleet_sweeps_mines},
              {"paid terraforming skips clamped endpoints", test_paid_terraform_skips_a_clamped_endpoint},
              {"rejected ship construction preserves minerals", test_rejected_ship_order_preserves_minerals},
              {"unsupported production orders leave the next order and stock intact", test_unsupported_production_order_does_not_block_or_charge},

@@ -2,8 +2,10 @@
 #include "filefamily.h"
 #include <cerrno>
 #include <algorithm>
+#include <array>
 #include <new>
 #include <utility>
+#include <vector>
 #include "appstate.h"
 #include "text_io.h"
 #include "colony_io.h"
@@ -91,7 +93,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
     }
     StarsRecoveryScope scopeRecovery;
     try {
-        app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
+        app.state.lpcd.clear();
         app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
         app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
         std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
@@ -99,7 +101,6 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
         app.state.vrgiplrPopScore = LpAlloc<std::int16_t>(app, app.state.game.cPlanMax * sizeof(std::int16_t), htMisc);
         std::fill_n(app.state.vrgiplrPopScore, app.state.game.cPlanMax, std::int16_t{-1});
         UpdateProgressGauge(app, static_cast<ProgressStep>(370));
-        app.state.cColDrop = 0;
         app.state.cXferFull = 0;
         app.state.gd.fGeneratingTurn = 1;
         app.state.gd.fRetryOpens = 1;
@@ -119,7 +120,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
             j = mpiplr2[i];
             CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, j + 1);
             app.state.idPlayer = j;
-            if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+            if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsPlayerLogFileAppearsCorruptUnableLoad, {}).data(), win32::MB_ICONHAND);
                 goto FreeStuffUp;
             }
@@ -364,6 +365,8 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
         app.state.imemLogCur = 0;
         fSuccess = 1;
     } catch (const StarsError &) {
+    } catch (const std::bad_alloc &) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
     }
 FreeStuffUp:
     UpdateProgressGauge(app, static_cast<ProgressStep>(1000));
@@ -373,8 +376,7 @@ FreeStuffUp:
     app.state.vrgwtPopScore = nullptr;
     HeapIO().pfnFree(app, app.state.vrgiplrPopScore, htMisc);
     app.state.vrgiplrPopScore = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
+    app.state.lpcd.clear();
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.gd.fGeneratingTurn = 0;
@@ -388,6 +390,7 @@ enum class MDTURNGEN { failed, pending, generated };
 static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     bool fSuccess = false;
     bool fReady = true;
+    bool fCommitFailed = false;
     const auto fSilent = app.state.fFileErrSilent;
     const auto fHost = app.state.gd.fHostMode;
     const auto fSubmit = app.state.gd.fSubmit;
@@ -407,7 +410,10 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
                         fReady = false;
                     }
                 }
-                fSuccess = fReady && EnsureAis(app) && FGenerateTurnContents(app) && family.Commit();
+                if (fReady && EnsureAis(app) && FGenerateTurnContents(app)) {
+                    fSuccess = family.Commit();
+                    fCommitFailed = !fSuccess;
+                }
             } catch (const StarsError &) {}
             if (!fSuccess) {
                 RecordIO().pfnStreamClose(app);
@@ -426,7 +432,13 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     }
     if (!fSuccess) {
         app.state.gd.fAisDone = 0;
-        FileError(app, idsErrorWritingFile);
+        if (fCommitFailed) {
+            SetSzWorkFromDt(app, dtHost, iplrNone);
+            app.state.idsFileError = idsErrorWritingFile;
+            AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
+        } else {
+            FileError(app, idsErrorWritingFile);
+        }
     }
     if (app.state.ini.fGen) app.state.vretExitValue = fSuccess ? 1 : 2;
     TurnLog(app, static_cast<StringId>(idsFailed + fSuccess));
@@ -501,11 +513,9 @@ void VerifyTurns(APPSESSION &app) {
     idCur = app.state.idPlayer;
     cOut = 0;
     cAi = 0;
-    app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
     app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
     app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
     std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
-    app.state.cColDrop = 0;
     app.state.cXferFull = 0;
     app.state.imemMsgCur = 0;
     for (i = 0; i < app.state.game.cPlayer; i++) {
@@ -519,7 +529,7 @@ void VerifyTurns(APPSESSION &app) {
             } else {
                 CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, i + 1);
                 app.state.idPlayer = i;
-                if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+                if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                     app.state.rgOut[i] = 3;
                 } else {
                     app.state.rgOut[i] = 0;
@@ -553,8 +563,6 @@ void VerifyTurns(APPSESSION &app) {
     }
     HeapIO().pfnFree(app, app.state.vrgPlanResExtra, htMisc);
     app.state.vrgPlanResExtra = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.idPlayer = idCur;
@@ -880,6 +888,8 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
                 }
                 OutputSz(app, 7, szTemp);
             }
+        } else {
+            app.state.vretExitValue = 2;
         }
         return 1;
     }
@@ -902,6 +912,7 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
             if (!FNextBatchPath(app)) {
                 app.state.ini.fBatch = 0;
                 app.state.ini.fGen = 0;
+                app.state.vretExitValue = 2;
                 return 1;
             }
             app.state.ini.fStartupFile = 1;
@@ -975,7 +986,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
     std::int16_t   pctMinKeep;
     std::int16_t   fTwoMAs;
     std::int32_t   lDefKilled;
-    std::int32_t   lColKilled;
+    std::int64_t   lColKilled;
     std::int16_t   i;
     std::int16_t   pctCaught;
     float     pct;
@@ -1238,7 +1249,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                 }
                 lColKilled = lppl->rgwtMin[3];
                 if (lColKilled != 0) {
-                    lColKilled = static_cast<std::int32_t>((lColKilled * dmgRaw)) / 1000;
+                    lColKilled = (lColKilled * dmgRaw) / 1000;
                     if (lColKilled < dmgRaw) {
                         lColKilled = dmgRaw;
                     }
@@ -1271,7 +1282,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                     lDefKilled = lppl->cDefenses;
                     lColKilled = 0;
                 }
-                lppl->rgwtMin[3] -= lColKilled;
+                lppl->rgwtMin[3] -= static_cast<std::int32_t>(lColKilled);
             LFreeThePacket:
                 FreeLpth(app, lpth);
             LPacketAlreadyFreed:
@@ -1811,30 +1822,29 @@ MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std
     POINT16       ptSrc;
     std::int16_t       iPlayer;
     std::int16_t       cFields;
+    std::size_t        cField;
     std::int16_t       dStart;
     FLEET         flDead;
     THING        *lpthMac;
     std::int32_t       csh;
-    std::int16_t       rgi[3];
+    std::size_t        rgi[3];
     std::int16_t       pct;
     std::int32_t       dmgTot;
     std::int16_t       cshDead;
-    std::int16_t       rgcField[3];
     RaceAttribute raMajor;
     std::int16_t       dx;
     std::int32_t       dpShield;
     MineFieldType iType;
-    std::int16_t       rgFieldE[3][8];
     THING        *lpthClosest;
     std::int16_t       cishInc;
     THING        *lpthSalvage;
     std::int16_t       fHasRamScoop;
     std::int16_t       dmgPer;
-    std::int16_t       rgFieldS[3][8];
     std::int16_t       cEngines;
     std::int32_t       dmgPerShip;
     std::uint16_t      ibit;
     std::optional<LINEINTERVALRESULT> interval;
+    std::array<std::vector<LINEINTERVALRESULT>, 3> rgrgField;
 
     lpthSalvage = nullptr;
     cshDead = 0;
@@ -1857,58 +1867,32 @@ MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std
     if (iWarp <= fMineExpert + 3 || (ptSrc.x == ptDst.x && ptSrc.y == ptDst.y)) {
         return {true, dTravelInput};
     }
-    for (i = 0; i < 3; i++) {
-        rgcField[i] = 0;
-    }
     lpth = app.state.lpThings;
     lpthMac = app.state.lpThings + app.state.cThing;
     for (; lpth < lpthMac; lpth++) {
         if (lpth->iplr() != iPlayer && lpth->ith() == ithMinefield && app.state.rgplr[lpth->iplr()].rgmdRelation[iPlayer] != 1 &&
             (interval = FIntersectCircleLine(ptSrc, ptDst, lpth->pt(), lpth->thm().cMines(), dTravel)).has_value()) {
-            dStart = interval->dStart;
-            dEnd = interval->dEnd;
-            iType = static_cast<MineFieldType>(lpth->thm().iType());
-            for (i = 0; i < rgcField[iType] && rgFieldE[iType][i] < dStart; i++) {
-            }
-            if (i == rgcField[iType]) {
-                if (i < 8) {
-                    rgFieldS[iType][i] = dStart;
-                    rgFieldE[iType][i] = dEnd;
-                    rgcField[iType]++;
-                }
-            } else if (dEnd < rgFieldS[iType][i] - 1) {
-                if (rgcField[iType] < 8) {
-                    for (j = rgcField[iType]; j > i; j--) {
-                        rgFieldS[iType][j] = rgFieldS[iType][j - 1];
-                        rgFieldE[iType][j] = rgFieldE[iType][j - 1];
-                    }
-                    rgFieldS[iType][i] = dStart;
-                    rgFieldE[iType][i] = dEnd;
-                    rgcField[iType]++;
-                }
-            } else {
-                if (dStart < rgFieldS[iType][i]) {
-                    rgFieldS[iType][i] = dStart;
-                }
-                if (dEnd > rgFieldE[iType][i]) {
-                    rgFieldE[iType][i] = dEnd;
-                    for (j = i + 1; j < rgcField[iType] && rgFieldS[iType][j] <= dEnd; j++) {
-                    }
-                    if (rgFieldE[iType][j - 1] > dEnd) {
-                        rgFieldE[iType][i] = rgFieldE[iType][j - 1];
-                    }
-                    i++;
-                    for (; j < rgcField[iType]; j++) {
-                        rgFieldS[iType][i] = rgFieldS[iType][j];
-                        rgFieldE[iType][i] = rgFieldE[iType][j];
-                        i++;
-                    }
-                    rgcField[iType] -= j - i;
-                }
-            }
+            rgrgField[lpth->thm().iType()].push_back(*interval);
         }
     }
-    cFields = rgcField[0] + rgcField[1] + rgcField[2];
+
+    // Merge overlaps in route order so minefield IDs cannot change which
+    // light-years get a roll, including when the route crosses many fields.
+    cFields = 0;
+    for (auto &rgField : rgrgField) {
+        std::ranges::sort(rgField, {}, &LINEINTERVALRESULT::dStart);
+        cField = 0;
+        for (const auto &field : rgField) {
+            if (cField != 0 && rgField[cField - 1].dEnd >= field.dStart) {
+                auto &fieldPrevious = rgField[cField - 1];
+                fieldPrevious.dEnd = std::max(fieldPrevious.dEnd, field.dEnd);
+            } else {
+                rgField[cField++] = field;
+            }
+        }
+        rgField.resize(cField);
+        cFields += static_cast<std::int16_t>(cField);
+    }
     if (cFields == 0) {
         return {true, dTravelInput};
     }
@@ -1935,12 +1919,12 @@ LHitSkip1:
         dStart = 10000;
         iType = mineNone;
         for (i = 0; i < 3; i++) {
-            if (rgi[i] < rgcField[i] && dStart > rgFieldS[i][rgi[i]]) {
-                dStart = rgFieldS[i][rgi[i]];
+            if (rgi[i] < rgrgField[i].size() && dStart > rgrgField[i][rgi[i]].dStart) {
+                dStart = rgrgField[i][rgi[i]].dStart;
                 iType = static_cast<MineFieldType>(i);
             }
         }
-        dEnd = rgFieldE[iType][rgi[iType]] - rgFieldS[iType][rgi[iType]];
+        dEnd = rgrgField[iType][rgi[iType]].dEnd - dStart;
         if (iWarp <= rgiWarpSafe[iType] + fMineExpert)
             goto LDoNext;
         pct = (iWarp - rgiWarpSafe[iType] - fMineExpert) * rgpctMineHit[iType];
@@ -2028,7 +2012,9 @@ LHitSkip1:
                 if (lpthSalvage == lpthMac) {
                     lpthSalvage = nullptr;
                 }
-                DropSalvage(app, lpthSalvage, std::span{lpfl->rgwtMin}.first<3>(), flSrc.iplr(), &ptAct);
+                // A total loss skips the cargo split and still holds all the minerals in lpfl.
+                FLEET &flSalvage = cshDead == csh ? *lpfl : flDead;
+                DropSalvage(app, lpthSalvage, std::span{flSalvage.rgwtMin}.first<3>(), flSrc.iplr(), &ptAct);
             }
             d2Closest = 100000000;
             lpth = app.state.lpThings;

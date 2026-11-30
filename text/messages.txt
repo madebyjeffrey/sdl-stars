@@ -407,4 +407,5 @@
 0x0180 idmDueExcessiveFleetManeuveringBattleAreaFleets 2 "Due to excessive fleet maneuvering in the battle area, some of your fleets could not participate in the battle at \n and will be unable to fulfill their assigned tasks this year."
 0x0181 idmBombardedKtMineralPacketFortunatelyOneHome 4 "\p was bombarded with a \vkT mineral packet\S. Fortunately, no one was home at the time."
 0x0182 idmHackedRaceDiscoveredRaceStatisticsHaveAltered 1 "Hacked race discovered. \L race statistics have been altered to bring them into compliance with the cosmic code."
+0x0183 idmCouldntDismantleNoSalvageSlot 1 "\s could not be dismantled because there was no room for its salvage."
 0x0184 idmCouldntLaunchNoPacketSlot 1 "\p could not launch a mineral packet because there was no room for another packet."

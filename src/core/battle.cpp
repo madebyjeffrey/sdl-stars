@@ -246,6 +246,8 @@ void DropSalvage(APPSESSION &app, THING *&plpth, std::span<std::int32_t, 3> rgwt
                 lpth->thp().SetWtMax(3000);
                 { const auto rgwtMinForThing = +(LOWORD(wt)); auto &thForThing = *(lpth); thForThing.thp().SetRgwtMin(i, thForThing.thp().rgwtMin(i) + rgwtMinForThing); }
                 rgwtMinerals[i] -= wt;
+                // The caller must know salvage was deposited if the next allocation fails.
+                plpth = lpth;
                 lpth = LpthNew(app, iplr, ithMineralPacket);
                 if (!lpth) {
                     return;
