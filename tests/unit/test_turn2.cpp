@@ -344,10 +344,59 @@ static void test_FBuildObject_reports_starbase_shipbuilding_capacity(void) {
     TEST_CHECK_(iNotice == 3, "after loading: %d shipyard notices of %d messages", iNotice, app.state.cMsg);
 }
 
+static void test_paid_terraform_skips_a_clamped_endpoint(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int32_t rgMinerals[4]{};
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("terraform_clamped_endpoint", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl);
+    PLAYER &plr = app.state.rgplr[0];
+    app.state.idPlayer = 0;
+    for (auto &iTech : plr.rgTech) {
+        iTech = 26;
+    }
+    plr.rgEnvVar[Temperature] = 50;
+    plr.rgEnvVarMin[Temperature] = 30;
+    plr.rgEnvVarMax[Temperature] = 70;
+    plr.rgEnvVar[Radiation] = 50;
+    plr.rgEnvVarMin[Radiation] = envImmune;
+    plr.rgEnvVarMax[Radiation] = envImmune;
+    lppl->rgEnvVar[Radiation] = lppl->rgEnvVarOrig[Radiation] = 50;
+
+    for (const auto iLimit : {1, 99}) {
+        lppl->rgEnvVar[Gravity] = lppl->rgEnvVarOrig[Gravity] = iLimit;
+        plr.rgEnvVar[Gravity] = iLimit == 1 ? 0 : 100;
+        plr.rgEnvVarMin[Gravity] = iLimit == 1 ? 0 : 99;
+        plr.rgEnvVarMax[Gravity] = iLimit == 1 ? 1 : 100;
+        lppl->rgEnvVar[Temperature] = lppl->rgEnvVarOrig[Temperature] = 51;
+
+        const auto terra = FCanTerraformLppl(app, lppl, 1);
+        TEST_ASSERT(terra && terra->fCan);
+        TEST_CHECK(terra->rgEnvMin[Gravity] == envNone);
+        TEST_CHECK(terra->rgEnvMax[Gravity] == envNone);
+        TEST_CHECK(IpctCanTerraformLppl(app, lppl) == 1);
+        TEST_ASSERT(FBuildObject(app, lppl, grobjPlanet, mdIdleTerraform, 1, rgMinerals));
+        TEST_CHECK(lppl->rgEnvVar[Gravity] == iLimit);
+        TEST_CHECK(lppl->rgEnvVar[Temperature] == 50);
+    }
+}
+
 TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
              {"mine notices match each field", test_mine_notices_match_each_field},
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
+             {"paid terraforming skips clamped endpoints", test_paid_terraform_skips_a_clamped_endpoint},
              {NULL, NULL}};

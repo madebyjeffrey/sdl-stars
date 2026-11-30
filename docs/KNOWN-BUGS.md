@@ -418,6 +418,13 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
+## Terraforming selects a zero-distance endpoint — fixed
+
+`FCanTerraformLppl` now clamps its endpoints to 1–99 before checking whether
+they move the climate. `IBestTerraform` can score the remaining candidates
+without dividing by zero. Paid terraforming can improve another axis when
+the preferred value on one axis is beyond the climate limit (#159).
+
 ## Genesis stock write-back — located on main
 
 `turn2.c`: `FBuildObject` item 13 clears the planet's mineral fields and changes

@@ -841,15 +841,14 @@ std::optional<TERRAFORMRESULT> FCanTerraformLppl(APPSESSION &app, PLANET *lppl, 
         } else {
             rgEnvMin[i] = lppl->rgEnvVarOrig[i] - rgMove[i];
             rgEnvMax[i] = lppl->rgEnvVarOrig[i] + rgMove[i];
+            // An endpoint at the current value cannot change this axis.
+            rgEnvMin[i] = StarsMax(rgEnvMin[i], std::int16_t{1});
+            rgEnvMax[i] = StarsMin(rgEnvMax[i], std::int16_t{99});
             if (rgEnvMin[i] >= lppl->rgEnvVar[i]) {
                 rgEnvMin[i] = envNone;
-            } else {
-                rgEnvMin[i] = 1 <= rgEnvMin[i] ? rgEnvMin[i] : 1;
             }
             if (rgEnvMax[i] <= lppl->rgEnvVar[i]) {
                 rgEnvMax[i] = envNone;
-            } else {
-                rgEnvMax[i] = 99 >= rgEnvMax[i] ? rgEnvMax[i] : 99;
             }
             if (fHelp) {
                 if (lppl->rgEnvVar[i] == app.state.rgplr[app.state.idPlayer].rgEnvVar[i]) {
