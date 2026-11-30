@@ -172,11 +172,13 @@ std::int16_t FZipLibraryDirectory(std::string_view pszDirectory, std::string_vie
     std::optional<std::int64_t> ib;
 
     std::int16_t fOk = 0;
+    bool fTempCreated = false;
     int cchTemp;
     std::size_t i, cbName;
     NATIVECLEANUPSCOPE archive([&]() noexcept {
         if (pf) ICloseNativeFile(pf);
-        if (!fOk && szTemp[0]) RemoveNativePath(szTemp);
+        // A candidate name alone does not grant ownership of an existing path.
+        if (!fOk && fTempCreated) RemoveNativePath(szTemp);
     });
     zf.pszRoot = pszDirectory;
     if (!FNativeEnumerateDirectory(pszDirectory, [&](std::string_view pszEntry) { return FCollectZipFiles(&zf, pszEntry); }) || zf.fBad || zf.rgpsz.size() > std::numeric_limits<std::uint16_t>::max()) goto done;
@@ -188,6 +190,7 @@ std::int16_t FZipLibraryDirectory(std::string_view pszDirectory, std::string_vie
         if (!FNativeFileSize(szTemp)) goto done;
     }
     if (!pf) goto done;
+    fTempCreated = true;
     rgzentry.resize(zf.rgpsz.size());
     for (i = 0; i < zf.rgpsz.size(); i++) {
         rgzentry[i].pszName = zf.rgpsz[i];

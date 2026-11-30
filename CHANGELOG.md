@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- ZIP export preserves existing files when it cannot reserve a temporary
+  archive or fit the temporary filename. A failed export removes only its own
+  temporary file.
+
 - **Host results:** A full packet roster cancels the launch without charging
   the colony and reports that no packet slot is available. An automatic
   order stays queued without a false queue-completion notice (#148).
