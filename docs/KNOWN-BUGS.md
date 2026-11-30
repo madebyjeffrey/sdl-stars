@@ -17,6 +17,12 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## A large fleet can stop sweeping mines — fixed
+
+`CMineSweepFromLpfl` multiplied ship count by per-ship sweep power in
+signed 32-bit arithmetic. It now multiplies and accumulates in 64 bits
+and caps the returned power at the existing signed limit (#155).
+
 ## Deep-space scrapping can exhaust salvage IDs — fixed
 
 `SatisfyOrdersPass` dereferenced a missing salvage object when the owner's

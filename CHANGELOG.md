@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Large fleets keep sweeping mines after their combined
+  sweep power exceeds the signed display limit (#155).
+
 - **Host results:** Hosting cancels a deep-space scrap order and preserves
   the fleet and cargo when its first salvage packet cannot be created (#146).
 
