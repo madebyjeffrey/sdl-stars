@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 root, manifest = map(Path, sys.argv[1:])
+root = root.resolve()
 rows = json.loads(manifest.read_text())
 index = next(i for i, row in enumerate(rows) if row['file'].endswith('/src/core/planet.cpp'))
 for addition, reason in [
@@ -17,6 +18,14 @@ for addition, reason in [
     (' -DRandom=StarsTest_Random', 'Test symbol substitution'),
     (' -DSTARS_TEST_STATE_DOUBLE=1', 'Test symbol substitution'),
     (' -o stars_core-test-0123456789abcdef.dir/planet.cpp.o', 'Private production test clone'),
+    (' -o stars_ui-test-0123456789abcdef.dir/planet.cpp.o', 'Private production test clone'),
+    (' -o stars_archive-test-0123456789abcdef.dir/planet.cpp.o', 'Private production test clone'),
+    (' -o stars_library_storage-test-0123456789abcdef.dir/planet.cpp.o', 'Private production test clone'),
+    (' -o stars_file_inspection-test-0123456789abcdef.dir/planet.cpp.o', 'Private production test clone'),
+    (f' -iquote "{root / "src/ui"}"', 'Headless compilation exposes desktop headers'),
+    (f' -I"{root / "compat/win32/include"}"', 'Headless compilation exposes desktop headers'),
+    (f' -I"{root / "res"}"', 'Headless compilation exposes desktop headers'),
+    (' -DSTARS_UI_SDL=1', 'Headless compilation enables SDL UI'),
 ]:
     changed = [dict(row) for row in rows]
     changed[index]['command'] = changed[index]['command'] + addition
@@ -27,6 +36,8 @@ for addition, reason in [
                                  str(root), str(candidate)], capture_output=True, text=True)
         assert result.returncode and reason in result.stderr, result.stdout + result.stderr
 for file, command, reason in [
+    ('src/platform/libraryzip.cpp', rows[index]['command'], 'Independent module compilation exposes game headers'),
+    ('src/platform/library_storage.cpp', rows[index]['command'], 'Independent module compilation exposes game headers'),
     ('src/core/planet.c', rows[index]['command'], 'Owned production source has a migration extension'),
     ('tests/reference/sdk/win32_abi.c', 'c++ -x c++ -std=c++20', 'Independent frozen-declaration reference must remain C'),
     ('sdk-reference/win32_abi.c', 'cc -std=c11', 'Generated SDK language adapter remains'),

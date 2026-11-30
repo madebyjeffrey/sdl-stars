@@ -5,8 +5,10 @@
 #error The Stars compatibility headers require narrow-character UI builds
 #endif
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstddef>
 #include <cstdint>
+#endif
 #include "windowtypes.h"
 #include "ui_values.h"
 // Match Win32 LLP64 on Linux LP64; never use native long for LONG/DWORD.

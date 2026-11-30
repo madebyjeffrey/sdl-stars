@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Drive the export button and the real callback/message path. Only the native
  * folder chooser's response is supplied at the SDL boundary. */
 static int cGameExportPickers, cGameExportSaves, cGameExportWait;

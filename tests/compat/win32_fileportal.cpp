@@ -1,7 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* The private-bus fixture serves real portal methods and asynchronous signals. */
-#include <windows.h>
-#include <stars_compat.h>
-#include "internal.h"
+import stars.win32;
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

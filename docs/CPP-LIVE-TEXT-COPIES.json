@@ -2465,7 +2465,7 @@
       "role": "The existing explicit UTF-8/OFSTRUCT field-capacity checks precede zeroing and publication into the actual SDK-shaped path field; error and sharing semantics remain."
     },
     {
-      "path": "src/ui/libraryzip.cpp",
+      "path": "src/platform/libraryzip.cpp",
       "scope": "FZipMakeParents",
       "baseline_line": 239,
       "migration_parent": "d07b3fd2",

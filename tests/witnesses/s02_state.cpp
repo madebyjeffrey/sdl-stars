@@ -1,18 +1,36 @@
+#include <algorithm>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cstdio>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cstring>
 #include <string>
 #include <string_view>
 #include <array>
-#include "library_path_io.h"
-#include "preferencesui.h"
-#include "profile_text_io.h"
-#include "text_io.h"
-#include "win.h"
+import stars.ui;
+import stars.win32;
 static char       *memory[9], disk[9][256], *pszRecentBacking;
 static const char *inputs[9], *startupInput;
 static int         attempts, failAt, checks;

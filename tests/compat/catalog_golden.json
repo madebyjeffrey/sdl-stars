@@ -156,12 +156,12 @@
     "sha256": "b8519d3be48c4dd340b684c121c1cc68a91a1c7cf0d4e9ef20d59502fdd5f3c0"
   },
   "acSTR": {
-    "bytes": 1516,
-    "sha256": "73b4bc49dec71c6d933ad89e49bf7bb87e1a9bc9f295f711029267177cac40fc"
+    "bytes": 1517,
+    "sha256": "524c4d50cee9269acb5a37f2f5802deb1bc9318ce01f53362978ca5c80d99de5"
   },
   "aSTRCmpr": {
-    "bytes": 30952,
-    "sha256": "ff872df7e98708eb2ba9055b8612f3df713f2f29e4472ecc38f97509c8482113"
+    "bytes": 30960,
+    "sha256": "4a2d0c8810c965642122f39168c663ae45d78e442a920736697398a0a3079874"
   },
   "aiSTRChunkOffset": {
     "bytes": 48,

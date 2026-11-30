@@ -1,20 +1,47 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Ordinary windows activate; real detail cards retain their owner's focus. */
-#include "win.h"
-#include "appstate.h"
+import stars.ui;
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "../../src/core/player_choice_io.h"
+import stars.errors;
 
-#include <stars_compat.h>
-#include "internal.h"
+import stars.win32;
 #include <stdio.h>
 #include <string.h>
 
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s (%s)\n", __LINE__, #f, SDL_GetError()); return 1; } } while (0)
 #ifdef __APPLE__
 int FTestCocoaPopupBackground(void *lpWindow);
+int FTestCocoaModalLevel(void *lpWindow);
 #endif
 
 static void  CloseVisualMenu(HWND hwnd, UINT msg, UINT_PTR id, DWORD time) {
@@ -40,6 +67,7 @@ static BOOL FNativeFocus(HWND hwnd) {
 int16_t StarsTest_PromptPassword(APPSESSION &) { return 1; }
 
 static BOOL fDesignerSeen, fDesignerFocus;
+static BOOL fDesignerLevel = 1;
 static int cDesignerWait;
 
 static int TestBrowserAvailableTechnology(APPSESSION &app) {
@@ -79,6 +107,11 @@ static void  CloseDesigner(HWND hwnd, UINT msg, UINT_PTR id, DWORD time) {
     (void)hwnd; (void)msg; (void)time;
     if (!win32::IsWindowVisible(app.lpui->hwndSlotDlg)) return;
     fDesignerSeen = 1;
+#ifdef __APPLE__
+    if (!strcmp(SDL_GetCurrentVideoDriver(), "cocoa"))
+        fDesignerLevel = FTestCocoaModalLevel(SDL_GetPointerProperty(SDL_GetWindowProperties(app.lpui->hwndSlotDlg->lpWindow.get()),
+            SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
+#endif
     fDesignerFocus = !strcmp(SDL_GetCurrentVideoDriver(), "dummy") ||
         SDL_GetKeyboardFocus() == app.lpui->hwndSlotDlg->lpWindow.get();
     if (!fDesignerFocus && ++cDesignerWait < 40) return;
@@ -99,7 +132,7 @@ static int TestDesignerReturnFocus(APPSESSION &app, HWND hwndOwnerFocus) {
     CHECK(idTimer);
     ShipBuilder(app, ptSize);
     win32::KillTimer(NULL, idTimer);
-    CHECK(fDesignerSeen && fDesignerFocus && !win32::IsWindow(app.lpui->hwndSlotDlg));
+    CHECK(fDesignerSeen && fDesignerFocus && fDesignerLevel && !win32::IsWindow(app.lpui->hwndSlotDlg));
     CHECK(win32::IsWindowEnabled(app.lpui->hwndFrame) && FNativeFocus(app.lpui->hwndFrame));
     CHECK(win32::GetFocus() == hwndOwnerFocus);
     CHECK(TestBrowserAvailableTechnology(app) == 0);

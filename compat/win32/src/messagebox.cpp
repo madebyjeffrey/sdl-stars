@@ -1,9 +1,24 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Source-level message boxes use the same controls and modal queue as dialogs. */
-#include "cleanup.h"
+import stars.win32;
 #include <algorithm>
 #include <iterator>
 #include <new>
-#include <stars_compat.h>
 #include <cstdlib>
 #include <cstring>
 

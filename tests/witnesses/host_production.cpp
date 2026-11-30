@@ -1,24 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cassert>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
-#include "colony_io.h"
-#include "common.h"
-#include "heap_io.h"
-#include "liststorage.h"
-#include "planet_query_io.h"
-#include "production_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
-#include "research_io.h"
-#include "turn_io.h"
 static int    cheapFixture;
 static PLANET planet;
 
@@ -59,7 +70,7 @@ static void *TestLpReAlloc(APPSESSION &, void *p, uint16_t size, HeapType ht) {
     if (failResize)
         throw FIXTUREESCAPE{8};
     int    at = slot(p);
-    size_t old = heap[at].bytes, n = size + (size_t)extraRows * 4;
+    size_t old = heap[at].bytes, n = size + (size_t)extraRows * sizeof(PROD);
     if (n < old)
         n = old;
     void *next = realloc(p, n);
@@ -230,7 +241,7 @@ static PROD row(unsigned count, unsigned item, unsigned kind) {
 }
 static PLPROD *queue(unsigned maximum, unsigned count, unsigned physical) {
     assert(heaps < 8);
-    size_t  n = 4 + 4 * physical;
+    size_t  n = 4 + sizeof(PROD) * physical;
     PLPROD *p = static_cast<PLPROD *>(malloc(n));
     assert(p);
     memset(p, 0, n);
@@ -239,7 +250,7 @@ static PLPROD *queue(unsigned maximum, unsigned count, unsigned physical) {
     heap[heaps].bytes = n;
     heap[heaps++].live = 1;
     allocations++;
-    p->cbItem = 4;
+    p->cbItem = sizeof(PROD);
     p->ht = htOrd;
     p->iprodMax = maximum;
     p->iprodMac = count;
@@ -340,7 +351,7 @@ int            main(void) {
     app.state.vrgPlanResExtra = extras;
     app.state.vrgwtPopScore = score;
     app.state.vrgiplrPopScore = owners;
-    static_assert(sizeof(PROD) == 4 && sizeof(PLPROD) == 4 && offsetof(PLANET, lpplprod) == 52, "native queue/planet layout");
+    static_assert(cbWireProd == 4 && sizeof(PLPROD) == 4 && offsetof(PLANET, lpplprod) + sizeof(void *) == sizeof(PLANET), "native queue/planet layout");
     reset(app);
     Produce(app);
     CHECK(queries == 1 && !builds && has(idmProductionQueueEmpty) && app.state.rgplr[0].lResLastYear == 100);

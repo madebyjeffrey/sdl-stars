@@ -1,5 +1,131 @@
 # Roadmap
 
+The hosted-game workflow exercises generation of missing player turns after a host-only import (#83).
+
+The [C++ control layer](CPP-CONTROLS.md) now supports standard controls, custom
+game controls and parent-owned event routing. Battle-plan dialogs, production
+list drawing and the technology browser use it. The [controls goal](CPP-CONTROLS-GOAL.md)
+adds labels, containers, radio groups, numeric input, scrolling, tabs and nested
+stack/grid layouts. The battle-plan name dialog uses automatic layout and the
+planet pane uses the scrolling container. Battle Lab adoption remains with its
+concurrent owner; broader screen migration is separate follow-up work.
+
+Runtime bitfield removal now covers 246 fields in 27 game/UI structures.
+Boolean flags and ordinary unsigned values have explicit original-range checks;
+file codecs retain their existing record sizes. Frozen field contracts, catalog
+images, queue-layout witnesses and large-planet-array rollback tests cover the
+migration. The 106 storage-dependent bitfields and pre-existing packed-word
+accessors remain a separate follow-up; see
+[the validation guide](../tests/unit/README.md#bitfield-removal-checkpoint).
+
+The [save pipeline](SAVE-PIPELINE.md) now separates pre-output visibility and
+generated-order preparation from data-file orchestration, per-battle disclosure
+from replay framing, and orders-template preparation from command emission.
+Disclosure copies prevent failed obscured-planet writes from leaving the live
+starbase hidden. Owned documents now capture host/player state, orders and
+history, and can read/write format 2.85 independently of live game storage.
+Commands, messages, complete battle replays, AI history, races and universe
+files now have semantic models. Editable JSON schema 2, CBOR and binary 2.85 share
+those models, with explicit format selection, automatic input detection and
+recoverable family transactions covering normal saves, generation and backups.
+Managed-library inspection accepts all three formats. The desktop persists its
+format preference, JSON derives encoding bookkeeping, and schema 1 remains
+readable. Binary remains the default and its layout and gameplay are unchanged.
+
+The [Battle Lab](BATTLE-LAB.md) now has a visual fleet grid and a roster of up
+to 16 players with teams. Restricted ship design, resource budgets, seeded
+battles and VCR replay use the production combat engine. Adding and editing
+ships reuses the game's designer. A persistent JSON library stores independent
+ship designs and named battle setups using the shared JSON and native file
+services. Fleet generation now previews up to three armed designs with size,
+combat style, hull mix and economy choices; it respects race, technology, budget
+and battle/replay capacity. Repeatable batches now snapshot inputs and run a
+bounded seed schedule, report survivor/resource-loss distributions and replay
+individual trials. Fleet programs and design overrides use ordered conditions
+and native combat actions, with per-round decision traces. Ladder, function-block
+and text editors share the same validated rule model, including AND/OR/NOT,
+enemy range, weapon reach, explicit states and round timers. Schema 3 reads
+versions 1/2 and adds named independent programs plus paired A/B reports with
+input snapshots, stop/resume, readable export and build-checked replay.
+Decisions appear beside the VCR with rule highlighting and state observations.
+The [programmable tactics goal](BATTLE-LAB-GOAL.md) records all five increments
+and their verification. Arbitrary block wiring and normal-game integration
+remain separate work; normal games retain their existing battle orders.
+Multiline edit painting now synchronizes scrollbar ranges without invalidating
+itself, avoiding repaint loops that starved timers and stale text-view frames.
+The component palette now preserves its recessed border during immediate
+selection/focus redraws. Right-clicking a component icon or label opens the
+production part-information panel, including in the workbench; scrolled rows
+are hit-tested by their displayed rectangles and blank space is ignored.
+Mouse tracking now dispatches pending paints so dirty child scrollbars cannot
+block the designer's drag preview. The headless test checks the presented
+preview during a held drag and the scrollbar in the first submitted frame at
+1x and simulated Retina 2x. Initial display now invalidates and paints the full
+visible control tree, including nested scrollbars. A headless pixel regression
+reproduces a black scrollbar when initialization cleared its paint request and
+verifies that first exposure repaints it. Native macOS visual confirmation of
+the reported case remains outstanding. Designer drags now use a temporary child
+above the palette instead of copying pixels into the dialog background. Tests
+wait for capture and presented frames, check both palette and open-area overlap
+at 1x/2x, and check preview removal after the drop.
+List wheel scrolling now retains fractional input and moves by pixels, with
+matching paint, hit-test and drag-preview coordinates for partially visible
+component rows. Tall tiles use text-list scroll speed. Automated SDL event and
+pixel checks cover the change.
+Desktop feedback confirms smooth Magic Mouse movement. The SDL input wrapper
+now also preserves natural-scrolling deltas instead of reversing them again;
+regressions cover both axes and the resulting partial-row list movement.
+The designer now focuses its component list on opening; its movement labels
+and the VCR share UTF-8 fraction strings accepted by the typed formatter.
+Cocoa modal sessions preserve the window's previous level. A native designer
+test checks the normal window level; screenshot-preview ordering still needs
+interactive macOS confirmation.
+
+Owned libraries now expose [C++20 named modules](CPP-MODULES.md). Production
+C++, generated tables and ordinary consumers import them while the AppKit/SDK
+bridges and independent layout probes retain textual declarations. Module
+interfaces preserve C++ linkage and the existing record layouts. CMake requires
+module-capable compilers and Ninja; this is a behavior-neutral migration.
+
+The five macOS compatibility failures reproduced during module qualification
+are fixed: `TrackMenu` retains command IDs, `FCompatModalInputTarget` accepts
+modal-owned combo popups, and `FExportLibraryOrders` keeps the complete chooser
+filter. Popup, Continue, designer, new-game and file-workflow tests now pass.
+A direct SDL modal-input test covers owned popups and blocked outside input;
+the file-workflow harness fails promptly on unexpected message boxes. Desktop
+resource inventory coverage now includes macOS and Windows SDL, with 37 dialogs
+and 331 controls after printing removal. These fixes do not change host results.
+
+The [C++ library organization plan](LIBRARIES.md) gives the desktop UI a
+production library and centralizes desktop linking while retaining the
+SDL-free core/host and existing platform libraries. This is a behavior-neutral
+build reorganization. The second pass makes game, desktop and resource header
+dependencies explicit and checks that core/host compilation stays free of
+desktop include paths. The third pass extracts ZIP transport into
+`stars_archive`, independent of game sessions and SDL, with standalone archive
+interoperability tests. The fourth pass moves managed-library metadata and file
+copying into `stars_library_storage`, with standalone metadata fixtures and the
+existing copy-failure witness. The fifth pass extracts game-file envelope and
+framing inspection into `stars_file_inspection`, sharing record types/codecs
+without linking simulation or SDL. The sixth pass moves managed-tree deletion
+and staging cleanup into the existing storage library, preserving their
+different failure/cleanup semantics and removing unused session arguments.
+Deeper gameplay-module extraction remains future work.
+
+The [library coverage review](LIBRARY-TEST-COVERAGE.md) now includes a fix for
+`FZipLibraryDirectory` deleting unowned paths during failure cleanup. Export
+tracks successful temporary-file creation separately from the candidate name;
+regressions cover exhausted candidates, an occupied directory and a truncated
+candidate matching the existing archive. Further archive failure/path tests
+raise combined extracted-library branch coverage to 83.67% on macOS.
+
+The retained tab-control implementation is now `compat/win32/src/tab.cpp` and
+compiles into the ordinary SDL wrapper under strict C++20. Its obsolete raw
+window fields are replaced by scoped control state and owned strings; it is
+not registered as a normal application control yet. A linked test covers
+insertion, selection, input/notifications, painting and reentrant destruction.
+Both compiler-policy checks now pass, removing the earlier `tab.c` failures.
+
 The `2.6jrc3` tag is the faithful reconstruction, original bugs included, and
 the `2.6j` branch keeps it. 2.8 is released (tag `v2.8.0`, branch `2.8` for
 patch releases). 2.9 is released (tag `v2.9.0`); `main` is the 2.9 line,
@@ -178,7 +304,7 @@ The six review items above are part of this work.
 | L03 | Replace ordinary object/array byte initialization with typed initialization or fill. Retain explicit byte initialization only where a wire image, padding-sensitive comparison, arena lifetime or binary payload requires exact physical bytes, with per-site reasons. | Complete |
 | L04 | Migrate manual temporary allocation/cleanup to concrete owners and containers across core/platform/UI/wrapper. Preserve allocator choice, allocation-failure delivery, stable arena addresses, reentrancy and transfer boundaries; keep raw allocation only inside justified allocator/foreign-service implementations. | Complete |
 | L05 | Make every application text destination bounded; migrate strcpy/strcat, catalog copies, scratch borrowing and variadic formatting/scanning interfaces to typed operations. Preserve the existing percent-format grammar, numeric widths, UTF-8 byte budgets, partial effects and valid output bytes. Characterize undersized destinations and give any correctness repair its own commit. | Complete: application formatting/scanning is typed; player, catalog, report, object, environment, production, message and version getters return owned text. The live copy inventory records 306 migrations and zero remaining raw C copy spellings. Returning to title carries the extensionless family through bounded UTF-8 staging. Generated startup host paths are rejected before overflowing the local file-dialog buffer. The scanner location label now has complete component capacity. Race-file paths now remain owned across I/O and password callbacks. Blank new-game titles now fit their own UTF-8 field without changing the basename. Loader/orders inputs now use admitted whole snapshots and bounded player-slot parsing. Definition filenames now use owned snapshots before logging mutates shared buffers. Report file paths now carry capacity for the complete basename and extension. Turn-backup paths now use complete owned strings and no longer append extensions to the shared basename. Message formats/parameters now use readonly bounded views across 87 production calls. Bounded-destination, remaining const-input, post-migration scratch/borrowed-return and wrapper-formatting reviews are complete. Closure verification passes on macOS: SDL Debug build, 18 desktop and 29 host unit tests, both 519-checkpoint regressions with no differences/errors, and tutorial smoke. Evidence: `CPP-LIVE-L05-REPORT.md`, `CPP-LIVE-OWNED-TEXT.json` and `CPP-LIVE-TEXT-COPIES.json`. |
-| L06 | Replace untyped buffer/length and integer-mode service interfaces with spans, enums/options and named result values; migrate actual callers and typed test providers, then remove superseded application overloads. Complete typed file-selection handoff using the scoped Milestone D contracts. Keep SDK records inside native adapters. | Active: ship-design encoding takes a byte span and returns an optional count; unused player output storage removed. User-string codecs and both name readers use spans/optional counts with 32 existing callers plus characterization tests migrated. File-open access/sharing/options and token/missing results are typed, including the SDL OpenFile adapter. Native/token byte I/O uses spans/optional counts; seek origins are scoped enums. Record read/write helpers carry physical spans through 68 existing calls and reference checks. WriteRt/RECORDIO payloads are readonly spans with scratch-capacity validation. Element streams derive widths/counts from typed spans; library/profile providers use concrete byte spans. Native stream opens and library/profile providers use scoped binary modes. Metadata, size, path-kind and file identity are returned values with scoped link policy. Canonical/current-directory/file-URI results are owned strings; bounded path queries carry spans and optional counts. Whole binary lines and directory entries are owned strings; bounded line reads use spans/counts and the actual profile provider follows that contract. Temporary creation takes readonly templates and returns owned candidate/stream results; actual profile template/create providers are typed. OutputFileString now accepts a sized text view and forwards the full byte count. Memory sources now carry readonly bounded cursors; tutorial resource results and actual skipping/export loops use checked spans. CParseNumbers now uses readonly text, int32 spans and optional counts. Batch filename lines now share bounded views and strict path validation. Batch bytes are session-owned with full optional token sizes and bounded indices. All CbFileSize callers now consume optional full-width counts and reject failed EOF/copy queries. Definition lines now use readonly bounded views and local owned bytes; obsolete definition cursor/tail state is removed. Legacy-race password prompts now return optional owned 16-byte values across desktop, host and actual providers. Library-name modal and suggestion destinations now carry fixed spans. Message format text and parameter words now use readonly views with all 87 production calls and three actual providers migrated. Production estimates, production/fleet ETA labels and task labels now return named values instead of six numeric output pointers across 17 production calls. The mutating pixel fitter now carries actual destination spans through all four callers and returns a Boolean. File-selection Milestone D D01 inventory and D02 request/result design are complete. D03 shared selection policy/Win32 adapter, D04 typed backend handoff and D05 caller migrations are implemented. Every current src/ui picker uses the typed operation; obsolete FNativeOpen/SaveFileName UI wrappers and DesktopChoiceIO hooks are removed. Current macOS Debug and desktop/host unit tests, tutorial smoke test, and native/host regressions pass; each regression has 519 matches, 25 existing warnings, and zero differences or skipped inputs. Commit e6da4794 removes redundant Linux portal label copies; Linux native portal tests and Windows SDK qualification remain pending. The focused main-open, race-save, new-game, race-library, host-games, ZIP-export and orders-import caller workflows pass with typed chooser providers. New-game and race-library workflows cover external game/race import-source selection and the race edit-modal cancel path. The broader `win32_client_fileworkflow_dummy` test timed out after 75 seconds in the 2026-11-04 run; the focused chooser workflows passed independently. Linux portal and Windows SDK backend qualification remain open. Release qualification and final D qualification remain open. The initial L06 register and its original 29 private conversions are complete; the full source inventory, continued scans, supplemental UI point sweep, and fixed-array/output review found 41 additional private candidates, including `CreateSalvage`, the fixed 16-entry `FAddLibraryGameListItem` input, and the `StartPrint` title pointer/count helper. All 41 additional candidates have verified conversions: batch 47 returns the `SaveRaceState` snapshot by value; batch 48 carries the AI production queue through fixed 64-entry spans; batch 49 carries `InitProduction` and its provider through optional fixed spans; and batch 50 changes `StartPrint` to an optional string view behind the unchanged Win32 adapter. The 2026-11-04 post-conversion inventory rechecked 323 owned source/header files plus `compat/win32/src/installed_data.h.in`, excluded 60 upstream `free-api` files, and found no further unregistered private candidate. It screened 112 erased-pointer token occurrences into the existing SDK, callback, heap, wire-view, CRT, and object-representation boundaries. The 2026-11-04 broader current-tree interface scan is complete; it registered two focused conversions still pending (`FEncodeRtFleet` status/written count and `PopupMenu` active count over spans). Current-source Windows/Linux qualification remains open. |
+| L06 | Replace untyped buffer/length and integer-mode service interfaces with spans, enums/options and named result values; migrate actual callers and typed test providers, then remove superseded application overloads. Complete typed file-selection handoff using the scoped Milestone D contracts. Keep SDK records inside native adapters. | Active: ship-design encoding takes a byte span and returns an optional count; unused player output storage removed. User-string codecs and both name readers use spans/optional counts with 32 existing callers plus characterization tests migrated. File-open access/sharing/options and token/missing results are typed, including the SDL OpenFile adapter. Native/token byte I/O uses spans/optional counts; seek origins are scoped enums. Record read/write helpers carry physical spans through 68 existing calls and reference checks. WriteRt/RECORDIO payloads are readonly spans with scratch-capacity validation. Element streams derive widths/counts from typed spans; library/profile providers use concrete byte spans. Native stream opens and library/profile providers use scoped binary modes. Metadata, size, path-kind and file identity are returned values with scoped link policy. Canonical/current-directory/file-URI results are owned strings; bounded path queries carry spans and optional counts. Whole binary lines and directory entries are owned strings; bounded line reads use spans/counts and the actual profile provider follows that contract. Temporary creation takes readonly templates and returns owned candidate/stream results; actual profile template/create providers are typed. OutputFileString now accepts a sized text view and forwards the full byte count. Memory sources now carry readonly bounded cursors; tutorial resource results and actual skipping/export loops use checked spans. CParseNumbers now uses readonly text, int32 spans and optional counts. Batch filename lines now share bounded views and strict path validation. Batch bytes are session-owned with full optional token sizes and bounded indices. All CbFileSize callers now consume optional full-width counts and reject failed EOF/copy queries. Definition lines now use readonly bounded views and local owned bytes; obsolete definition cursor/tail state is removed. Legacy-race password prompts now return optional owned 16-byte values across desktop, host and actual providers. Library-name modal and suggestion destinations now carry fixed spans. Message format text and parameter words now use readonly views with all 87 production calls and three actual providers migrated. Production estimates, production/fleet ETA labels and task labels now return named values instead of six numeric output pointers across 17 production calls. The mutating pixel fitter now carries actual destination spans through all four callers and returns a Boolean. File-selection Milestone D D01 inventory and D02 request/result design are complete. D03 shared selection policy/Win32 adapter, D04 typed backend handoff and D05 caller migrations are implemented. Every current src/ui picker uses the typed operation; obsolete FNativeOpen/SaveFileName UI wrappers and DesktopChoiceIO hooks are removed. Current macOS Debug and desktop/host unit tests, tutorial smoke test, and native/host regressions pass; each regression has 519 matches, 25 existing warnings, and zero differences or skipped inputs. Commit e6da4794 removes redundant Linux portal label copies; Linux native portal tests and Windows SDK qualification remain pending. The focused main-open, race-save, new-game, race-library, host-games, ZIP-export and orders-import caller workflows pass with typed chooser providers. New-game and race-library workflows cover external game/race import-source selection and the race edit-modal cancel path. The broader `win32_client_fileworkflow_dummy` timeout from 2026-11-04 was traced on 2026-11-16 to a truncated orders-export filter in `FExportLibraryOrders`; the corrected full workflow now passes, and unexpected message boxes fail promptly. Linux portal and Windows SDK backend qualification remain open. Release qualification and final D qualification remain open. The initial L06 register and its original 29 private conversions are complete; the full source inventory, continued scans, supplemental UI point sweep, and fixed-array/output review found 41 additional private candidates, including `CreateSalvage`, the fixed 16-entry `FAddLibraryGameListItem` input, and the `StartPrint` title pointer/count helper. All 41 additional candidates have verified conversions: batch 47 returns the `SaveRaceState` snapshot by value; batch 48 carries the AI production queue through fixed 64-entry spans; batch 49 carries `InitProduction` and its provider through optional fixed spans; and batch 50 changes `StartPrint` to an optional string view behind the unchanged Win32 adapter. The 2026-11-04 post-conversion inventory rechecked 323 owned source/header files plus `compat/win32/src/installed_data.h.in`, excluded 60 upstream `free-api` files, and found no further unregistered private candidate. It screened 112 erased-pointer token occurrences into the existing SDK, callback, heap, wire-view, CRT, and object-representation boundaries. The 2026-11-04 broader current-tree interface scan is complete; it registered two focused conversions still pending (`FEncodeRtFleet` status/written count and `PopupMenu` active count over spans). Current-source Windows/Linux qualification remains open. |
 | L07 | Generate typed help and product-version constants; remove obsolete callback-instance aliases/temporaries and embedded-resource unlock/free ceremony from callers after checking last-error effects. Resource compiler inputs, platform selection and genuine foreign ABI spellings retain their concrete roles. | Complete: eight version values are C++ constants; the installed data path is a generated C++ constant rather than a compile-definition macro; six resource macros remain private to stars.rc, and `NOMINMAX` remains required around `windows.h`. |
 | L08 | Reconcile the whole inventory, account for every retained primitive by a current technical reason, enforce completed rules in maintained audits, qualify final Debug/Release, desktop/host/tests/tutorial/regressions and review the final diff. Publish focused commits and mark the active goal complete only after all stages are done. | Pending |
 
@@ -327,7 +453,8 @@ The first SDL3 milestone is available through the `sdl-debug` and
 `sdl-release` presets: `stars-compat-smoke` exercises two independent
 windows, CPU surfaces, GPU presentation and a software fallback. It does
 not yet run the game UI. Milestone 2 adds scoped Win32 compatibility
-headers, `stars-ui-compat-check` to compile the existing UI on Linux, and
+headers, the original `stars-ui-compat-check` target (now the production
+`stars_ui` library) to compile the existing UI on Linux, and
 ABI assertions shared with a real MinGW SDK reference test. The first Free
 API adaptation adds C11 rectangle operations and tick counts. The next
 milestone adds top-level window creation and message dispatch, verified by
@@ -351,14 +478,13 @@ Logical origins, ROP2 operations and copied pattern brushes now work; see
 [drawing state](WIN32-DRAWING-STATE.md). Ellipses and cosmetic dash/dot
 lines and rectangles now work; see [geometry](WIN32-GEOMETRY.md).
 Logical child windows, nested composition, coordinate conversion, IDs, focus
-and enable state now work; see [child windows](WIN32-CHILDREN.md). Menu data, mutation and submenu ownership now work; see [menus](WIN32-MENUS.md). Window menu attachment and interactive popup menus now work; see [popup menus](WIN32-POPUPS.md). Menu resource loading and accelerator dispatch now work; see [UI resources](WIN32-UI-RESOURCES.md). Visible menu bars and dropdown routing now work; see [menu bars](WIN32-MENU-BARS.md). Icons/cursors now load and draw with preserved AND/XOR masks and hotspots; see [icons and cursors](WIN32-ICONS-CURSORS.md).
+and enable state now work; see [child windows](WIN32-CHILDREN.md). Menu data, mutation and submenu ownership now work; see [menus](WIN32-MENUS.md). Window menu attachment and interactive popup menus now support returning the selected command ID; see [popup menus](WIN32-POPUPS.md). Menu resource loading and accelerator dispatch now work; see [UI resources](WIN32-UI-RESOURCES.md). Visible menu bars and dropdown routing now work; see [menu bars](WIN32-MENU-BARS.md). Icons/cursors now load and draw with preserved AND/XOR masks and hotspots; see [icons and cursors](WIN32-ICONS-CURSORS.md).
 Logical palettes and palette-indexed drawing now work on the true-color backend;
 see [palettes](WIN32-PALETTES.md). Interactive modal message boxes and asynchronous
 SDL audio alerts now work; library management opts out of message-box sounds for
 its window and owned dialogs. See [message boxes](WIN32-MESSAGE-BOXES.md). Modal open/save
 pickers now preserve Stars wildcard filters and filename contracts; see
-[file dialogs](WIN32-FILE-DIALOGS.md). Default-printer DCs and legacy document/page
-escapes now emit PDFs and can submit them through CUPS; see [printing](WIN32-PRINTING.md). The original help archive now has a checked native reader and a CMake-generated HTML guide with 414 topics, formatted text/tables and all 133 images; all 413 numeric contexts, 1,498 text links and 28 image hotspots resolve. The generated guide is registered for recursive cleanup so Ninja's built-in
+[file dialogs](WIN32-FILE-DIALOGS.md). Printing has been removed from the desktop client; see [printing removal](WIN32-PRINTING.md). The original help archive now has a checked native reader and a CMake-generated HTML guide with 414 topics, formatted text/tables and all 133 images; all 413 numeric contexts, 1,498 text links and 28 image hotspots resolve. The generated guide is registered for recursive cleanup so Ninja's built-in
 `help` target cannot collide with a nonempty asset directory; a build/clean/rebuild
 contract covers stale assets and repeated cleans. The `WinHelp` adapter now has tests for all 413 contexts; the user confirmed offline browser launch, with offline content checks still remaining; see [help](WIN32-HELP.md). Win32 subset coverage is **178/178 (100%)**, with six CRT helpers counted
 separately. This is basic inventory coverage, not complete Win32 conformance.
@@ -391,11 +517,16 @@ exercise player switching with Save, Don’t Save, Save & Submit and cancellatio
 Failed orders or history saves now keep the dirty player session loaded and
 retain its prior submission state; the real-client workflow retries both Save
 and Save & Submit after removing each filesystem obstacle.
+A retained family lock now allows journal recovery after a failed save, so
+the same session can retry either action (#95).
 Managed game creation and reopening (#5) now share `libraryui.c`: desktop
 creation chooses a unique portable name, all generated files stay within that
 managed folder, and the startup Games list reopens committed entries after
 restart. SDL supplies platform application-data roots (including XDG on Linux);
 metadata and test storage remain separate from legacy records.
+New Game releases its reserved name after a failed universe or host write.
+The client verifies same-title retry, reopening the separate existing game,
+and preservation of a journal with recoverable files (#96).
 Startup shows the library directly, without prompting to import recent files or
 copying them automatically. Existing migration-choice settings are ignored;
 explicit Import and external-file opening retain their managed-copy workflows.
@@ -433,6 +564,8 @@ The Games-list double-click shares the Open action rather than falling through
 to another library command; the real-client workflow verifies that dispatch.
 Reopening a duplicated or renamed game reads metadata from its game folder and
 retains the exchange basename while updating the remembered player and time.
+Game import preserves the external file family while validating and publishing a private copy (#82).
+
 Existing managed games accept a first standalone turn for any player present
 in their stored universe, including host-only games, without replacing companion
 orders or history. Invalid player slots and failed publication leave the game intact.
@@ -642,9 +775,8 @@ Message wheel navigation and a scrollable planet/fleet viewport are implemented;
 see [UI polish](UI-POLISH.md) for qualification.
 The previously selected scope is milestones 1, 2, 3, 4, 7, 8 and 9. Track
 completion and evidence in [Linux client goal](LINUX-CLIENT-GOAL.md).
-PDF printing/viewer handoff and self-contained offline help acceptance are now
-implemented; see [printing](WIN32-PRINTING.md) and
-[help acceptance](OFFLINE-HELP-ACCEPTANCE.md).
+Self-contained offline help acceptance is implemented; see
+[help acceptance](OFFLINE-HELP-ACCEPTANCE.md). Printing has been removed.
 Flatpak and the relocatable CMake runtime layout are now built and locally
 qualified: both launch and close normally outside the checkout on private X11.
 See [packaging](LINUX-PACKAGING.md) for commands, permissions and remaining
@@ -659,11 +791,8 @@ desktop/help/GPU-driver qualification.
   scaling. Preserve Stars' wildcard filters and open/save filename contracts;
   cover actual game/race open and save flows with sequential headless tests and
   desktop checks. See [file dialogs](WIN32-FILE-DIALOGS.md).
-- **Print Map to PDF and open (implemented):** checked document/page lifecycle,
-  atomic PDF output and platform viewer handoff, with retained output and a
-  visible recovery path on viewer rejection. Actual Letter/tiled/A4 game-map
-  tests and Poppler verification cover every planet. Physical printing is done
-  in the user's viewer. See [printing](WIN32-PRINTING.md).
+- **Printing removed:** the desktop client no longer exports PDFs or submits
+  printer jobs. Its backend, UI and dedicated tests have been removed.
 - **Control qualification:** owner-drawn lists now send focus actions, including
   the empty-list focus indicator used by Stars. Shared SDK checks cover nonempty
   focus and notification ordering; native checks cover empty painting and
@@ -695,6 +824,11 @@ destination dragging and waypoint-list deletion restore the original order.
 Multiple route legs, Ctrl gestures and customized presets remain unqualified. Combined workflow
 qualification exposed paint starvation from empty scrollbar geometry; the
 handler now validates pending paint even for zero-width/height controls.
+The private message viewer now settles after opening a long message.
+Window placement compares the full extent, including scrollbar space, and
+an edit repaint updates scrollbar ranges without requesting another edit
+paint. The SDL edit test covers unchanged placement, scroll position, and
+paint completion (#97).
 Low-height fleet-panel reachability still needs layout qualification. Split
 qualification exposed misaligned packed-button rectangles; drawing and tracking
 now copy those rectangles before native access without widening records.
@@ -834,7 +968,7 @@ other the serial-unlocked shareware), which can point at causes.
 
 | Bug | Starting point (see KNOWN-BUGS.md) | Status |
 | --- | --- | --- |
-| Race habitat growth hit test | IrcRaceDlgHitTest reads a three-element habitat array at index 3 for growth rectangles 15/16; [mechanism and evidence](KNOWN-BUGS.md#race-habitat-growth-hit-test--located-on-main) | actual helper/native-layout fixture reproduces both array-bounds diagnostics; full native event reachability, original comparison and separate repair remain open; no runtime change |
+| Race habitat growth hit test | Growth arrows now bypass the three-axis immunity lookup in `IrcRaceDlgHitTest`. | [Fixed and covered by the SDL race dialog test](KNOWN-BUGS.md#race-habitat-growth-hit-test--fixed). |
 | Production editor queue sanitization | `InitProduction` overlapping `memcpy` and diverging logical/physical row cursors; [mechanism and evidence](KNOWN-BUGS.md#production-editor-queue-sanitization--located-on-main) | current source fixtures confirm the defined cursor case and flag overlap before executing it; full UI trigger, original comparison and repair open |
 | Planet queue capacity wrap | `FLookupPlanet` count+2 growth narrows the maximum header, then `FDupPlanet` can allocate too little for active rows; [mechanism and evidence](KNOWN-BUGS.md#planet-queue-capacity-wrap--located-on-main) | guarded source write/read chain confirms counts 254/255 and undersized requests; actual host partial prepend also confirms 255-row header wrapping/missing spare; full allocator/UI reachability, original comparison and separately scoped repair open |
 | Genesis stock write-back | `FBuildObject` clears planet fields but Produce later republishes its separate working mineral stocks; [mechanism](KNOWN-BUGS.md#genesis-stock-write-back--located-on-main) | actual Produce/builder/application/RNG fixtures confirm the two stages; full game/original comparison and intended preserve/erase behavior remain open; no runtime repair |

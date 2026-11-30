@@ -1,14 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "colony_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
 
 void Produce(APPSESSION &app) {
     std::int32_t    lResCur;
@@ -220,7 +236,8 @@ std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *p
     std::int32_t  pctInitial;
     std::int32_t  pctTooBig;
     std::int32_t  pct;
-    std::int32_t  rgCost[4];
+    // The quote leaves its input values unchanged for reserved planetary IDs.
+    std::int32_t  rgCost[4]{};
     std::int16_t  fMineralBlocked;
     std::int32_t  AddCost;
 
@@ -396,6 +413,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
     std::int16_t       cshDamaged;
     std::int16_t       cshOrig;
     std::uint16_t      dpShdef;
+    std::uint16_t      wtCargoMax;
     THING        *lpthMac;
     PacketDecay   iDecayRate;
     THING        *lpth;
@@ -408,21 +426,23 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
     PART          part;
 
     if (grobj == grobjFleet) {
+        if (static_cast<std::uint16_t>(iItem) >= 16 + 10)
+            return 0;
         if (iItem >= 16) {
             iItem -= 16;
             lpshdef = app.state.rglpshdefSB[lppl->iPlayer] + iItem;
             if (lpshdef->fFree || !ProductionIO().pfnBuildable(app, lpshdef, lppl->iPlayer)) {
                 return 0;
             }
-            idm = idmHasBuiltNew;
-            if (lpshdef->hul.wtCargoMax != 0) {
-                idm = static_cast<MessageId>(idm + 1);
-                if (static_cast<std::uint32_t>(lpshdef->hul.wtCargoMax) == 0xffff) {
-                    idm = static_cast<MessageId>(idm + 1);
-                }
+            wtCargoMax = PartQueryIO().pfnHull(lpshdef->hul.ihuldef)->hul.wtCargoMax;
+            if (wtCargoMax == 0xffff) {
+                idm = idmHasBuiltNewShipsAnySizeCan;
+            } else if (wtCargoMax != 0) {
+                idm = idmHasBuiltNewShipsKtTotalHull;
+            } else {
+                idm = idmHasBuiltNew;
             }
-            TurnIO().pfnMessage(app, lppl->iPlayer, idm, static_cast<MsgGoto>(lppl->id), lppl->id, lppl->iPlayer << 5 | (iItem + 0x10), PartQueryIO().pfnHull(lpshdef->hul.ihuldef)->hul.wtCargoMax, 0, 0,
-                        0, 0);
+            TurnIO().pfnMessage(app, lppl->iPlayer, idm, static_cast<MsgGoto>(lppl->id), lppl->id, lppl->iPlayer << 5 | (iItem + 0x10), wtCargoMax, 0, 0, 0, 0);
             if (lppl->fStarbase && static_cast<std::int16_t>(app.state.rglpshdefSB[lppl->iPlayer][lppl->isb].hul.ihuldef) > static_cast<std::int16_t>(app.state.rglpshdefSB[lppl->iPlayer][iItem].hul.ihuldef)) {
                 ProductionIO().pfnKillShips(app, lppl);
             }
@@ -525,7 +545,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
         switch (iItem) {
         case iobjFactory:
         case mdIdleFactory:
-            cAllowed = ColonyIO().pfnMaxFactories(app, lppl, lppl->iPlayer) - lppl->cFactories;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxFactories(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cFactories;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt <= 0)
                 return 0;
@@ -541,7 +561,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             break;
         case iobjMine:
         case mdIdleMine:
-            cAllowed = ColonyIO().pfnMaxMines(app, lppl, lppl->iPlayer) - lppl->cMines;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxMines(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cMines;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt > 0) {
                 lppl->cMines += cBuilt;
@@ -551,7 +571,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             return 0;
         case iobjDefense:
         case mdIdleDefense:
-            cAllowed = ColonyIO().pfnMaxDefenses(app, lppl, lppl->iPlayer) - lppl->cDefenses;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxDefenses(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cDefenses;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt > 0) {
                 lppl->cDefenses += cBuilt;
@@ -803,9 +823,9 @@ void DropColonists(APPSESSION &app) {
     std::int16_t  iTech;
     std::int16_t  iBonus;
 
-    if (app.state.cColDrop != 0) {
-        lpcdCur = app.state.lpcd;
-        lpcdMax = app.state.lpcd + app.state.cColDrop;
+    if (!app.state.lpcd.empty()) {
+        lpcdCur = app.state.lpcd.data();
+        lpcdMax = lpcdCur + app.state.lpcd.size();
         for (; lpcdCur < lpcdMax; lpcdCur++) {
             if (lpcdCur->idPlanetDst != idplNone && lpcdCur->cColonist != 0) {
                 std::ranges::fill(rgcCol, 0);
@@ -836,7 +856,7 @@ void DropColonists(APPSESSION &app) {
                             } else {
                                 lPower = 110;
                             }
-                            lPower = static_cast<std::int32_t>((static_cast<double>((static_cast<std::int32_t>((lpcdLook->cColonist * lPower)) / 100)) * pctSurvive));
+                            lPower = static_cast<std::int32_t>(static_cast<double>((static_cast<std::int64_t>(lpcdLook->cColonist) * lPower) / 100) * pctSurvive);
                             cPowerTot += lPower;
                             rgcPower[lpcdLook->idPlr] = rgcPower[lpcdLook->idPlr] + lPower;
                         }
@@ -849,7 +869,7 @@ void DropColonists(APPSESSION &app) {
                     } else {
                         lPower = 100;
                     }
-                    lDefensePower = static_cast<std::int32_t>((pl.rgwtMin[3] * lPower)) / 100;
+                    lDefensePower = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * lPower) / 100);
                     if (lDefensePower > cPowerTot) {
                         for (i = 0; i < 16; i++) {
                             if (rgcCol[i] != 0) {
@@ -866,7 +886,7 @@ void DropColonists(APPSESSION &app) {
                                 }
                             }
                         }
-                        pl.rgwtMin[3] -= static_cast<std::int32_t>((static_cast<std::int32_t>((pl.rgwtMin[3] * cPowerTot)) / lDefensePower));
+                        pl.rgwtMin[3] -= static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * cPowerTot) / lDefensePower);
                         goto WritePlanet;
                     }
                     lOldPop = pl.rgwtMin[3];
@@ -892,6 +912,8 @@ void DropColonists(APPSESSION &app) {
                                 cMax = rgcPower[i];
                                 iMax = i;
                             }
+                        } else if (rgcPower[i] > c2nd) {
+                            c2nd = rgcPower[i];
                         }
                     }
                 }
@@ -944,7 +966,7 @@ void DropColonists(APPSESSION &app) {
                         cpq = app.state.rgplr[iMax].zpq1.cpq;
                         pl.fNoResearch = app.state.rgplr[iMax].zpq1.fNoResearch;
                         if (cpq > 0) {
-                            pl.lpplprod = LpplAlloc<PLPROD>(app, 4, app.state.rgplr[iMax].zpq1.cpq, htOrd);
+                            pl.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), app.state.rgplr[iMax].zpq1.cpq, htOrd);
                             prod = {};
                             prod.grobj = grobjPlanet;
                             iDst = 0;
@@ -977,11 +999,11 @@ void DropColonists(APPSESSION &app) {
                     if (cPowerTot == 0 || cMax == 0) {
                         pl.rgwtMin[3] = rgcCol[iMax];
                     } else {
-                        lPower = static_cast<std::int32_t>((static_cast<std::int32_t>((cMax * (cPowerTot - lDefensePower))) / cPowerTot));
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int32_t>((rgcCol[iMax] * lPower)) / cMax));
+                        lPower = static_cast<std::int32_t>((static_cast<std::int64_t>(cMax) * (cPowerTot - lDefensePower)) / cPowerTot);
+                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(rgcCol[iMax]) * lPower) / cMax);
                     }
                     if (c2nd > 0) {
-                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int32_t>((pl.rgwtMin[3] * (cMax - c2nd))) / cMax));
+                        pl.rgwtMin[3] = static_cast<std::int32_t>((static_cast<std::int64_t>(pl.rgwtMin[3]) * (cMax - c2nd)) / cMax);
                     }
                     if (pl.rgwtMin[3] < 1) {
                         pl.rgwtMin[3] = 1;
@@ -1007,7 +1029,7 @@ void DropColonists(APPSESSION &app) {
             }
         IncCur:;
         }
-        app.state.cColDrop = 0;
+        app.state.lpcd.clear();
     }
     return;
 }
@@ -1209,29 +1231,17 @@ void RemoteTerraforming(APPSESSION &app) {
 }
 
 std::int16_t FQueueColonistDrop(APPSESSION &app, FLEET *lpfl, PLANET *lppl, std::int32_t cColonists) {
-    std::int16_t  iColDrop;
-    COLDROP *lpcdT;
-
     if (cColonists <= 0) {
         return 1;
     }
-    iColDrop = 0;
-    lpcdT = app.state.lpcd;
-    for (; iColDrop < app.state.cColDrop && (lpcdT->idFleetSrc != lpfl->id || lpcdT->idPlanetDst != lppl->id); iColDrop++) {
-        lpcdT++;
+    const auto iColDrop = std::ranges::find_if(app.state.lpcd, [&](const COLDROP &cd) {
+        return cd.idFleetSrc == lpfl->id && cd.idPlanetDst == lppl->id;
+    });
+    if (iColDrop == app.state.lpcd.end()) {
+        app.state.lpcd.push_back(COLDROP{lpfl->id, lpfl->iPlayer, lppl->id, true, 0, cColonists});
+    } else {
+        iColDrop->cColonist += cColonists;
     }
-    if (iColDrop == app.state.cColDrop) {
-        if (app.state.cColDrop >= 1000) {
-            return 0;
-        }
-        lpcdT->idFleetSrc = lpfl->id;
-        lpcdT->idPlr = lpfl->iPlayer;
-        lpcdT->idPlanetDst = lppl->id;
-        lpcdT->cColonist = 0;
-        lpcdT->fCanColonize = 1;
-        app.state.cColDrop++;
-    }
-    lpcdT->cColonist += cColonists;
     return LOWORD(cColonists);
 }
 
@@ -1595,6 +1605,7 @@ void UpdatePlayerScores(APPSESSION &app) {
     std::uint16_t wWinners2;
     std::int32_t  rglScore[16];
     std::int16_t  iScoreMax;
+    std::int16_t  iSurvivor;
     std::int16_t  j;
     std::uint16_t wWinners;
     std::int16_t  imsg;
@@ -1610,20 +1621,23 @@ void UpdatePlayerScores(APPSESSION &app) {
     std::ranges::fill(rgcCond, 0);
     for (i = 0; i < app.state.game.cPlayer; i++) {
         score = CalcPlayerScore(app, i);
-        rglScore[i] = score.lScore;
-        app.state.vlprgScoreX[i].score = score;
-        app.state.vlprgScoreX[i].iPlayer = i;
-        app.state.vlprgScoreX[i].fValid = 1;
-        app.state.vlprgScoreX[i].grbitVC = 0;
-        lScoreTot += rglScore[i];
         if (score.cPlanet == 0 && score.rgcsh[0] == 0 && score.rgcsh[1] == 0 && score.rgcsh[2] == 0 && !app.state.rgplr[i].fDead) {
             app.state.rgplr[i].fDead = 1;
+            // With no assets, only technology contributed to this score.
+            // Already eliminated players earn no technology points.
+            score = {};
             for (j = 0; j < app.state.game.cPlayer; j++) {
                 if (j != i) {
                     FSendPrependedPlrMsg(app, j, idmTracesHaveEliminatedGalaxyMayRestPeace, gotoScore, i | 0x30, 0, 0, 0, 0, 0, 0);
                 }
             }
         }
+        rglScore[i] = score.lScore;
+        app.state.vlprgScoreX[i].score = score;
+        app.state.vlprgScoreX[i].iPlayer = i;
+        app.state.vlprgScoreX[i].fValid = 1;
+        app.state.vlprgScoreX[i].grbitVC = 0;
+        lScoreTot += rglScore[i];
         if (score.cPlanet >= LMulDiv(app.state.cPlanet, GetVCVal(app, &app.state.game, vcOwnsPercentPlanets, 0), 100)) {
             app.state.vlprgScoreX[i].grbitVC |= 1;
             if (GetVCCheck(&app.state.game, vcOwnsPercentPlanets) != 0) {
@@ -1664,9 +1678,12 @@ void UpdatePlayerScores(APPSESSION &app) {
     if (app.state.game.cPlayer == 1) {
         app.state.vlprgScoreX->SetIRank(1);
     } else {
+        iSurvivor = iplrNone;
         for (i = 0; i < app.state.game.cPlayer; i++) {
             if (app.state.rgplr[i].fDead) {
                 cDead++;
+            } else {
+                iSurvivor = i;
             }
             app.state.rgplr[i].wScore = 1;
             for (j = 0; j < app.state.game.cPlayer; j++) {
@@ -1696,11 +1713,12 @@ void UpdatePlayerScores(APPSESSION &app) {
         }
         if (cDead + 1 >= app.state.game.cPlayer) {
             app.state.gd.fGameOverMan = 1;
-            if (!app.state.rgplr[iScoreMax].fDead) {
-                FSendPrependedPlrMsg(app, iScoreMax, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore, 0, 0, 0, 0, 0, 0, 0);
+            // A survivor with only ships and no technology can still score zero.
+            if (iSurvivor != iplrNone) {
+                FSendPrependedPlrMsg(app, iSurvivor, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore, 0, 0, 0, 0, 0, 0, 0);
             }
             for (i = 0; i < app.state.game.cPlayer; i++) {
-                if (i != iScoreMax) {
+                if (i != iSurvivor) {
                     FSendPrependedPlrMsg(app, i, idmDeadPlanetsHaveOverrunSpaceshipsDefeated, gotoScore, 0, 0, 0, 0, 0, 0, 0);
                 }
             }

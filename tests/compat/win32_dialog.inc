@@ -1,10 +1,18 @@
 /* Resource-backed modeless/modal lifecycle, checked against the Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include "../../res/resource.h"
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <SDL3/SDL.h>
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)

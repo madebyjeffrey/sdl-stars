@@ -2,10 +2,14 @@
 #define STARS_DECOMPILED_BATTLE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <array>
 #include <span>
+#endif
 #include "battlecodec.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 extern std::uint8_t rgbrcStart[136];
 
@@ -76,7 +80,24 @@ void    CreateSalvage(APPSESSION &app, FLEET *pfl, THING *&plpth);
 DAMAGERESULT FDamageTok(APPSESSION &app, TOK *ptok, std::int16_t itok, std::int32_t dpBeam, std::int32_t dpTorp, GrfWeapon grfWeapon, std::int16_t fShieldsOnly,
                         std::optional<std::int32_t> cTorpKillLimit);
 std::int16_t DxyFromSpdRound(std::uint16_t spd, std::int16_t iRound);
-std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std::span<const std::uint16_t, 16> rggrfAttack, std::uint16_t grfPlayer, std::uint16_t grfSpectator);
+// Optional controller for isolated battle experiments. Observations contain only
+// the acting group's public identity and own round-start state; no mutable game access.
+struct BATTLEOBSERVATION {
+    std::int16_t iRound, iplr, ishdef, cShips;
+    std::int32_t dpShield, dpShieldInitial;
+    bool fRetreating;
+    std::int16_t enemyRange = -1, weaponReach = 0;
+};
+struct BATTLEORDERS {
+    BattleTactic mdTactic = mdTacticMaxDamageRatio;
+    MdTarget mdTarget1 = mdTargetArmedShips, mdTarget2 = mdTargetAny;
+    bool operator==(const BATTLEORDERS &) const = default;
+};
+struct BATTLECONTROLLER {
+    void *lpContext = nullptr;
+    bool (*pfnDecide)(void *, const BATTLEOBSERVATION &, BATTLEORDERS &) = nullptr;
+};
+std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std::span<const std::uint16_t, 16> rggrfAttack, std::uint16_t grfPlayer, std::uint16_t grfSpectator, const BATTLECONTROLLER *lpController = nullptr);
 TECHLEARNRESULT ITechLearnATech(APPSESSION &app, std::int16_t iplr, std::int16_t x, std::int16_t y, MessageId idm);
 void SendBattleMessages(APPSESSION &app, FLEET *lpflBtl, std::int16_t cplr, std::int16_t idBtl, std::span<std::uint16_t, 256> rgPlrLosses, std::int16_t grfPlayer, std::int16_t cShipsInvolved, std::int16_t cShdefsInvolved,
                         std::uint16_t grfSpectator);

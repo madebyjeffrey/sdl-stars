@@ -1,6 +1,6 @@
 #ifndef STARS_PROFILETEXTIO_H
 #define STARS_PROFILETEXTIO_H
-#include <windows.h>
+#include "windows.h"
 
 struct PROFILETEXTIO {
     decltype(&win32::GetPrivateProfileStringA)   pfnReadString = win32::GetPrivateProfileStringA;

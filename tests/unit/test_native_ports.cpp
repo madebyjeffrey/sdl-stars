@@ -1,3 +1,29 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 // Native-port checks: player-message serialization and both readers,
 // legacy link bytes, recipient filtering, maximum text length, static-control
 // color dispatch, and the Win16 battle heap rollover boundary. CMake builds
@@ -5,24 +31,19 @@
 // StreamClose and DirtyGame.
 
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
-#include "logui.h"
-#include "mdi.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 [[maybe_unused]] static char szTestLiteral1[] = "native-port-test";
 
 #include <stdlib.h>
 
 #include "stars_test.h"
-#include "../../src/core/record_io.h"
 
-#include "liststorage.h"
 #ifdef STARS_UI_SDL
-#include "uistate.h"
-#include <stars_compat.h>
+import stars.win32;
 #include <errno.h>
 std::size_t CCompatMemoryBlocks();
 #endif

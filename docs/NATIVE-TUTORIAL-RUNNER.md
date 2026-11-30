@@ -11,7 +11,7 @@ core. It runs the normal `WinMain` message loop and queues SDL mouse/keyboard
 events on the UI thread. No external desktop automation or AutoHotkey is used.
 The runner supports **`--smoke`, `--first-year`, `--two-years`, `--scouting`,
 `--mining`, `--colonization`, `--logistics`, `--colonizer-production`, `--second-colonization`,
-`--transport-cycle`, `--expansion`, `--fleet-split`, `--research-cycle`, `--oxygen-colonization`, `--production-templates`, `--battle-cycle`, `--terraform-cycle`, `--design-cycle`, `--automation-cycle`, `--report-cycle` and `--merge-cycle`**, not the complete tutorial.
+`--transport-cycle`, `--expansion`, `--fleet-split`, `--research-cycle`, `--oxygen-colonization`, `--production-templates`, `--battle-cycle`, `--terraform-cycle`, `--design-cycle`, `--automation-cycle`, `--report-cycle`, `--merge-cycle` and `--stargate-cycle`**.
 Calling it without an explicit supported scenario returns an error.
 
 The smoke opens New Game and Tutorial through real buttons, presses F9 before
@@ -141,14 +141,13 @@ Build and run the isolated headless scenario:
 cmake --preset sdl-debug
 cmake --build --preset sdl-debug
 ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_smoke_dummy$' --output-on-failure
-ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_merge-cycle_dummy$' --output-on-failure
+ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_stargate-cycle_dummy$' --output-on-failure
 ```
 
-Routine validation runs smoke and the longest scenario on both backends. The
-current longest scenario is Merge cycle; its build/backend qualification after
-the binary64 migration is recorded below. The longest scenario
-replays every earlier action and checks every prior orders-before-generation
-checkpoint, so these four profiles retain all existing workflow assertions.
+The Stargate cycle replays the Merge cycle and checks the earlier
+orders-before-generation checkpoints. On Linux the default suite runs both
+cycles with dummy video and X11. On macOS and Windows the new CTest is named
+`win32_native_tutorial_stargate_cycle_dummy`.
 Earlier bounded stop-only profiles can be registered for focused development:
 
 ```sh
@@ -335,11 +334,13 @@ the harness never assigns these game globals.
 
 ## Remaining execution
 
-The longest implemented scenario is `--merge-cycle`, stopping at year 2418/page
-50 (50/80 visited, 62.5%; forty-nine pages completed). It replays every earlier
-workflow and checks all eighteen before-generation checkpoints. This is a
-bounded stop: thirty pages and the final completion remain outstanding. Current
-build/backend results and the continuation point are recorded below.
+The longest scenario is `--stargate-cycle`. On macOS ARM64 Debug it reached
+year 2421 and the first instruction of page 55 after 621 recorded UI actions.
+The launcher checks the two repeating colonist routes, their retained cargo
+and movement over two generated years, the installed Stargate 100/250 at Stove
+Top, and the third repeating route with the `DropCol` template. On page 53 the
+runner hides the tutorial and recalls it through Help → Tutorial. The selected
+instruction and captured orders survive that in-session pause.
 Event records now include `elapsedMs` for diagnosing slow or stalled actions.
 The existing Windows instruction table in
 `tests/reference/win32-tutorial/steps.ahk` is a source reference for the gestures, not
@@ -495,7 +496,7 @@ They are not complete tutorial passes. Earlier historical full Wine runs do
 not validate the current executable. Native Wayland, ARM execution and the
 entire SDL compatibility suite were not qualified by this session.
 
-To reproduce the current native stop:
+To reproduce the earlier Merge cycle checkpoint:
 
 ```sh
 cmake --preset sdl-debug
@@ -510,24 +511,11 @@ stop-only profiles require `STARS_TUTORIAL_CHECKPOINT_TESTS=ON`.
 
 ### Exact continuation point
 
-Continue from native stage 248's bounded stop: **year 2418, page 50, highlighted
-instruction 392**, `tutor.c` case 18 and Windows instructions 392–399. The next
-workflow queues one Teamster at the front of Stove Top production, reads message
-5 and uses Goto to 90210, opens Research with F5, inspects the expected-benefit
-items, closes without changes, reads the remaining messages and generates year
-2419/page 51. Later workflows include transport templates, starbase/stargate
-design, report/mineral sorting, mine layers/minefields, further ship designs,
-combat and the final completion at year 2437.
+The Stargate cycle stops at **year 2421, page 55, highlighted instruction 432**.
+The next actions are reading the remaining messages, opening the Planet Summary
+Report and reverse sorting the weighted average mineral concentration before
+generating. Later pages cover mine layers, fleet design and combat.
 
-Reuse the focused combo helper (stages 221–223), cargo stages 205–207, order
-stages 209–210, research stages 211–212 and shared production stages. Add a
-bounded scenario with cascading flags, CLI support, page/turn/timeout mapping,
-exact launcher assertions and CMake registration. Preserve real SDL events and
-the rejection of auto-completion; copy evidence before every generation.
-
-There is **no live native game to resume**. The launcher creates an isolated
-temporary game, replays earlier actions, copies artifacts and exits. Saved JSON
-snapshots are evidence, not resumable game state. Extend the next scenario from
-the existing driver and replay from a fresh launch; do not assign tutorial flags
-or game orders to skip earlier tasks. Finish all 80 pages and turn 37 before
-reporting a complete tutorial pass.
+The launcher creates an isolated game, replays earlier actions, copies the
+evidence and exits. The JSON snapshots record the last accepted turn and page.
+Use the established input helpers and take a snapshot before each generation.

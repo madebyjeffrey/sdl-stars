@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_PLANET_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <array>
 #include <span>
 #include <optional>
+#endif
 
 struct TERRAFORMRESULT {
     bool fCan;
@@ -17,8 +19,10 @@ struct WARPRESULT {
     std::int16_t iWarp;
     std::int16_t fTwo;
 };
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <string_view>
+#endif
 
 std::int16_t FGetBestDefensePart(APPSESSION &app, PART *ppart);
 struct PRODUCTIONETARESULT {

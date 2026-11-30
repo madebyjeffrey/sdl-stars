@@ -1,4 +1,4 @@
-#include "callbackcontext.h"
+import stars.errors;
 
 static thread_local void *lpvCallbackContext;
 

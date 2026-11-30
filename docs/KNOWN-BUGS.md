@@ -17,6 +17,159 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## Fleet battle-plan dropdown ignores keyboard navigation — fixed
+
+`FHandleKey` sent Home, End, Up and Down to the message pane when the
+battle-plan combo was the keyboard target. Escape could close the Fleets
+report while the list remained open. The focused combo now receives those
+navigation keys and handles Escape while its list is open (#108).
+
+## Late deliveries change the load dispatched by Set Amount — fixed
+
+Set Amount checks for excess cargo again after the unload pass. It checks
+suppliers before their depots when multiple fleets are returning surplus
+cargo along a chain (#124).
+
+## Deep-space scrapping can exhaust salvage IDs — fixed
+
+`SatisfyOrdersPass` dereferenced a missing salvage object when all 512 IDs
+were occupied. It now cancels the order, tells the fleet owner, and keeps
+the fleet and its cargo in the returned turn when the first packet cannot
+be created. If a later packet cannot be created, `DropSalvage` supplies
+the last packet that was deposited (#146).
+
+## The colonization queue can lose a fleet after 1,000 landings — fixed
+
+`FQueueColonistDrop` rejected a new landing after 1,000 queued entries.
+`SatisfyOrdersPass` dismantled the fleet anyway. The host now grows the
+queue for waypoint orders and replayed cargo transfers. Matching entries
+still accumulate by fleet and destination, and landings resolve in their
+original order (#151).
+
+## Large ground landings can overflow the casualty calculation — fixed
+
+`DropColonists` used 32-bit products before dividing by the total force.
+An uncontested 5,000,000-colonist landing could leave just 100 colonists.
+The products now use 64-bit arithmetic and retain the existing rounding
+order (#152).
+
+## Mineral packet damage can overflow at a large colony — fixed
+
+`MoveThings` multiplied the population by packet damage in 32-bit arithmetic.
+An impact that destroyed a smaller colony could leave a larger colony alive.
+The casualty calculation and comparison now use 64-bit arithmetic (#153).
+
+## A newly eliminated empire can outrank the survivor — fixed
+
+`UpdatePlayerScores` formerly stored technology points before setting the
+empire's eliminated flag. The points could push the dead player into first
+place and send the sole survivor a defeat notice. A newly eliminated empire
+now enters the ranking with the same zero-asset score as one already marked
+dead. Game-over notices identify the sole surviving seat directly, including
+a survivor with no colonies or technology points. Mutual extinction sends
+a defeat notice to every seat (#154).
+
+## Large fleets can stop sweeping minefields — fixed
+
+`CMineSweepFromLpfl` now accumulates sweep power with 64-bit arithmetic
+and caps the final value at the existing signed return limit. Larger fleets
+continue to sweep even when their combined power exceeds that limit (#155).
+
+## A zero-slot ship design skips engine repair — fixed
+
+`FReadShDef` repaired a missing engine while walking the saved slots. A
+complete mobile design with no slots skipped that loop, and the fallback in
+`FGenerateTurn` did not restore the slot count. The loader now restores
+the catalog slot layout and a Quick Jump 5 before calculating the design's
+cost or weight. Two consecutive hosted legs match an engine-only control
+and preserve the restored slots in both saves (#158).
+
+## Terraforming can choose an unchanged climate endpoint — fixed
+
+`FCanTerraformLppl` now clamps each candidate to the legal climate range
+before comparing it with the current value. This excludes unchanged
+endpoints from `IBestTerraform` and its distance-normalized ranking.
+Paid and remote terraforming can improve another axis at the limit (#159).
+
+## A reactor accident leaves a fleet's old fuel budget active — fixed
+
+`MoveFleets` now recomputes fuel affordability and range after losing
+ships to warp-10 reactor strain. A surviving scout can complete a free
+leg. A surviving freighter spends fuel from its reduced tank without
+the prior affordability calculation topping it up (#161).
+
+## Malformed production entries can spend or block resources — fixed
+
+`CBuildProdItem` starts with a zero-initialized quote. Unsupported object
+classes and design indices have zero costs, and `FBuildObject` checks
+the ship and starbase slot bound before using a queued design index.
+The next valid order can build with the same budget as in the control
+queue (#162).
+
+## A canceled ship or base consumes production materials — fixed
+
+During hosting, `GetProductionCosts` checks the same required shipyard
+and design availability as `FBuildObject`. A canceled job keeps its
+existing cancellation behavior and leaves the current year's resources
+and minerals available to the following order (#150).
+
+## Forced hosting ignores a truncated current submission — fixed
+
+`FGenerateTurn` rejected failed order replay after a successful load but
+advanced if the orders file itself failed to load. A read failure now aborts
+generation with the same rollback as a replay failure. `VerifyTurns` also
+reports an orders load failure as corruption (#149).
+
+## Long convoys leave followers behind when the leader has a higher fleet ID — fixed
+
+`FGenerateTurn` stopped propagating standing follow orders after
+eight scans of the fleet list. It now continues as long as a scan gives
+another follower its next waypoint. Cycles still finish the scan without
+receiving a waypoint. A 12-fleet convoy now arrives in either fleet ID
+order in the host and player saves (#112).
+
+## Game library rejects combined player turns — fixed
+
+After a missed deadline, the host appends a new turn segment to the
+player's file. Import inspection stopped at the old segment's trailer.
+The inspector now checks every segment's game, player, year, player data
+prefix, and trailer. It uses the latest year's metadata for the update
+(#107).
+
+## Cybertron offensive packets target friends — fixed
+
+`FEnumPktAttack` considered friendly colonies for offensive mineral packets.
+The selector now excludes colonies whose owner the sender marks Friend.
+The regression checks unilateral and mutual Friend declarations and verifies
+that neutral and enemy colonies remain eligible (#105).
+
+## Packet terraforming misroutes the colony owner's notice — fixed
+
+`MoveThings` sent both versions of the terraforming notice to the packet
+sender. For a foreign colony, the colony owner now receives the recipient
+version. The regression tests both permanent and temporary changes (#110).
+
+## Transport orders reuse stale planet data in deep space — fixed
+
+`SatisfyOrders` processed planet transport orders without a successful
+planet lookup. A fleet in deep space could reuse planet data from another
+fleet, even triggering ground combat and changing subsequent random rolls.
+The transport order is now canceled when the fleet has no planet in orbit.
+The regression checks that an in-orbit unload succeeds and the deep-space
+fleet retains its cargo (#106).
+
+## Starbase completion notices omit their shipyard capacity — fixed
+
+`FBuildObject` chose the notice using the saved design's cargo capacity.
+It now uses the base hull's shipbuilding limit for both the notice and its
+numeric parameter (#111).
+
+## Oversized battles silently delay fleet orders — fixed
+
+`SendBattleMessages` could finish a two-player battle report without sending
+the existing notice for skipped fleets. It now sends that notice independently
+of the battle report and links to one of the player's delayed fleets (#123).
+
 ## Scanner location label overflows its stack buffer — fixed on develop
 
 `DrawScannerSBar` appended a location name of up to 359 UTF-8 bytes to the
@@ -104,6 +257,10 @@ allocation-error alerts. The extension table is an immutable typed constant;
 report text now enters through a sized readonly view. Existing extension
 selection, header/append behavior, saved widths and game rules remain.
 
+`ClearFile` now finds the extension in the final path component. An extensionless
+game in a dotted directory keeps its full basename when locating the report,
+leaving any neighboring report intact (#98).
+
 ## Turn-backup path capacity — fixed on develop
 
 `FGenerateTurn` joined the backup directory, basename and extension inside a
@@ -154,6 +311,36 @@ UTF-8/byte-budget validation. Blank or invalid names stop processing without
 copying beyond the path. Real tests reproduce the LF truncation and exercise
 both initial and later names through two generated games, with rejection of a
 later overlong path. The separate batch-size wrapping repair is recorded above.
+
+`FRunCmdLine` now returns failure status 2 when a later batch pathname is
+rejected. Previously it returned the prior game's successful generation
+status even though it skipped the remaining games (#143).
+
+## Host validation reported success without a host save
+
+`turn.cpp`, `FRunCmdLine`: `-v` exited successfully after a failed host
+load without writing a validation report. It now exits with status 2 for a
+missing or unreadable save (#144). A readable save still produces the report.
+
+## Conditional hosting checks orders before loading the host — fixed
+
+`turn.cpp`, `FRunCmdLine`: advancing to the next batch entry cleared the
+player count before the readiness check. The host interpreted the empty
+roster as ready and advanced the game even with outstanding orders (#94).
+The same readiness check could advance a single game with a stale submitted
+orders file (#100). The conditional path now loads each host before checking
+its roster and keeps the game-family lock through generation. The batch
+regression exercises both list orders with a submitted game and a game with
+an unsubmitted draft. The single-game regression redelivers the previous year's
+submission and verifies that the host waits for the missing current orders.
+
+`log.cpp`, `FCheckLogFile`: the `-v` receipt report accepted an unsubmitted
+draft because it inspected the orders outside turn generation (#115). It now
+checks the submission flag after validating the file, so invalid drafts
+receive their file error and valid drafts are partially done. The
+conditional-host tests also cover the existing readiness check for orders
+from a different universe or generation (#116) and for an eliminated seat
+with no orders (#117).
 
 ## Memory-backed records lack source bounds — fixed on develop
 
@@ -248,22 +435,16 @@ A movement fixture covers
 an unchanged course with a fixed random seed. Full migration qualification is
 recorded in [the implementation ledger](CPP-B-IMPLEMENTATION.md).
 
-## Race habitat growth hit test — located on main
+## Race habitat growth hit test — fixed
 
-`raceui.cpp`: habitat initialization exposes 17 hit rectangles; 15 and 16 are the
-growth arrows. `IrcRaceDlgHitTest` tests immunity using
-`vplr.rgEnvVarMax[i / 5]` for every hit on this page. Both growth hits therefore
-read index 3 of the three-element array. Its adjacency to `pctIdealGrowth`
-does not make the C array access defined. Read-only mode and other active pages
-skip that read.
+The Race Wizard has five hit rectangles for each of three habitat axes, followed
+by the growth arrows at indices 15 and 16. `IrcRaceDlgHitTest` previously
+consulted a fourth immunity value for either arrow. It now checks immunity
+only for the first 15 rectangles. The SDL race dialog test exercises growth in
+both directions, including with all three axes immune.
 
-The [M04 boundary](../spec/M04-wizard-controller.md#habitat-growth-hit-test-boundary)
-and [historical C11 fixture](../tests/spec/check_race_hit_source.py) use the
-pre-migration helper, native PLAYER layout and initialized rectangle receipts:
-104 defined cases pass, and both growth hits stop at an array-bounds sanitizer diagnostic. The fixture
-does not consume an undefined return value. Full native mouse/paint reachability,
-current C++ sanitizer reproduction, original-binary comparison and a separately
-scoped repair remain open; no runtime or regression-baseline change was made by this specification review.
+The [historical M04 fixture](../spec/M04-wizard-controller.md#habitat-growth-hit-test-boundary)
+records the earlier behavior (GAP-27).
 
 ## Production editor queue sanitization — located on main
 
@@ -504,6 +685,43 @@ column label could cross its row and the next row could overwrite its terminator
 Both the copy and catalog append now use the logical row span. The actual menu
 builder is tested with long multibyte labels, row-end sentinels and the unused
 tail of the work buffer. Fitting labels, save records and host results are unchanged.
+
+## Progress Timeline popup ignores input on macOS — fixed on develop
+
+`PopupMenu` assigned the frame as owner even when the menu opened from a
+modal dialog. The macOS SDL input filter rejected events for the resulting
+popup. The invoking window's root now owns the menu and the tracker returns
+the selected command directly. The timeline workflow selects charts with
+both the pointer and keyboard (#99).
+
+## Scanner measuring tape ignores middle-button release — fixed on develop
+
+`ScannerWndProc` starts the measuring tape for either middle-button down or
+Shift+right-button down. `FGetRMouseMove` previously waited for a right-button
+release in both cases. The tracker now receives the release message for the
+button that started the drag. The scanner workflows open Research after
+each type of drag to verify input is released (#101).
+
+## Load Exactly is missing from fleet report tasks — fixed on develop
+
+`PszGetTaskName` skipped amount formatting for `iActionLoadExact`, displaying
+a dash. It now formats the amount in kT for cargo and mg for fuel using the
+same path as Unload Exactly. The fleet export and report unit tests check the
+task label and quantities (#102).
+
+## Fleet report transport percentages include an extra percent sign — fixed
+
+`PszGetTaskName` removed the dots from the catalog prompt but retained its
+percent placeholder. The formatter now removes the full ` %...` suffix
+before appending the selected percentage. The report tests cover both
+Fill Up to and Wait for (#103).
+
+## Fleet report skips the current fuel wait — fixed
+
+`PszGetTaskName` checked the first four cargo slots for waits and skipped
+fuel. It now uses `FDestIsWP0` to select the current transport waypoint.
+The report tests check Task, Destination, and ETA for waits in all five
+cargo slots followed by a patrol (#104).
 
 ## Temperature-label encoding — fixed on develop
 
@@ -849,6 +1067,13 @@ before shield reduction. Excess damage on a destroyed cheap design is not
 redistributed; a tough first design can instead absorb it. Engine counts and
 shield reduction affect actual results.
 
+### Mine laying reports a new speed trap as an increase — fixed
+
+`SatisfyOrders` kept the previous field type's notice when it enlarged a
+standard field and then created a speed trap. Each mine type now selects its
+notice independently. The test checks both notices and both field totals
+when the same fleet lays two types of mines (#114).
+
 ### Exploding Minefield Dodge — fixed in 2.8
 
 `turn2.c`: `ThingDecay`; `turn.c`: `FTravelThroughMineFields`.
@@ -878,6 +1103,13 @@ classification and is not proof that the host requires an installed module.
 **2.8:** confirmed by `tests/unit/test_turn3.cpp`: a copy of the colony ship
 with its module count set to 0 still colonized. The check now requires
 `cItem > 0`.
+
+### Simultaneous colonization casualties depend on seat order — fixed
+
+`turn2.cpp`: `DropColonists` now includes every losing force when finding the
+runner-up. Previously, a force could become runner-up only when a later force
+overtook it for first place. The runner-up's combat strength determines the
+winner's casualties. Tied strongest forces still leave no survivors (#119).
 
 ## Coding bugs
 
@@ -925,8 +1157,8 @@ a 32767 limit check. Counts crossing that boundary become negative, while many
 generation loops only process positive counts. This locates the overflow;
 the distinct manual-versus-waypoint recovery/loss outcomes require reproduction.
 Other stated limits are represented by the 512-fleet checks, 16 ship-design
-and 10 base-design slots, and battle token admission described above; the
-complete 512-minefield allocation limit has not been audited here.
+and 10 base-design slots, and battle token admission described above.
+Minefield allocation allows 512 IDs per player (#121).
 
 **2.8:** confirmed by `tests/unit/test_ship.cpp`. A waypoint merge of 32000
 and 1000 ships of a design left -32536, and merging all fleets at a
@@ -935,6 +1167,14 @@ the count to 32766 and lost the rest. `Merge2Fleets` now moves only the
 ships that fit and leaves the others in their fleet; `FFleetMergeAll`
 leaves out a fleet whose ships wouldn't fit. Moving ships between two
 fleets in the client's transfer dialog was not changed.
+
+### A wormhole prevents allocation of the last minefield slot — fixed
+
+`LpthNew` rejected minefield ID 511 when a wormhole followed the first 511
+fields in the object list. It now checks whether the candidate ID is
+occupied before enforcing the nine-bit limit. The test checks that ID 511
+is available with or without a wormhole and that a full set rejects another
+field (#121).
 
 ### Race File Name Overrun — fixed in 2.9
 

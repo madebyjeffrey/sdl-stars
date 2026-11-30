@@ -1,15 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <new>
 #include <string>
-#include "appstate.h"
-#include "text_io.h"
-#include "planet_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "player_choice_io.h"
-#include "random_io.h"
-#include "record_io.h"
 
 std::int16_t rgRacePrimaryTrait[10] = {40, 95, 45, 10, -100, -150, 120, 180, 90, -66};
 char    rgRW3Spacing[7] = {4, 3, 3, 3, 3, 3, 3};
@@ -499,7 +514,8 @@ std::uint16_t IRaceChecksum(PLAYER *pplr) {
     std::fill_n(plr.szName + cch, sizeof(plr.szName) - cch, 0);
     cch = static_cast<std::size_t>(std::ranges::find(plr.szNames, '\0') - std::begin(plr.szNames));
     std::fill_n(plr.szNames + cch, sizeof(plr.szNames) - cch, 0);
-    FEncodePlayer(plr, rgb);
+    if (!FEncodePlayer(plr, rgb))
+        StarsThrowError(starsErrorFile, idsGameFileAppearsCorruptUnableLoadFile);
     NATIVEBYTEREADER input(rgb);
     cs = 96;
     ick = 0;

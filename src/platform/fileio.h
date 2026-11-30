@@ -4,6 +4,7 @@
 // when included from a caller's packed record scope.
 #pragma pack(push)
 #pragma pack()
+#ifndef STARS_MODULE_INTERFACE
 #include <optional>
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +15,7 @@
 #include <memory>
 #include <variant>
 #include <type_traits>
+#endif
 #include "nativeformat.h"
 struct NATIVEFILE;
 
@@ -64,6 +66,10 @@ struct NATIVEFILETEMPRESULT {
 // candidate even on open failure and owns an unadopted successful stream.
 NATIVEFILETEMPRESULT NftNativeCreateTemp(std::string_view szTemplate);
 NATIVEFILEOWNER NfoNativeTemporary(void);
+// Acquire an existing family lock for an external snapshot without creating it.
+NATIVEFILEOWNER NfoNativeExistingLock(std::string_view szPath);
+NATIVEFILEOWNER NfoNativeLock(std::string_view szPath);
+int ISyncNativeDirectory(std::string_view szPath);
 // A present count includes successful zero-byte IO; nullopt reports failure
 // through errno. Partial counts and stream error/EOF state remain observable.
 std::optional<std::size_t> CbReadNativeFile(NATIVEFILE *pf, std::span<std::byte> rgb);
@@ -143,6 +149,8 @@ NATIVEDIROWNER PdirNativeOpen(std::string_view szPath);
 
 // Small owned tokens keep native pointers/descriptors out of game storage.
 [[nodiscard]] NATIVEFILEOPENRESULT HfNativeOpenLegacy(std::string_view szPath, NATIVEFILEOPENOPTIONS nfo);
+[[nodiscard]] std::int16_t HfNativeTemporaryLegacy();
+NATIVEFILEOWNER NfoTakeNativeLegacy(std::int16_t hf);
 std::optional<std::size_t> CbNativeReadLegacy(std::int16_t hf, std::span<std::byte> rgb);
 std::optional<std::size_t> CbNativeWriteLegacy(std::int16_t hf, std::span<const std::byte> rgb);
 std::int32_t LNativeSeekLegacy(std::int16_t hf, std::int32_t ib, NATIVESEEKORIGIN iOrigin);

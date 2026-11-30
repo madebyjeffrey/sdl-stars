@@ -1,7 +1,7 @@
 #ifndef STARS_WINCOMPAT_CALLS_H
 #define STARS_WINCOMPAT_CALLS_H
 
-#include <windows.h>
+#include "windows.h"
 
 namespace ui {
 

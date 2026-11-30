@@ -1,9 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "ui_fixture.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 static PLANET   planets[8];
 static SHDEF    designs[8];
 static HULDEF   hulls[8];
@@ -20,10 +46,10 @@ static void     event(const char *s) {
 }
 static PLPROD *queue(unsigned count) {
     assert(allocations < 128 && count <= 255);
-    PLPROD *p = (PLPROD *)calloc(1, 4 + count * 4);
+    PLPROD *p = (PLPROD *)calloc(1, 4 + count * sizeof(PROD));
     assert(p);
-    p = LpStartPl<PLPROD, PROD>(std::span<std::byte>{reinterpret_cast<std::byte *>(p), static_cast<std::size_t>(4 + count * 4)});
-    p->cbItem = 4;
+    p = LpStartPl<PLPROD, PROD>(std::span<std::byte>{reinterpret_cast<std::byte *>(p), static_cast<std::size_t>(4 + count * sizeof(PROD))});
+    p->cbItem = sizeof(PROD);
     p->iprodMac = count;
     p->iprodMax = count;
     allocs[allocations] = p;
@@ -60,7 +86,7 @@ static void TestInitProduction(APPSESSION &app, std::optional<std::span<PROD, 64
     unsigned n = app.state.sel.pl.lpplprod ? app.state.sel.pl.lpplprod->iprodMac : 0;
     app.state.lpplProdGlob = queue(n);
     if (n)
-        memcpy(app.state.lpplProdGlob->rgprod(), app.state.sel.pl.lpplprod->rgprod(), n * 4);
+        memcpy(app.state.lpplProdGlob->rgprod(), app.state.sel.pl.lpplprod->rgprod(), n * sizeof(PROD));
 }
 static int TestFLookupPlanet(APPSESSION &app, int id, PLANET *p) {
     if (id == idWriteBack) {
@@ -306,7 +332,7 @@ int main(void) {
     app.lpui->hwndFrame = HwndWitness(99);
     app.lpui->yTopFutureTech = 20;
     app.state.dyArial8 = 10;
-    static_assert(sizeof(PROD) == 4, "PROD width");
+    static_assert(cbWireProd == 4, "PROD width");
     static_assert(sizeof(PLPROD) == 4, "PLPROD header");
     for (int accept = 0; accept < 2; accept++)
         for (int empty = 0; empty < 3; empty++)

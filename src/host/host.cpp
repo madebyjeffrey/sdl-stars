@@ -1,19 +1,37 @@
-#include "common.h"
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <utility>
+#include <variant>
+import stars.core;
 #include <algorithm>
 #include <array>
 #include <new>
 #include <string>
 #include <string_view>
 #include <vector>
-#include "appstate.h"
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "host_profile.h"
+import stars.errors;
 #include "version.h"
-#include "ownership.h"
-#include "appstate.h"
+import stars.foundation;
 
 // stars-host: the game's host without its windows. It takes the Windows
 // game's host command line (-a, -g, -b, -t, -v, -s, -p, -l, and the -dm,
@@ -72,6 +90,12 @@ static std::int16_t FReadHostIni(APPSESSION &app, std::string_view szFile) {
     szIni = szText;
     if (!FUtf8Valid(szIni)) return 0;
     if (szIni.starts_with("\xef\xbb\xbf")) szIni.remove_prefix(3);
+    {
+        std::array<char, 32> szFormat{};
+        FIniValue(app, szIni, idsFiles, idsSaveFormat, szFormat);
+        app.state.saveFormat = std::string_view(szFormat.data()) == "cbor" ? SAVEFORMAT::cbor :
+                               std::string_view(szFormat.data()) == "json" ? SAVEFORMAT::json : SAVEFORMAT::binary;
+    }
     app.state.ini.fLogging = LIniInt(app, szIni, idsFiles, idsLogging, 0) != 0;
     if (!FIniValue(app, szIni, idsMisc, idsDefaultpassword, std::span{app.state.vszDefPass})) {
         app.state.vszDefPass[0] = 0;
@@ -110,6 +134,27 @@ int main(int argc, char *argv[]) try {
     // ParseCmdLine reads each letter after a '-' as a switch.
     if (argc == 2 && std::string_view{argv[1]} == "--version") {
         std::printf("stars-host %s\n", STARS_VERSION_DISPLAY);
+        return 0;
+    }
+    if (argc >= 2 && std::string_view(argv[1]) == "--convert-save") {
+        if ((argc != 5 && argc != 6) || (std::string_view(argv[4]) != "--save-format=json" && std::string_view(argv[4]) != "--save-format=binary" && std::string_view(argv[4]) != "--save-format=cbor")) {
+            std::fprintf(stderr, "usage: stars-host --convert-save input output --save-format=json|binary|cbor [--ai-type=0..5]\n"); return 2;
+        }
+        std::optional<std::int16_t> idAi;
+        if (argc == 6) {
+            const std::string_view option(argv[5]);
+            if (option.size() != 11 || !option.starts_with("--ai-type=") || option[10] < '0' || option[10] > '5') {
+                std::fprintf(stderr, "stars-host: invalid AI type\n"); return 2;
+            }
+            idAi = option[10] - '0';
+        }
+        InitGameStuff(app);
+        std::string error;
+        const auto document = ReadSaveDocument(app, argv[2], &error, idAi);
+        const auto format = std::string_view(argv[4]) == "--save-format=cbor" ? SAVEFORMAT::cbor : std::string_view(argv[4]) == "--save-format=json" ? SAVEFORMAT::json : SAVEFORMAT::binary;
+        if (!document || !FWriteSaveDocument(app, argv[3], *document, format, &error)) {
+            std::fprintf(stderr, "stars-host: conversion failed: %s\n", error.c_str()); return 1;
+        }
         return 0;
     }
     // --ini <file> reads settings from a stars.ini, as stars.exe reads its
@@ -158,7 +203,7 @@ int main(int argc, char *argv[]) try {
     if (!app.state.ini.fCmdLine) {
         std::fprintf(
             stderr,
-            "usage: stars-host --version | [--ini stars.ini] [-s<seed>] [-p<password>] [-l] (-a game.def | -v game.hst | -g[n] [-t] game.hst | -b batchfile | "
+            "usage: stars-host --version | [--save-format=binary|json|cbor] [--ini stars.ini] [-s<seed>] [-p<password>] [-l] (-a game.def | -v game.hst | -g[n] [-t] game.hst | -b batchfile | "
             "-d[m][p][f] game.mN)\n");
         return 2;
     }

@@ -2,8 +2,10 @@
 #define STARS_LIBRARYUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <optional>
 #include <string_view>
+#endif
 inline constexpr auto IDD_LIBRARY_RACE_SAVE = 2430;
 inline constexpr auto IDC_LIBRARY_RACE_UPDATE = 2431;
 inline constexpr auto IDC_LIBRARY_RACE_VERSION = 2432;

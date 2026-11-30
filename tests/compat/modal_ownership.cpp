@@ -1,7 +1,23 @@
-#include "../../compat/win32/src/chooser_io.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.win32;
 /* A C++ chooser failure must unwind owner state before reaching its caller. */
-#include "filedialog_backend.h"
-#include <stars_compat.h>
 #include <cstdio>
 #include <cstring>
 #include <new>

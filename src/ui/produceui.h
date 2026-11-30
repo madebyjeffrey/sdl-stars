@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_PRODUCEUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 std::int16_t          ChangeProduction(APPSESSION &app, std::int16_t fClear);
 INT_PTR  ProductionDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);

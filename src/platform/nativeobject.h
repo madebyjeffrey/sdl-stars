@@ -1,11 +1,13 @@
 #ifndef STARS_NATIVEOBJECT_H
 #define STARS_NATIVEOBJECT_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cassert>
 #include <cstddef>
 #include <cstring>
 #include <new>
 #include <type_traits>
+#endif
 
 // Runtime object storage, never a wire image. C++20 memmove creates implicit-
 // lifetime objects in its destination; self-copy retains every physical byte.

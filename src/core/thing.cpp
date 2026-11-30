@@ -1,8 +1,29 @@
-#include "common.h"
-#include "appstate.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "random_io.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 
 THING *LpthNew(APPSESSION &app, std::int16_t iplr, ThingType ith) {
@@ -24,12 +45,11 @@ THING *LpthNew(APPSESSION &app, std::int16_t iplr, ThingType ith) {
     }
     if (i < app.state.cThing && thNew.idFull() == lpth->idFull()) {
         iItem = lpth->id();
-        while (i < app.state.cThing) {
+        while (i < app.state.cThing && lpth->idFull() == thNew.idFull()) {
+            // Advancing past the last occupied nine-bit ID would wrap to zero.
             if (iItem >= 511) {
                 return nullptr;
             }
-            if (lpth->idFull() != thNew.idFull())
-                break;
             i++;
             thNew.SetId(thNew.id() + 1);
             lpth++;

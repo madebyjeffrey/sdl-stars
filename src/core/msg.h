@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_MSG_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#endif
 
 extern char    rgcMsgArgs[];
 extern std::uint8_t acMSG[];

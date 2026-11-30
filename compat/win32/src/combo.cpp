@@ -1,6 +1,17 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Editable and fixed-height string combos, with independent owned popup windows. */
-#include "internal.h"
-#include "cleanup.h"
+import stars.win32;
 #include <cstdlib>
 #include <cstring>
 #include <limits>

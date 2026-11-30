@@ -19,13 +19,15 @@ for the Zensical build and GitHub Pages publishing workflow.
 ## Build and run
 
 Run the commands below from the repository root. All builds need C11 and C++20 compilers,
-CMake 3.23 or newer, Ninja, and Python 3.12 or newer with pip and venv support.
+CMake 3.28 or newer, Ninja 1.11 or newer, and Python 3.12 or newer with pip and venv support.
+Named modules require LLVM Clang 16+ with `clang-scan-deps`, or GCC 14+.
 CMake creates a build-local Python environment and installs the pinned Python
 dependencies on the first configure. Desktop builds also need
-SDL3, FreeType, Fontconfig, Cairo and libwmf for fonts, printing and offline help.
+SDL3, FreeType, Fontconfig and libwmf for fonts and offline help.
 The game, desktop UI, host, SDL wrapper, generated tables and ordinary tests
 compile as C++20; AppKit adapters use Objective-C++20. Independent storage and
-Windows SDK reference tests retain C11. See the [migration plan](docs/CPP-MIGRATION.md).
+Windows SDK reference tests retain C11. Owned libraries expose
+[C++20 named modules](docs/CPP-MODULES.md).
 The SDL presets use an installed SDL3 3.4 or newer, or download the pinned SDL
 source on the first configure. Host-only builds do not need SDL or desktop
 libraries.
@@ -42,7 +44,7 @@ pacman -S --needed \
   mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf \
   mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
   mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-freetype \
-  mingw-w64-ucrt-x86_64-fontconfig mingw-w64-ucrt-x86_64-cairo \
+  mingw-w64-ucrt-x86_64-fontconfig \
   mingw-w64-ucrt-x86_64-libwmf
 cmake --preset windows-sdl-debug -DPython3_EXECUTABLE=C:/msys64/ucrt64/bin/python.exe
 cmake --build --preset windows-sdl-debug
@@ -66,16 +68,16 @@ PyYAML automatically.
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential cmake ninja-build git pkg-config \
-  python3 python3-pip python3-venv libfreetype-dev libfontconfig1-dev libcairo2-dev \
-  zlib1g-dev poppler-utils cups-client libwmf-bin \
+sudo apt install -y build-essential g++-14 cmake ninja-build git pkg-config \
+  python3 python3-pip python3-venv libfreetype-dev libfontconfig1-dev \
+  zlib1g-dev libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
   libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
   libwayland-dev wayland-protocols libdecor-0-dev \
   libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
   libvulkan-dev vulkan-tools libdbus-1-dev libibus-1.0-dev libudev-dev \
   libasound2-dev libpulse-dev libpipewire-0.3-dev xvfb xauth openbox x11-utils
-cmake --preset sdl-debug
+CC=gcc-14 CXX=g++-14 cmake --preset sdl-debug
 cmake --build --preset sdl-debug
 ./dist/sdl-debug/bin/stars-sdl
 ```
@@ -91,11 +93,23 @@ Use an Apple-silicon Mac with Xcode command-line tools and Homebrew installed.
 The desktop presets target `arm64` and Homebrew under `/opt/homebrew`:
 
 ```sh
-brew install cmake ninja pkg-config sdl3 freetype fontconfig cairo libwmf python
+brew install cmake ninja llvm pkg-config sdl3 freetype fontconfig libwmf python
 cmake --preset macos-sdl-debug
 cmake --build --preset macos-sdl-debug
 ./dist/macos-sdl-debug/bin/stars-sdl
 ```
+
+All native macOS configurations, including host-only builds, require Homebrew
+LLVM. CMake discovers it with `brew --prefix llvm` and selects its `clang`,
+`clang++` and `clang-scan-deps`; LLVM does not need to be on `PATH`. C++ and
+Objective-C++ use the same compiler installation. Xcode command-line tools
+are still required for the macOS SDK.
+
+For a build directory previously configured with Apple Clang, remove any
+compiler overrides in your IDE or command line and reconfigure with
+`cmake --fresh --preset macos-sdl-debug` (CMake 3.24+). Use the corresponding
+preset for other build directories. CMake rejects a conflicting cached compiler
+instead of mixing toolchains in an existing build.
 
 Select a Python 3.12 or newer interpreter with pip explicitly when configuring
 if it is not the first `python3` on `PATH`. See
@@ -127,6 +141,15 @@ native macOS preset, run `make host HOST_PRESET=macos-host-release`; its output
 is `dist/macos-host-release/bin/stars-host`. `stars-host --version` prints the
 build version.
 
+Binary 2.85 is the default save representation. Pass `--save-format=json` to
+write JSON instead, or `--save-format=cbor` for binary JSON (CBOR). The desktop
+**File → Save Format** menu remembers this preference. Loading automatically
+detects all three formats, which use the
+same file-family extensions. Convert an existing file with
+`stars-host --convert-save input.hst output.json --save-format=json`, or select
+`--save-format=binary` for the reverse conversion. See the
+[save pipeline](docs/SAVE-PIPELINE.md) for APIs, validation and publication behavior.
+
 The host differs from the original in these ways:
 
 - It reads `stars.ini` only with `--ini stars.ini`, and only the host settings:
@@ -140,6 +163,47 @@ The host differs from the original in these ways:
 Turn generation uses binary64 `double`, with intentional differences from the
 original documented in [double precision](docs/DOUBLE-PRECISION.md).
 
+### Mineral packet damage calculator
+
+Run `python3 tools/packet_damage.py` for guided entry. It uses only Python's
+standard library and runs independently of the game. You can also enter a
+shot on one command line.
+
+```sh
+python3 tools/packet_damage.py --drivers 7 7 --warp 9 --mass 1000 --distance 100 \
+  --target-drivers 7 --population 250000 --defenses 20 --defense-type laser
+```
+
+This fires one 1,000 kT single-mineral packet from two Mass Driver 7 slots.
+After one turn, 880 kT arrive. The receiving Mass Driver 7 and 20 Laser
+Batteries limit losses to 27,000 colonists and 5 defenses. With the same
+inputs and a second receiving Mass Driver 7, the colony loses 14,200 colonists.
+
+Enter the rating of each occupied driver slot. Two slots matching the highest
+rating give a single +1 warp bonus. Use `--mass` for actual launched kT, or
+`--loads 10 --mixed` for ten mixed loads built together. Supply target population,
+defenses, defense technology and habitability as of impact. Distance alone
+assumes axial travel. For exact map rounding use `--offset DX DY`, the target
+coordinates minus the launch coordinates. Run with `--help` for race traits
+and all options.
+
+To find the smallest packet that wipes out a colony, run
+`python3 tools/packet_damage.py --wipeout` and follow the prompts. For the
+target above, the same calculation can be run directly.
+
+```sh
+python3 tools/packet_damage.py --wipeout --drivers 7 7 --distance 100 \
+  --target-drivers 7 --population 250000 --defenses 20 --defense-type laser
+```
+
+Queue **67 single-mineral loads (6,700 kT) at warp 10**. At that speed, 66
+loads leave 2,500 colonists alive. The calculator compares every legal firing
+warp and both standard packet types. It reports the lightest packet you can
+build from one queue entry and the launch-mass threshold before rounding to
+whole loads. All loads must finish in the same turn. Equal-mass ties favor
+the higher warp. Use `--warp 9` to fix the speed or `--mixed` to require
+equal amounts of all three minerals.
+
 ## Verify changes
 
 The Make targets below require GNU Make; regression tooling also needs Go
@@ -149,6 +213,10 @@ for the save comparison CLI in `tests/savecli/`. Run a quick setup check with:
 make test-unit
 make regression-quick  # smallai4 through turn 10
 ```
+
+Run `make test-ui` to drive the game and Battle Lab headlessly, including the
+registered library, designer and tutorial workflows. The [UI harness guide](tests/ui/README.md)
+covers writing Python scenarios, watching a run, and inspecting failures.
 
 For broader headless wrapper/client checks, run `ctest --preset sdl-headless`
 on Linux or `ctest --preset windows-sdl-headless` on Windows after building Debug.

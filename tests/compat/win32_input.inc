@@ -2,14 +2,26 @@
 #include "../../compat/win32/src/input_io.h"
 #endif
 /* Keyboard queue and ANSI input contracts; SDK checks use real SendInput. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 static BOOL fMock;
 static bool rgfKeys[SDL_SCANCODE_COUNT];
 static SDL_Keymod modMock;
@@ -105,6 +117,78 @@ static int WaitKey(HWND hwnd, APPMSG *lpmsg, UINT flags) {
     return 1;
 }
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+static int SendListWheel(HWND hwndRoot, HWND hwndList, float dy, SDL_MouseWheelDirection direction = SDL_MOUSEWHEEL_NORMAL) {
+    SDL_Event event = {0};
+    APPMSG msg;
+    event.type = SDL_EVENT_MOUSE_WHEEL; event.wheel.windowID = hwndRoot->id;
+    event.wheel.mouse_x = 28; event.wheel.mouse_y = 40; event.wheel.y = dy;
+    event.wheel.direction = direction;
+    CHECK(SDL_PushEvent(&event));
+    CHECK(PeekMessageA(&msg, NULL, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE));
+    CHECK(msg.hwnd == hwndList);
+    DispatchMessageA(&msg);
+    return 0;
+}
+static int TestWheelList(HWND hwnd, HINSTANCE hInstance) {
+    HWND hwndList;
+    RECT rc;
+    int i;
+    hwndList = CreateWindowExA(0, "ListBox", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
+                             20, 30, 150, 256, hwnd, (HMENU)(INT_PTR)104, hInstance, NULL);
+    CHECK(hwndList);
+    // Match the designer's large component rows and pass fractional SDL input
+    // through the real translator, queue and list control.
+    CHECK(SendMessageA(hwndList, LB_SETITEMHEIGHT, 0, 64) == 0);
+    for (i = 0; i < 40; i++) CHECK(SendMessageA(hwndList, LB_ADDSTRING, 0, (LPARAM)"component") == i);
+    SendMessageA(hwndList, LB_SETCURSEL, 10, 0);
+    SendMessageA(hwndList, LB_SETTOPINDEX, 10, 0);
+    SetFocus(hwndList); Drain();
+    for (i = 0; i < 8; i++) {
+        CHECK(SendListWheel(hwnd, hwndList, -0.125f) == 0);
+        CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1);
+        CHECK(rc.top == -(i + 1) * 6 && rc.bottom == 64 - (i + 1) * 6);
+        CHECK(SendMessageA(hwndList, LB_GETTOPINDEX, 0, 0) == 10);
+    }
+    CHECK(SendMessageA(hwndList, LB_GETCURSEL, 0, 0) == 10);
+    // The second visible row starts at y=16 after the 48-pixel scroll.
+    SendMessageA(hwndList, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(80, 20));
+    SendMessageA(hwndList, WM_LBUTTONUP, 0, MAKELPARAM(80, 20));
+    CHECK(SendMessageA(hwndList, LB_GETCURSEL, 0, 0) == 11);
+    CHECK(SendListWheel(hwnd, hwndList, -1.0f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == -96);
+    CHECK(SendListWheel(hwnd, hwndList, 0.125f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == -90);
+    // Explicit row navigation and content changes discard fractional offsets.
+    SendMessageA(hwndList, LB_SETTOPINDEX, 10, 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == 0);
+    // SDL has already applied the user's natural-scrolling setting to dy.
+    CHECK(SendListWheel(hwnd, hwndList, 0.125f, SDL_MOUSEWHEEL_FLIPPED) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == 6);
+    CHECK(SendListWheel(hwnd, hwndList, -0.125f, SDL_MOUSEWHEEL_FLIPPED) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == 0);
+    for (i = 0; i < 16; i++) CHECK(SendListWheel(hwnd, hwndList, -0.015625f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == -12);
+    CHECK(SendListWheel(hwnd, hwndList, 0.25f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 10, (LPARAM)&rc) == 1 && rc.top == 0);
+    CHECK(SendListWheel(hwnd, hwndList, -0.125f) == 0);
+    SendMessageA(hwndList, WM_VSCROLL, SB_LINEDOWN, 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 11, (LPARAM)&rc) == 1 && rc.top == 0);
+    SendMessageA(hwndList, LB_SETTOPINDEX, 0, 0);
+    CHECK(SendListWheel(hwnd, hwndList, 1.0f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 0, (LPARAM)&rc) == 1 && rc.top == 0);
+    CHECK(SendListWheel(hwnd, hwndList, -0.125f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 0, (LPARAM)&rc) == 1 && rc.top == -6);
+    CHECK(SendListWheel(hwnd, hwndList, -100.0f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 39, (LPARAM)&rc) == 1 && rc.bottom == 256);
+    CHECK(SendListWheel(hwnd, hwndList, 0.125f) == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 39, (LPARAM)&rc) == 1 && rc.bottom == 262);
+    SendMessageA(hwndList, LB_RESETCONTENT, 0, 0);
+    CHECK(SendMessageA(hwndList, LB_ADDSTRING, 0, (LPARAM)"reset") == 0);
+    CHECK(SendMessageA(hwndList, LB_GETITEMRECT, 0, (LPARAM)&rc) == 1 && rc.top == 0);
+    CHECK(DestroyWindow(hwndList));
+    SetFocus(hwnd); Drain();
+    return 0;
+}
 static int TestWheelClicks(HWND hwnd, HINSTANCE hInstance) {
     SDL_Event event = {0};
     HWND hwndChild;
@@ -129,11 +213,13 @@ static int TestWheelClicks(HWND hwnd, HINSTANCE hInstance) {
     CHECK(cWheel == 1 && hwndWheelLast == hwnd);
     CHECK(PeekMessageA(&msg, NULL, WM_MOUSEHWHEEL, WM_MOUSEHWHEEL, PM_REMOVE));
     CHECK(GET_WHEEL_DELTA_WPARAM(msg.wParam) == 120);
-    event.wheel.x = 0; event.wheel.y = 1; event.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
+    event.wheel.x = 0.5f; event.wheel.y = 1; event.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
     CHECK(SDL_PushEvent(&event));
     CHECK(PeekMessageA(&msg, NULL, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE));
-    CHECK(GET_WHEEL_DELTA_WPARAM(msg.wParam) == -120);
-    event.wheel.direction = SDL_MOUSEWHEEL_NORMAL; event.wheel.y = 0.001f;
+    CHECK(GET_WHEEL_DELTA_WPARAM(msg.wParam) == 120);
+    CHECK(PeekMessageA(&msg, NULL, WM_MOUSEHWHEEL, WM_MOUSEHWHEEL, PM_REMOVE));
+    CHECK(GET_WHEEL_DELTA_WPARAM(msg.wParam) == 60);
+    event.wheel.direction = SDL_MOUSEWHEEL_NORMAL; event.wheel.x = 0; event.wheel.y = 0.001f;
     for (i = 0; i < 10; i++) CHECK(SDL_PushEvent(&event));
     while (PeekMessageA(&msg, NULL, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE))
         total += GET_WHEEL_DELTA_WPARAM(msg.wParam);
@@ -348,7 +434,7 @@ int main(void) {
         CHECK(GetCursorPos(&pt) && pt.x == 120 && pt.y == 130);
         Drain();
     }
-    CHECK(TestSnapshots(hwnd) == 0 && TestPhysical() == 0 && TestWheelClicks(hwnd, hInstance) == 0);
+    CHECK(TestSnapshots(hwnd) == 0 && TestPhysical() == 0 && TestWheelList(hwnd, hInstance) == 0 && TestWheelClicks(hwnd, hInstance) == 0);
 #endif
     CHECK(DestroyWindow(hwnd));
 #if !defined(_WIN32) || defined(STARS_UI_SDL)

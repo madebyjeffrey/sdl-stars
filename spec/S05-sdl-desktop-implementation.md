@@ -9,6 +9,10 @@ Canonical entry: [S05-desktop-specification.dfy](S05-desktop-specification.dfy);
 
 [Workflow and state diagrams](#workflow-and-state-diagrams) provide a visual reading path.
 
+The [C++ controls and layout companion](S05-control-layout.md) specifies the
+new typed adapter, container and layout contracts separately from this
+historical wrapper snapshot.
+
 ## 1. Purpose, actors and scope
 
 Implement the desktop facilities actually consumed by SDL-Stars on supported

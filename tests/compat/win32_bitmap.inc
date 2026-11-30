@@ -1,10 +1,18 @@
 /* Shared Win32/Linux memory DC and bitmap contracts. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 static const RECT rcTest1 = {0, 0, 16, 16};
 static const RECT rcTest2 = {0, 0, 1, 1};
 static const RECT rcTest3 = {4, 4, 8, 8};
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #endif
 #include <stdint.h>
 #include <stdio.h>

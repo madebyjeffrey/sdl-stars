@@ -1,9 +1,26 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Test native backend selection and shared wrapper contracts without desktop input. */
-#include "internal.h"
-#include "../../compat/win32/src/windows_chooser_io.h"
+import stars.win32;
 
-#include <stars_compat.h>
-#include "filedialog_windows_bridge.h"
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>

@@ -1,9 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 
 #include "stars_test.h"
 
@@ -177,7 +203,178 @@ static void test_UpdatePlayerScores_ignores_loading_after_production(void) {
     TEST_CHECK_(cResLoaded == cResPlain, "score shows %ld resources after loading %ld, %ld without", (long)cResLoaded, (long)wtLoaded, (long)cResPlain);
 }
 
-TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
+// Resolve a post-movement rendezvous with a real trader and a freighter fleet.
+static void test_trader_encounters(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    struct OFFER { GrbitTrader gift; int cargo, tech, expectedGain; bool visited; };
+    constexpr OFFER offers[] = {
+        {grbitTraderHull, 4999, 3, 0, false}, {grbitTraderHull, 5000, 3, 0, true},
+        {grbitTraderHull, 5000, 3, 0, false}, {grbitTraderGenesis, 5000, 3, 0, false},
+        {grbitTraderLifeboat, 5000, 3, 0, false}, {grbitTraderNone, 5000, 3, 6, false},
+        {grbitTraderNone, 11000, 3, 10, false}, {grbitTraderNone, 5000, 10, 5, false},
+        {grbitTraderNone, 5000, 12, 4, false}, {grbitTraderNone, 5000, 14, 3, false},
+        {grbitTraderNone, 5000, 16, 2, false}, {grbitTraderNone, 5000, 18, 1, false}};
+    char szDir[cbTestPath];
+    constexpr POINT16 ptMeeting{1205, 1205};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("trader_encounters", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    for (const auto &offer : offers) {
+        TEST_CASE_("gift %x, payment %d, tech %d, visited %d", offer.gift, offer.cargo, offer.tech, offer.visited);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        int ish = 0;
+        while (ish < 16 && (app.state.rglpshdef[0][ish].fFree || WtMaxShdefStat(&app.state.rglpshdef[0][ish], 2) == 0)) ++ish;
+        TEST_ASSERT(ish < 16);
+        const int capacity = WtMaxShdefStat(&app.state.rglpshdef[0][ish], 2);
+        auto *fleet = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, ish, (offer.cargo + capacity - 1) / capacity);
+        const auto id = fleet->id;
+        fleet->pt = ptMeeting;
+        fleet->fHereAllTurn = 0;
+        fleet->rgwtMin[0] = 1000;
+        fleet->rgwtMin[1] = offer.cargo - 1000;
+        auto *trader = LpthNew(app, 0, ithMysteryTrader);
+        TEST_ASSERT(trader);
+        trader->pt().Set(ptMeeting);
+        trader->tht().SetGrbitTrader(offer.gift);
+        trader->tht().SetGrbitPlr(offer.visited ? 1 : 0);
+        auto &plr = app.state.rgplr[0];
+        std::fill_n(plr.rgTech, 6, offer.tech);
+        std::fill_n(plr.rgResSpent, 6, 0);
+        const auto cFleet = app.state.cFleet;
+        DoThingInteractions(app, 1);
+        fleet = LpflFromId(app, id);
+        TEST_ASSERT(fleet);
+        const bool accepted = !offer.visited && offer.cargo >= 5000;
+        TEST_CHECK(fleet->fDead == accepted);
+        TEST_CHECK(bool(trader->tht().grbitPlr() & 1) == (accepted || offer.visited));
+        int gain = 0;
+        for (int level : plr.rgTech) {
+            TEST_CHECK(level >= offer.tech && level <= 26);
+            gain += level - offer.tech;
+        }
+        TEST_CHECK_(gain == offer.expectedGain, "gained %d levels, expected %d", gain, offer.expectedGain);
+        if (offer.gift == grbitTraderHull || offer.gift == grbitTraderGenesis)
+            TEST_CHECK(bool(plr.grbitTrader & offer.gift) == accepted);
+        if (offer.gift == grbitTraderLifeboat) {
+            TEST_ASSERT(app.state.cFleet == cFleet + 1);
+            auto it = std::find_if(app.state.rglpfl, app.state.rglpfl + app.state.cFleet, [&](const FLEET *f) {
+                return f && !f->fDead && f->pt.x == ptMeeting.x && f->pt.y == ptMeeting.y;
+            });
+            TEST_ASSERT(it != app.state.rglpfl + app.state.cFleet);
+            TEST_CHECK((*it)->iPlayer == 0 && (*it)->rgwtMin[4] == LGetFleetStat(app, *it, 1));
+        } else {
+            TEST_CHECK(app.state.cFleet == cFleet);
+        }
+    }
+}
+
+static std::span<const std::int16_t> rgTraderRoll;
+
+static std::int16_t RollTraderOffer(APPSESSION &, std::int16_t cMax) {
+    TEST_CHECK(!rgTraderRoll.empty());
+    if (rgTraderRoll.empty()) {
+        return 0;
+    }
+    const auto iRoll = rgTraderRoll.front();
+    rgTraderRoll = rgTraderRoll.subspan(1);
+    TEST_CHECK(iRoll >= 0 && iRoll < cMax);
+    return iRoll;
+}
+
+static void test_trader_offer_windows(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("trader-offer-windows", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+
+    struct OFFER {
+        std::int16_t turn;
+        GrbitTrader grbit;
+        bool fReroll;
+        bool fAllowed;
+    };
+    constexpr OFFER rgOffer[] = {
+        {118, grbitTraderBeam, true, false}, {118, grbitTraderBeam, true, true}, {120, grbitTraderBeam, false, true},
+        {148, grbitTraderGenesis, true, false}, {150, grbitTraderGenesis, false, true},
+        {178, grbitTraderJumpgate, true, false}, {180, grbitTraderJumpgate, false, true},
+        {250, grbitTraderJumpgate, false, true},
+    };
+    for (const auto &offer : rgOffer) {
+        TEST_CASE_("turn %d, offer %x, allowed %d", offer.turn, offer.grbit, offer.fAllowed);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        const auto cThing = app.state.cThing;
+        app.state.game.turn = offer.turn;
+        // Spawn at warp 10, choose opposite edges, then reroll a rare offer.
+        const std::array<std::int16_t, 10> rgRoll = {0, 2, 40, 60, 0, 0, 9, 6,
+            static_cast<std::int16_t>(std::countr_zero(static_cast<std::uint16_t>(offer.grbit))),
+            static_cast<std::int16_t>(!offer.fAllowed)};
+        auto io = RandomIO();
+        io.pfnRandom = RollTraderOffer;
+        RANDOMIOSCOPE randomScope(io);
+        rgTraderRoll = std::span{rgRoll}.first(offer.fReroll ? rgRoll.size() : rgRoll.size() - 1);
+        MysteryTrader(app);
+        TEST_CHECK(rgTraderRoll.empty());
+        rgTraderRoll = {};
+        TEST_ASSERT(app.state.cThing == cThing + 1);
+        auto *lpth = std::find_if(app.state.lpThings, app.state.lpThings + app.state.cThing,
+                                 [](const THING &th) { return th.ith() == ithMysteryTrader; });
+        TEST_ASSERT(lpth != app.state.lpThings + app.state.cThing);
+        TEST_CHECK(lpth->tht().iWarp() == 10);
+        TEST_CHECK(lpth->tht().grbitTrader() == (offer.fAllowed ? offer.grbit : grbitTraderNone));
+    }
+}
+
+static void test_colonist_drop_queue_capacity(void) {
+    APPSESSION app{};
+    const auto &rgcd = app.state.lpcd;
+    FLEET fl{};
+    PLANET pl{};
+
+    fl.id = 513;
+    fl.iPlayer = 1;
+    pl.id = 4;
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 0) == 1 && rgcd.empty());
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 12) == 12);
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 20) == 20);
+    TEST_ASSERT(rgcd.size() == 1);
+    TEST_CHECK(rgcd[0].idPlr == 1 && rgcd[0].fCanColonize);
+    TEST_CHECK(rgcd[0].idFleetSrc == 513 && rgcd[0].idPlanetDst == 4 && rgcd[0].cColonist == 32);
+
+    // New fleets can grow the queue beyond the former 1,000-entry limit.
+    pl.id = 5;
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 7) == 7);
+    TEST_ASSERT(rgcd.size() == 2);
+    TEST_CHECK(rgcd[1].idPlanetDst == 5 && rgcd[1].cColonist == 7);
+    for (std::size_t i = 2; i < 1001; i++) {
+        fl.id = static_cast<std::int16_t>(514 + i);
+        fl.iPlayer = fl.iplr();
+        TEST_ASSERT(FQueueColonistDrop(app, &fl, &pl, 1) == 1);
+    }
+    TEST_ASSERT(rgcd.size() == 1001);
+    fl.id = 513;
+    fl.iPlayer = 1;
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 3) == 3 && rgcd[1].cColonist == 10);
+    pl.id = 6;
+    TEST_CHECK(FQueueColonistDrop(app, &fl, &pl, 4) == 4);
+    TEST_ASSERT(rgcd.size() == 1002);
+    TEST_CHECK(rgcd[0].cColonist == 32 && rgcd[1000].cColonist == 1 && rgcd.back().cColonist == 4);
+}
+
+TEST_LIST = {{"Mystery Trader payment, prior visit, technology and rescue fleets", test_trader_encounters},
+             {"Mystery Trader gates rare offers by year", test_trader_offer_windows},
+             {"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
+             {"colonist drop queue coalesces matching orders and grows past 1000", test_colonist_drop_queue_capacity},
              {NULL, NULL}};

@@ -2,11 +2,19 @@
 #include "../../compat/win32/src/display_io.h"
 #endif
 /* Desktop geometry and coordinate mapping shared with the Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <SDL3/SDL.h>
 #include <unistd.h>
 static BOOL fFake, fFailDisplay;

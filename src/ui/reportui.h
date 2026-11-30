@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_REPORTUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 LRESULT  ReportDlg(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 void             SetHScrollBar(APPSESSION &app);
@@ -25,6 +27,5 @@ void             SortReportCache(APPSESSION &app, ReportType irpt, std::int16_t 
 int              ICompReport(APPSESSION &app, std::uint16_t *pid1, std::uint16_t *pid2);
 void             ReportColumnPopup(APPSESSION &app, POINT16 pt, std::int16_t icol, std::int16_t fRightBtn);
 void             ExecuteReportClick(APPSESSION &app, POINT16 pt, ReportType irpt, std::int16_t icol, std::int16_t irow);
-INT_PTR  PrintMapDlg(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 #endif

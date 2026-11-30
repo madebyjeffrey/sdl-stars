@@ -10,7 +10,7 @@ struct LIBRARYPUBLICATIONIO {
     decltype(&DwTickCount)                   pfnDwTickCount = DwTickCount;
     decltype(&LNativeTime)                   pfnLNativeTime = LNativeTime;
     decltype(&FCopyNativeFileExclusive)      pfnFCopyNativeFileExclusive = FCopyNativeFileExclusive;
-    decltype(&FInspectImportFile)            pfnFInspectImportFile = FInspectImportFile;
+    decltype(&FInspectImportFile)            pfnFInspectImportFile = FInspectSavedFile;
     decltype(&FNativeFileSize)               pfnFNativeFileSize = FNativeFileSize;
     decltype(&FNativeDirectoryExists)        pfnFNativeDirectoryExists = FNativeDirectoryExists;
     decltype(&FValidManagedLibraryGame)      pfnFValidManagedLibraryGame = FValidManagedLibraryGame;

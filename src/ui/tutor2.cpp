@@ -1,6 +1,30 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "uistate.h"
 
 std::optional<std::size_t> CchTutorString(APPSESSION &app, std::span<char> pchOut, TutorId idt) {
     std::int16_t  iOffset;

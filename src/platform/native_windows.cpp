@@ -1,6 +1,13 @@
+#include <cstdint>
+#include <cstdlib>
+#include <memory>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <vector>
 // Native Windows process services are isolated from game and wrapper types.
-#include "native_process.h"
-#include "ownership.h"
+import stars.filesystem;
+import stars.foundation;
 #include <new>
 #include <utility>
 #include <windows.h>

@@ -1,8 +1,13 @@
-#include "path_utf8.h"
-#include "fileio.h"
-#include "filesession.h"
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.filesystem;
 #include <atomic>
-#include "encoding.h"
+import stars.encoding;
 
 #include <algorithm>
 #include <array>
@@ -36,6 +41,7 @@
 #else
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 #include <unistd.h>
 #endif
 
@@ -570,9 +576,14 @@ int IRenameNativePath(std::string_view szOldPath, std::string_view szNewPath, bo
                 error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS ? EEXIST : EACCES;
         return -1;
 #else
-        static_cast<void>(fReplace); static_cast<void>(fSync);
+        static_cast<void>(fReplace);
         std::error_code ec; fs::rename(PathFromUtf8(szOldPath), PathFromUtf8(szNewPath), ec);
         if (ec) { SetError(ec); return -1; }
+        if (fSync) {
+            const auto oldParent = PathFromUtf8(szOldPath).parent_path(), newParent = PathFromUtf8(szNewPath).parent_path();
+            if (ISyncNativeDirectory(SzFromUtf8(newParent.u8string())) != 0) return -1;
+            if (oldParent != newParent && ISyncNativeDirectory(SzFromUtf8(oldParent.u8string())) != 0) return -1;
+        }
         return 0;
 #endif
     });
@@ -729,6 +740,14 @@ NATIVEFILETEMPRESULT NftNativeCreateTemp(std::string_view szTemplate) {
     });
     return nft;
 }
+NATIVEFILEOWNER NfoNativeExistingLock(std::string_view szPath) {
+    NATIVEFILEOWNER file(PfNativeOpenFlags(szPath, {.mdAccess = NATIVEFILEACCESS::read,
+        .mdShare = NATIVEFILESHARE::exclusive, .fNative = true}), ICloseNativeFile);
+#ifndef _WIN32
+    if (file && flock(file->fd, LOCK_SH | LOCK_NB) != 0) file.reset();
+#endif
+    return file;
+}
 NATIVEFILEOWNER NfoNativeTemporary(void) {
     return FileCall(nullptr, NATIVEFILEOWNER{nullptr, ICloseNativeFile}, [&]() -> NATIVEFILEOWNER {
         std::string name = SzFromUtf8((fs::temp_directory_path() / "stars-file-XXXXXX").u8string());
@@ -774,6 +793,24 @@ NATIVEFILEOPENRESULT HfNativeOpenLegacy(std::string_view szPath, NATIVEFILEOPENO
     std::lock_guard<std::mutex> guard(Files().lock);
     for (int i = 3; i <= std::numeric_limits<std::int16_t>::max(); ++i) if (!Files().rg[i]) { Files().rg[i].reset(pf.release()); return {static_cast<std::int16_t>(i), false}; }
     errno = EMFILE; return {};
+    });
+}
+
+NATIVEFILEOWNER NfoTakeNativeLegacy(std::int16_t hf) {
+    std::lock_guard<std::mutex> guard(Files().lock);
+    if (hf < 0) return {nullptr, ICloseNativeFile};
+    return {Files().rg[static_cast<unsigned>(hf)].release(), ICloseNativeFile};
+}
+
+std::int16_t HfNativeTemporaryLegacy() {
+    return FileCall<std::int16_t>(nullptr, -1, [&]() -> std::int16_t {
+        auto file = NfoNativeTemporary();
+        if (!file) return -1;
+        std::lock_guard<std::mutex> guard(Files().lock);
+        for (int i = 3; i <= std::numeric_limits<std::int16_t>::max(); ++i) {
+            if (!Files().rg[i]) { Files().rg[i].reset(file.release()); return static_cast<std::int16_t>(i); }
+        }
+        errno = EMFILE; return -1;
     });
 }
 
@@ -850,4 +887,29 @@ int IUnlinkNativePath(std::string_view szPath) {
         return unlink(PathFromUtf8(szPath).c_str());
 #endif
     });
+}
+
+NATIVEFILEOWNER NfoNativeLock(std::string_view szPath) {
+    NATIVEFILEOWNER file(PfNativeOpenFlags(szPath, {.mdAccess = NATIVEFILEACCESS::readWrite,
+                         .mdShare = NATIVEFILESHARE::exclusive, .fCreate = true, .fNative = true}), ICloseNativeFile);
+#ifndef _WIN32
+    if (file && flock(file->fd, LOCK_EX | LOCK_NB) != 0) file.reset();
+#endif
+    return file;
+}
+int ISyncNativeDirectory(std::string_view szPath) {
+    if (!FPath(szPath)) return -1;
+#ifdef _WIN32
+    // Windows publication uses MoveFileEx(MOVEFILE_WRITE_THROUGH).
+    return 0;
+#else
+    return FileCall(nullptr, -1, [&] {
+        const auto path = PathFromUtf8(szPath.empty() ? "." : szPath);
+        const int fd = open(path.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd < 0) return -1;
+        const int result = fsync(fd);
+        const int error = errno;
+        close(fd); errno = error; return result;
+    });
+#endif
 }

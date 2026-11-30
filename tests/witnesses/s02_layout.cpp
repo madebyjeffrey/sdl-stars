@@ -1,14 +1,36 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cstdio>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cstring>
 #include <string_view>
-#include "profile_text_io.h"
-#include "text_io.h"
-#include "win.h"
+import stars.win32;
+import stars.ui;
 static const char *input;
 static std::int16_t GetString(APPSESSION &, StringId, std::span<char> out) {
     return static_cast<std::int16_t>(CchCopyUtf8(out, "key"));

@@ -10,6 +10,7 @@ struct RECORDIO {
     decltype(&FCreateFile) pfnFCreateFile = FCreateFile;
     decltype(&StreamOpen)  pfnStreamOpen = StreamOpen;
     decltype(&StreamClose) pfnStreamClose = StreamClose;
+    decltype(&CbFileSize)  pfnFileSize = CbFileSize;
     decltype(&DirtyGame)   pfnDirtyGame = DirtyGame;
 };
 const RECORDIO &RecordIO() noexcept;

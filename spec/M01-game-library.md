@@ -25,7 +25,16 @@ same folder. Identical internal game IDs can belong to independent library copie
 
 This boundary spans [libraryui.cpp](../src/ui/libraryui.cpp), title/action dispatch
 in [mdi.cpp](../src/ui/mdi.cpp), [fileui.cpp](../src/ui/fileui.cpp) and
-[libraryzip.cpp](../src/ui/libraryzip.cpp); it is not an isolated service today.
+[libraryzip.cpp](../src/platform/libraryzip.cpp). Archive transport now builds
+independently as `stars_archive`. Metadata and copying live in
+[library_storage.cpp](../src/platform/library_storage.cpp), built as
+`stars_library_storage`. That library also owns tree deletion and import-stage
+cleanup; the broader managed-game workflow still spans the
+desktop files. See [library organization](../docs/LIBRARIES.md).
+
+Game-file envelope inspection now lives in
+[libraryinspect.cpp](../src/core/libraryinspect.cpp), built independently as
+`stars_file_inspection`; it does not load a game or validate record payloads.
 
 | Owner | Handoff |
 | --- | --- |

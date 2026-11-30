@@ -1,5 +1,21 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Classic control behavior for the source-level SDL UI. Fonts remain caller-owned. */
-#include "internal.h"
+import stars.win32;
 #include <cstdlib>
 #include <iterator>
 #include <limits>

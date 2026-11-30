@@ -1,22 +1,16 @@
 #ifndef STARS_UI_FIXTURE_H
 #define STARS_UI_FIXTURE_H
+#include <array>
+#include <span>
+#include <string_view>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include <tuple>
 #include <type_traits>
 #include <utility>
-#include "alert_io.h"
-#include "colony_io.h"
-#include "control_io.h"
-#include "liststorage.h"
-#include "part_query_io.h"
-#include "planet_query_io.h"
-#include "presentation_io.h"
-#include "production_io.h"
-#include "race_query_io.h"
-#include "text_io.h"
-#include "win.h"
+import stars.core;
+import stars.ui;
 inline std::array<char, cchCatalogText> SzWitnessText(std::string_view sz) {
     std::array<char, cchCatalogText> szResult{};
     assert(sz.size() < szResult.size());

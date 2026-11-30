@@ -1,4 +1,6 @@
 """Create managed games, resolve collisions, and reopen in a fresh client."""
+from functools import partial
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -54,17 +56,26 @@ def check_first_player_turn(executable):
             source.mkdir()
             for extension in extensions:
                 shutil.copyfile(fixture / ('game' + extension), source / ('exchange' + extension))
-            run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
-                STARS_CLIENT_IMPORT_NAME='first-turn',
-                STARS_CLIENT_IMPORT_EXPECTED_PLAYERS='1' if player == 2 else '0')
+            original = {p.name: p.read_bytes() for p in source.iterdir()}
+            mode = source.stat().st_mode
+            try:
+                if player == 2 and os.name != 'nt':
+                    source.chmod(0o555)
+                run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
+                    STARS_CLIENT_IMPORT_NAME='first-turn',
+                    STARS_CLIENT_IMPORT_EXPECTED_PLAYERS='1' if player == 2 else '0')
+                assert {p.name for p in source.iterdir()} == set(original)
+            finally:
+                source.chmod(mode)
             managed = work / 'library' / 'Games' / 'first-turn'
             incoming = work / ('incoming.m' + str(player))
             shutil.copyfile(fixture / ('game.m' + str(player)), incoming)
+            # Updating one turn must not require a readable companion host file.
+            incoming.with_suffix('.hst').mkdir()
             target = managed / ('first-turn.m' + str(player))
             for extension in ('.x1', '.x2', '.h1', '.h2'):
                 (managed / ('first-turn' + extension)).write_bytes(b'preserve companion')
             before = {p.name: p.read_bytes() for p in managed.iterdir() if p.is_file()}
-            original = {p.name: p.read_bytes() for p in source.iterdir()}
             target.mkdir()
             run(executable, work, STARS_CLIENT_IMPORT_UPDATE_SOURCE=str(incoming),
                 STARS_CLIENT_IMPORT_UPDATE_EXPECTED='fail')
@@ -91,25 +102,53 @@ def check_first_player_turn(executable):
                 STARS_CLIENT_IMPORT_UPDATE_EXPECTED='identical')
 
 
-def check_failed_switch_save(executable):
+def check_import_transaction(executable):
+    if os.name == 'nt':
+        return
+    import fcntl
+    fixture = Path(__file__).parents[1] / 'scaffold/fixtures/regression/native/oneai1/checkpoints/000'
+    with tempfile.TemporaryDirectory(prefix='stars-import-lock-') as directory:
+        work = Path(directory)
+        source = work / 'exchange'
+        control = source / 'save-transactions/game'
+        control.mkdir(parents=True)
+        for ext in ('.xy', '.m1'):
+            shutil.copyfile(fixture / ('game' + ext), source / ('game' + ext))
+        with (control / 'lock').open('wb') as writer:
+            fcntl.flock(writer, fcntl.LOCK_EX)
+            run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source), STARS_CLIENT_IMPORT_NAME='locked',
+                STARS_CLIENT_IMPORT_INVALID_EXPECTED='1')
+        assert not (work / 'library/Games/locked').exists()
+        journal = control / 'transaction'
+        journal.mkdir()
+        run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source), STARS_CLIENT_IMPORT_NAME='pending',
+            STARS_CLIENT_IMPORT_INVALID_EXPECTED='1')
+        assert journal.is_dir() and not (work / 'library/Games/pending').exists()
+        journal.rmdir()
+        (control / 'lock').chmod(0o444)
+        run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source), STARS_CLIENT_IMPORT_NAME='unlocked',
+            STARS_CLIENT_IMPORT_EXPECTED_PLAYERS='1')
+        assert (work / 'library/Games/unlocked/unlocked.m1').read_bytes() == (source / 'game.m1').read_bytes()
+        assert not list((work / 'library/Games').glob('.import-snapshot.*'))
+
+
+def check_failed_switch_save(executable, choice, failure):
     fixture = Path(__file__).parents[1] / 'scaffold/fixtures/regression/native/oneai2/checkpoints/000'
-    for choice in ('save', 'submit'):
-        for failure in ('orders', 'history'):
-            with tempfile.TemporaryDirectory(prefix='stars-failed-switch-save-') as directory:
-                work = Path(directory)
-                source = work / 'exchange'
-                source.mkdir()
-                for extension in ('.xy', '.hst', '.m1', '.m2'):
-                    shutil.copyfile(fixture / ('game' + extension), source / ('exchange' + extension))
-                run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
-                    STARS_CLIENT_IMPORT_NAME='save-failure')
-                run(executable, work, STARS_CLIENT_LIBRARY_OPEN='save-failure',
-                    STARS_CLIENT_LIBRARY_OPEN_PLAYER='2', STARS_CLIENT_EXPECT_PLAYER='2',
-                    STARS_CLIENT_EXPECT_SWITCHED_PLAYER='1', STARS_CLIENT_SWITCH_CHOICE=choice,
-                    STARS_CLIENT_SWITCH_FAIL_SAVE=failure)
-                managed = work / 'library/Games/save-failure'
-                assert (managed / 'save-failure.x2').is_file()
-                assert (managed / 'save-failure.h2').is_file()
+    with tempfile.TemporaryDirectory(prefix='stars-failed-switch-save-') as directory:
+        work = Path(directory)
+        source = work / 'exchange'
+        source.mkdir()
+        for extension in ('.xy', '.hst', '.m1', '.m2'):
+            shutil.copyfile(fixture / ('game' + extension), source / ('exchange' + extension))
+        run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
+            STARS_CLIENT_IMPORT_NAME='save-failure')
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='save-failure',
+            STARS_CLIENT_LIBRARY_OPEN_PLAYER='2', STARS_CLIENT_EXPECT_PLAYER='2',
+            STARS_CLIENT_EXPECT_SWITCHED_PLAYER='1', STARS_CLIENT_SWITCH_CHOICE=choice,
+            STARS_CLIENT_SWITCH_FAIL_SAVE=failure)
+        managed = work / 'library/Games/save-failure'
+        assert (managed / 'save-failure.x2').is_file()
+        assert (managed / 'save-failure.h2').is_file()
 
 
 def check_uppercase_imports(executable):
@@ -169,12 +208,7 @@ def check_recent_startup(executable):
                         assert 'RecentImportChoice=' + choice in text
 
 
-def main():
-    executable = Path(sys.argv[1]).resolve()
-    check_first_player_turn(executable)
-    check_failed_switch_save(executable)
-    check_uppercase_imports(executable)
-    check_recent_startup(executable)
+def check_wizard(executable):
     for all_pages, name in ((False, 'fresh-game'), (False, 'nouvelle-partie-Ω'),
                            (True, 'setup-all-pages'), (True, 'avancée-Ω')):
         with tempfile.TemporaryDirectory(prefix='stars-newgame-') as directory:
@@ -228,13 +262,29 @@ def main():
                     assert (games / derived / '.library').is_file()
                     if title == 'GAME':
                         assert not list((games / 'gAmE').iterdir())
-            if not all_pages and name == 'fresh-game':
-                for failure in ('universe', 'host'):
-                    run(executable, work, STARS_CLIENT_NEW_GAME=str(games / 'failed-game' / 'failed-game.xy'),
-                        STARS_CLIENT_LIBRARY_NAME='failed-game', STARS_CLIENT_LIBRARY_FAIL_WRITE=failure)
-                    assert not (games / 'failed-game').exists()
-                    run(executable, work, STARS_CLIENT_LIBRARY_OPEN=name)
 
+def check_failed_creation(executable, failure):
+    with tempfile.TemporaryDirectory(prefix='stars-failed-creation-') as directory:
+        work = Path(directory)
+        games = work / 'library/Games'
+        prior = games / 'playable' / 'playable.xy'
+        run(executable, work, STARS_CLIENT_NEW_GAME=str(prior), STARS_CLIENT_LIBRARY_NAME='playable')
+        before = {p: p.read_bytes() for p in prior.parent.iterdir() if p.is_file()}
+        target = games / 'failed-game'
+        choices = dict(STARS_CLIENT_NEW_GAME=str(target / 'failed-game.xy'),
+                       STARS_CLIENT_GAME_TITLE='failed-game', STARS_CLIENT_LIBRARY_NAME='failed-game')
+        run(executable, work, **choices, STARS_CLIENT_LIBRARY_FAIL_WRITE=failure)
+        assert all(p.read_bytes() == content for p, content in before.items())
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='playable')
+        leftovers = [p.relative_to(games) for p in [target, *target.rglob('*')] if p.exists()]
+        if leftovers:
+            print(f"{failure} failure left {leftovers}", flush=True)
+        run(executable, work, **choices)
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='failed-game')
+        assert not leftovers, leftovers
+
+
+def check_library_roots(executable):
     with tempfile.TemporaryDirectory(prefix='stars-native-library-root-') as directory:
         work = Path(directory)
         games = work / 'pref' / 'Stars!' / 'Games'
@@ -259,6 +309,8 @@ def main():
         assert (path.parent / '.library').is_file()
         run(executable, work, settings_root=True, STARS_CLIENT_LIBRARY_OPEN=name)
 
+
+def check_managed_game(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-game-') as directory:
         work = Path(directory)
         games = work / 'library' / 'Games'
@@ -546,6 +598,8 @@ def main():
             STARS_CLIENT_IMPORT_NAME='invalid-type', STARS_CLIENT_IMPORT_INVALID_EXPECTED='1')
         assert not (work / 'library' / 'Games' / 'invalid-type').exists()
 
+
+def check_latest_player(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-continue-latest-') as directory:
         work = Path(directory)
         fixture = Path(__file__).parents[1] / 'scaffold' / 'fixtures' / 'regression' / 'native' / 'oneai2' / 'checkpoints' / '000'
@@ -576,6 +630,8 @@ def main():
             STARS_CLIENT_EXPECT_PLAYER='1', STARS_CLIENT_EXPECT_CONTINUE_GAME='latest-session',
             STARS_CLIENT_EXPECT_CONTINUE_YEAR='2400')
 
+
+def check_file_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-file-') as directory:
         work = Path(directory)
         source = work / 'exchange'
@@ -589,6 +645,8 @@ def main():
         assert (imported / 'managed-file.m1').is_file()
         assert (imported / 'managed-file.m2').is_file()
 
+
+def check_open_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-open-') as directory:
         work = Path(directory)
         generated_work = work / 'generated'
@@ -607,6 +665,8 @@ def main():
         assert all((imported / ('managed-playable' + ext)).is_file() for ext in ('.xy', '.hst', '.m1'))
         run(executable, client_work, STARS_CLIENT_LIBRARY_OPEN='managed-playable')
 
+
+def check_external_open(executable):
     with tempfile.TemporaryDirectory(prefix='stars-external-open-') as directory:
         work = Path(directory)
         source = work / 'external'
@@ -621,6 +681,8 @@ def main():
         assert (imported / 'external-open-game.m1').is_file()
         assert {p.name: p.read_bytes() for p in source.iterdir()} == original
 
+
+def check_startup_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-startup-import-') as directory:
         work = Path(directory)
         source = work / 'external'
@@ -636,8 +698,38 @@ def main():
         run(executable, work, STARS_CLIENT_STARTUP_SOURCE=str(managed), STARS_CLIENT_STARTUP_MANAGED='1')
         assert len(list((work / 'library' / 'Games').iterdir())) == 1
 
-    return 0
+
+CASES = {
+    "first_turn": check_first_player_turn,
+    "transaction": check_import_transaction,
+    **{f"switch_{choice}_{failure}": partial(check_failed_switch_save, choice=choice, failure=failure)
+       for choice in ("save", "submit") for failure in ("orders", "history")},
+    **{f"create_fail_{failure}": partial(check_failed_creation, failure=failure)
+       for failure in ("universe", "host")},
+    "uppercase": check_uppercase_imports,
+    "recent_startup": check_recent_startup,
+    "wizard": check_wizard,
+    "library_roots": check_library_roots,
+    "managed_game": check_managed_game,
+    "latest_player": check_latest_player,
+    "file_import": check_file_import,
+    "open_import": check_open_import,
+    "external_open": check_external_open,
+    "startup_import": check_startup_import,
+}
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('executable', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--case', choices=CASES)
+    selection.add_argument('--import-snapshot', action='store_true')
+    args = parser.parse_args()
+    cases = CASES
+    if args.import_snapshot:
+        cases = ('first_turn', 'transaction')
+    elif args.case:
+        cases = (args.case,)
+    for name in cases:
+        CASES[name](args.executable.resolve())

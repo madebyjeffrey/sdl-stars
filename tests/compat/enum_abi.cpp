@@ -1,9 +1,30 @@
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
 // Check fixed underlying types and historical integer boundary bit patterns.
 #include <type_traits>
 #include <limits>
 #include <cstring>
 #include <bit>
-#include "common.h"
+import stars.core;
 
 #define STARS_ENUM_ABI(name, storage) \
     static_assert(std::is_enum<name>::value, #name " must be an enum"); \

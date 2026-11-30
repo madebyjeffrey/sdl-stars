@@ -1,4 +1,6 @@
-#include "library_path_io.h"
+#include <cstdint>
+#include <string_view>
+import stars.ui;
 static thread_local const LIBRARYPATHIO *lpIO;
 const LIBRARYPATHIO                     &LibraryPathIO() noexcept {
     static const LIBRARYPATHIO io;

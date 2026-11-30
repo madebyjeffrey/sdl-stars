@@ -1,12 +1,25 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* SDL input routing adapted from Free API internal/FreeApiMessageQueue.cpp.
  * Copyright (c) 2026 Robert Vokac. MIT license: ../LICENSE.free-api.
  * Stars adaptation: exact window IDs, per-window buttons and normal focus loss.
  */
-#include "internal.h"
+import stars.win32;
 #include <algorithm>
-#include "input_io.h"
 #include <limits>
-#include <stars_compat.h>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -21,7 +34,11 @@ static bool fCursor, fInputKeys;
 static bool FCompatModalInputTarget(HWND hwnd) {
 #ifdef __APPLE__
     HWND hwndModal = HwndCompatModalDialog();
-    if (!hwndModal || (hwnd && HwndCompatRoot(hwnd) == hwndModal)) return 1;
+    if (!hwndModal) return 1;
+    // Combo lists and menus have their own SDL window but belong to the modal
+    // dialog. Follow ownership as well as child ancestry before rejecting input.
+    for (hwnd = HwndCompatRoot(hwnd); hwnd; hwnd = win32::GetWindow(hwnd, win32::GW_OWNER))
+        if (hwnd == hwndModal) return 1;
     return 0;
 #else
     static_cast<void>(hwnd);
@@ -648,8 +665,9 @@ void CompatRouteEvent(const SDL_Event *lpevent) {
         }
         buttons = WInputButtons();
         InputMouse(hwndRoot, x, y, buttons);
+        // SDL already applies the user's natural-scrolling preference to the
+        // deltas. Undoing FLIPPED here reverses that preference a second time.
         dx = lpevent->wheel.x; dy = lpevent->wheel.y;
-        if (lpevent->wheel.direction == SDL_MOUSEWHEEL_FLIPPED) { dx = -dx; dy = -dy; }
         PostCompatWheel(hwnd, win32::WM_MOUSEWHEEL, dy, &hwndRoot->dWheelY, buttons);
         PostCompatWheel(hwnd, win32::WM_MOUSEHWHEEL, dx, &hwndRoot->dWheelX, buttons);
         return;

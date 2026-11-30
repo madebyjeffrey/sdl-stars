@@ -61,7 +61,8 @@ Checks for this story expansion are recorded in the
 Sources: [file.cpp](../src/core/file.cpp), [save.cpp](../src/core/save.cpp),
 [log.cpp](../src/core/log.cpp), [race.cpp](../src/core/race.cpp),
 [msg.cpp](../src/core/msg.cpp), [libraryui.cpp](../src/ui/libraryui.cpp),
-[libraryzip.cpp](../src/ui/libraryzip.cpp). These are source observations, not
+[libraryinspect.cpp](../src/core/libraryinspect.cpp),
+[libraryzip.cpp](../src/platform/libraryzip.cpp). These are source observations, not
 claims that exploitability has been tested or a security audit completed.
 
 ## 2. Proposed strict decoder contract

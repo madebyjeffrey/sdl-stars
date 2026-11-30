@@ -1,6 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 // Contain exceptions before returning through foreign SDL/native callbacks.
-#include "internal.h"
-#include <callbackcontext.h>
+import stars.win32;
+import stars.errors;
 #include <new>
 
 void CompatCaptureCallbackError(HWND hwnd) noexcept {

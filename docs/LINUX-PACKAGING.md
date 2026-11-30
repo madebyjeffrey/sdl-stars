@@ -31,7 +31,7 @@ Linux executables find fetched SDL through an executable-relative RPATH.
 Help searches both the development layout and the executable-relative
 installed data directory. Move the entire prefix, not individual executables.
 An installed system SDL remains a system dependency instead of being copied.
-Other libraries (Cairo, Fontconfig, FreeType, zlib and libdbus) remain system
+Other libraries (Fontconfig, FreeType, zlib and libdbus) remain system
 dependencies; the CMake layout is not a universal static Linux binary.
 
 ## Flatpak
@@ -88,8 +88,8 @@ failures, and process cleanup runs on diagnostic exits.
 Installed help-path tests verify complete assets and context selection. The
 self-contained help export also passes real headless Firefox acceptance with
 only one file available, and its context survives the private OpenFile portal.
-See [offline acceptance](OFFLINE-HELP-ACCEPTANCE.md) and
-[PDF printing](WIN32-PRINTING.md) for the completed document workflows.
+See [offline acceptance](OFFLINE-HELP-ACCEPTANCE.md) for the help workflow.
+Printing has been removed from the product.
 
 The private patched Mesa qualification prefix is separate from this package.
 Flatpak uses its runtime GPU drivers; those drivers do not inherit the local

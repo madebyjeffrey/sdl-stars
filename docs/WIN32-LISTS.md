@@ -18,8 +18,34 @@ Keyboard navigation covers Up/Down, Home/End and Page Up/Down. Multiple-selectio
 lists move their caret independently and toggle the caret item with Space.
 Pointer presses update selection; mouse release sends `LBN_SELCHANGE` after
 capture has been released. Double clicks send `LBN_DBLCLK`. Focus notifications
-use the control ID and HWND through `WM_COMMAND`. Wheel input scrolls rows, and
+use the control ID and HWND through `WM_COMMAND`. Wheel input scrolls pixels, and
 selection/top-index changes keep the relevant item visible.
+
+Fractional wheel input retains subpixel remainders per list and displays clipped
+rows at both viewport edges. Each notch moves three text-sized lines, capped at
+48 logical pixels for tall owner-drawn tiles. Direction reversal and scroll
+limits discard unusable remainder; explicit row commands and content reset
+clear the partial-row offset. Painting, item rectangles and pointer selection
+use the same offset. The designer drag preview uses the actual item rectangle.
+This applies to the SDL list implementation on every platform; it does not
+add synthetic inertia or change the operating system's scroll direction.
+The SDL translator preserves deltas marked `SDL_MOUSEWHEEL_FLIPPED`: they
+already include the user's natural-scrolling preference. Reversing them in
+the wrapper previously undid that preference. Input checks exercise both
+axes, and verify pixel movement in both directions with natural scrolling.
+
+The SDL input regression sends fractional events through the real translator
+and checks pixel offsets, selection, reversal and row reset. The list regression
+checks painted owner-drawn row boundaries and hit testing after a partial scroll.
+The workbench smoke test drags a component from a partially scrolled palette at
+1x and simulated Retina 2x. Desktop feedback confirms smooth Magic Mouse
+movement; the subsequent direction correction is covered by SDL input tests.
+
+Verified on 2026-11-16: the smooth-scroll input check fails against the previous
+whole-row implementation and passes with pixel offsets. SDL Debug builds, all
+32 selected desktop unit/control/workbench/tutorial/module checks pass, and
+native Release regression matches all 519 checkpoints (25 existing
+unused-storage warnings, no differences or skipped inputs). No baseline changed.
 
 `LBS_OWNERDRAWFIXED | LBS_HASSTRINGS`, used by Stars' production and design
 lists, sends `WM_MEASUREITEM` once at creation. The requested height applies to

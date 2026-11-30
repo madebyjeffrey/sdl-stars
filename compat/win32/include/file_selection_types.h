@@ -1,6 +1,7 @@
 #ifndef STARS_FILE_SELECTION_TYPES_H
 #define STARS_FILE_SELECTION_TYPES_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -8,6 +9,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#endif
 
 namespace win32::files {
 

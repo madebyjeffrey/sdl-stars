@@ -1,6 +1,15 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 /* Desktop logoff is an explicit platform difference, not a successful no-op. */
 #include <limits>
-#include <wincompat_calls.h>
+import stars.win32;
 #include <cstdio>
 
 BOOL win32::ExitWindowsEx(UINT uFlags, DWORD dwReason) {

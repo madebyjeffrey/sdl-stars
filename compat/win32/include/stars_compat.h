@@ -1,13 +1,16 @@
 #ifndef STARS_COMPAT_H
 #define STARS_COMPAT_H
 
-#include <windows.h>
+#include "windows.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <cstdio>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+#endif
 #include "fileio.h"
 #include "messagepayload.h"
 /* Keep one native window and its completed frame across same-sized modal
@@ -21,6 +24,11 @@ void StarsCompatEndDialogSequence(void);
  * be silent. Other windows and explicit MessageBeep calls keep their sounds.
  */
 bool StarsCompatSetWindowAlertSounds(HWND hwnd, bool fEnable);
+
+// Private storage for the C++ control adapter, independent of GWLP_USERDATA.
+// The first nonempty binding wins. Logical destruction (including silent
+// process teardown) releases it; active dispatch may retain its own reference.
+std::shared_ptr<void> StarsCompatControlBinding(HWND hwnd, std::shared_ptr<void> lpBinding = {});
 
 /* UI-thread inspection. IDs identify logical windows, never native SDL windows,
  * and are not reused during the process lifetime (including runtime restarts).

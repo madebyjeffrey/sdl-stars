@@ -3,8 +3,10 @@
 #define STARS_WINCOMPAT_CONSTANTS_H
 #include "wincompat_types.h"
 #include "wincompat_values.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cerrno>
 #include <limits>
+#endif
 
 // Some POSIX headers reserve this spelling for a different flag.
 #ifdef FSHIFT

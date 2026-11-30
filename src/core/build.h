@@ -2,7 +2,9 @@
 #define STARS_DECOMPILED_BUILD_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 extern HullSlotType rggrbitPartsSB[8];
 extern StringId     rgidsPartsSB[8];

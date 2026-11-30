@@ -19,9 +19,13 @@ records executed checks. No game code, format, catalog or baseline is changed.
 
 Sources: [libraryui.cpp](../src/ui/libraryui.cpp) `FImportSubsequentTurn`,
 `FReplaceConflictingLibraryTurn`, `FImportConflictingTurnAsCopy`,
-`FImportLibraryGame`, `FCopyNativeFileExclusive`, `FCopyNativeFileContents`,
-`FInspectImportFile`, `FCreateLibraryGameStage`, `FStageConflictingTurn`,
-`FBackupConflictingPlayerFiles`, `RemoveImportFile`, `RemoveLibraryGameTree`.
+`FImportLibraryGame`,
+`FCreateLibraryGameStage`, `FStageConflictingTurn`,
+`FBackupConflictingPlayerFiles`;
+[library_storage.cpp](../src/platform/library_storage.cpp)
+`FCopyNativeFileExclusive`, `FCopyNativeFileContents`, `RemoveImportFile`,
+`RemoveLibraryGameTree`;
+[libraryinspect.cpp](../src/core/libraryinspect.cpp) `FInspectImportFile`.
 S04 owns native path/I/O outcomes; S01 owns file framing and metadata bytes;
 M06 owns active-session state, save/submission and reloading. An import return
 alone does not reload memory or establish host receipt.

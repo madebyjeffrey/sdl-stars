@@ -1,21 +1,35 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.controls;
 #include <algorithm>
 #include <iterator>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "transportpresets.h"
-#include "text_io.h"
-#include "fleet_query_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "production_io.h"
-#include "heap_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "ownership.h"
+import stars.core;
+import stars.errors;
+import stars.foundation;
 #include <charconv>
 #include <string_view>
 
@@ -2683,7 +2697,12 @@ void ChangeTransportAmount(APPSESSION &app) {
             fPercent = 1;
         }
         ControlIO().pfnGetWindowText(app.lpui->hwndOrderED, rgb, 8);
-        iInit = IFromDecimalPrefix(rgb);
+        {
+            const auto value = controls::NumericEdit::Parse(rgb, 0, fPercent ? 100 : 4000);
+            // Existing orders accept a decimal prefix; retain that historical
+            // fallback while using strict numeric reads for complete entries.
+            iInit = value.status == controls::NumberStatus::valid ? value.value : IFromDecimalPrefix(rgb);
+        }
         i = 0 <= iInit ? iInit : 0;
         if (fPercent) {
             i = 100 >= i ? i : 100;

@@ -1,10 +1,22 @@
 /* Edit message contracts run against both the local runtime and Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static UINT cChange, cUpdate, cMax;
@@ -312,6 +324,31 @@ static int TestWrapping(HWND hwndParent) {
     CHECK(DestroyWindow(hwnd)); return 0;
 }
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+static int TestReadOnlyScrolling(HWND hwndParent) {
+    const int x = 10, y = 160, dx = 140, dy = 46;
+    const UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    const char pszMessage[] = "Fleet report \xce\xa9. The scout is en route to the rendezvous. "
+                              "The freighter will wait at the next waypoint for orders. "
+                              "Send its escort as planned and report back.";
+    HWND hwnd = CreateWindowExA(0, "Edit", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_BORDER |
+                               ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
+                               x, y, dx, dy, hwndParent, NULL, NULL, NULL);
+    RECT rc;
+    CHECK(hwnd && SetWindowTextA(hwnd, pszMessage));
+    CHECK(GetClientRect(hwnd, &rc) && rc.right < dx);
+    CHECK(ValidateRect(hwndParent, NULL) && ValidateRect(hwnd, NULL));
+    CHECK(SetWindowPos(hwnd, NULL, x, y, dx, dy, flags | SWP_SHOWWINDOW));
+    CHECK(!GetUpdateRect(hwndParent, NULL, 0) && !GetUpdateRect(hwnd, NULL, 0));
+    CHECK(SetWindowPos(hwnd, NULL, x + 1, y, 0, 0, flags | SWP_NOSIZE));
+    CHECK(GetWindowRect(hwnd, &rc) && rc.right - rc.left == dx && rc.bottom - rc.top == dy);
+    CHECK(UpdateWindow(hwnd) && !GetUpdateRect(hwnd, NULL, 0));
+    CHECK(SendMessageA(hwnd, EM_LINESCROLL, 0, 1));
+    CHECK(UpdateWindow(hwnd) && !GetUpdateRect(hwnd, NULL, 0));
+    CHECK(SendMessageA(hwnd, EM_GETFIRSTVISIBLELINE, 0, 0) == 1);
+    CHECK(DestroyWindow(hwnd));
+    return 0;
+}
+
 static int TestWordNavigation(HWND hwndEdit, HWND hwndMulti) {
     static const struct {
         SDL_Scancode sc;
@@ -455,6 +492,9 @@ int main(void) {
     CHECK(TestEditBoundaries(hwnd, 0) == 0 && TestEditBoundaries(hwnd, ES_MULTILINE) == 0);
     CHECK(TestMixedUndo(hwnd, 0) == 0 && TestMixedUndo(hwnd, ES_MULTILINE | ES_AUTOVSCROLL) == 0);
     CHECK(TestWrapping(hwnd) == 0);
+#if !defined(_WIN32) || defined(STARS_UI_SDL)
+    CHECK(TestReadOnlyScrolling(hwnd) == 0);
+#endif
     hwndEdit = CreateWindowExA(0, "Edit", "abc", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
                             10, 10, 180, 30, hwnd, (HMENU)(UINT_PTR)100, NULL, NULL);
     hwndMulti = CreateWindowExA(0, "Edit", "", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL,
@@ -525,6 +565,17 @@ int main(void) {
         CHECK(UpdateWindow(hwndEdit));
         event.edit.text = ""; CompatRouteEvent(&event);
         CHECK(FText(hwndEdit, "abc") && cChange == c && !*hwndEdit->pszEditComposition);
+    }
+    // A paint must settle even when a multiline edit synchronizes scrollbars.
+    // Otherwise the message pump continually repaints and never reaches timers.
+    {
+        HWND scrolling = CreateWindowExA(0, "Edit", "one\ntwo\nthree", WS_CHILD | WS_VISIBLE |
+            WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL,
+            0, 0, 120, 40, hwnd, (HMENU)(UINT_PTR)118, NULL, NULL);
+        CHECK(scrolling);
+        UpdateWindow(scrolling);
+        CHECK(!GetUpdateRect(scrolling, NULL, 0));
+        CHECK(DestroyWindow(scrolling));
     }
     SendMessageA(hwndEdit, WM_TIMER, hwndEdit->idEditCaretTimer, 0); CHECK(!hwndEdit->fEditCaret);
     SendMessageA(hwndEdit, WM_TIMER, hwndEdit->idEditCaretTimer, 0); CHECK(hwndEdit->fEditCaret);

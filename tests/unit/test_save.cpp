@@ -1,15 +1,39 @@
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 [[maybe_unused]] static char szTestLiteral1[] = "\xf0\x9f\x98\x80";
 
 #include "stars_test.h"
 #include <algorithm>
 #include <iterator>
-#include "record_io.h"
 
 static bool FGetPrevLogRtForTest(APPSESSION &app, HDR &hdr, std::span<std::uint8_t> rgbPayload) {
     const auto hdrPrev = FGetPrevLogRt(app, rgbPayload);
@@ -766,7 +790,7 @@ static void test_utf8_raw_battle_plan(void) {
     TEST_ASSERT(!cbPacked3);
     WriteBattlePlan(app, &btlplan, 1);
     TEST_ASSERT(FGetPrevLogRtForTest(app, hdr, std::span{rgb}));
-    TEST_CHECK(hdr.rt == rtBtlPlan && hdr.cb == sizeof(BTLPLAN) + 1 && rgb[4] == 0);
+    TEST_CHECK(hdr.rt == rtBtlPlan && hdr.cb == cbWireBattlePlan + sizeof(btlplan.szName) + 1 && rgb[4] == 0);
     const auto decodedPlan = UnpackBattlePlan(app, std::span<const uint8_t>(rgb, hdr.cb), 0);
     TEST_ASSERT(decodedPlan);
     btlplanRead = *decodedPlan;
@@ -859,11 +883,14 @@ static void test_design_wire_admission(void) {
         }
     }
     TEST_ASSERT(FReadShDef(app, std::span(rgb).first(19), rgshdefT, 0));
-    TEST_CHECK(rgshdefT[2].det == detAll && rgshdefT[2].ishdef == 2 && rgshdefT[2].hul.chs == 0);
+    const auto &hul = LphuldefFromId(ihuldefScout)->hul;
+    TEST_CHECK(rgshdefT[2].det == detAll && rgshdefT[2].ishdef == 2 && rgshdefT[2].hul.chs == hul.chs);
+    TEST_CHECK(rgshdefT[2].hul.rghs[0].grhst == hstEngine && rgshdefT[2].hul.rghs[0].iItem == iengineQuickJump5 &&
+               rgshdefT[2].hul.rghs[0].cItem == hul.rghs[0].cItem);
     TEST_CHECK(rgshdefT[2].turn == 0xffff && rgshdefT[2].cBuilt == 0x12345678 && rgshdefT[2].cExist == 0x80000000);
     ibmp = (LphuldefFromId(ihuldefScout)->hul.ibmp | 3);
     TEST_CHECK(rgshdefT[2].hul.ibmp == ibmp);
-    TEST_CHECK(rgshdefT[2].hul.wtEmpty == LphuldefFromId(ihuldefScout)->hul.wtEmpty);
+    TEST_CHECK(rgshdefT[2].hul.wtEmpty == hul.wtEmpty + hul.rghs[0].cItem * LpengineFromId(iengineQuickJump5)->cMass);
     strcpy(rgshdefT[2].hul.szClass, "kept full knowledge");
     memcpy(before, rgshdefT, sizeof(before));
     rgb[0] = detSome; rgb[3] = (uint8_t)ibmp;
@@ -1189,7 +1216,1013 @@ static void test_WriteRtThing_bytes(void) {
     StreamClose(app); TEST_CHECK(RemoveNativeFile(szFile) == 0);
 }
 
-TEST_LIST = {{"loader admits filenames before state and I/O changes", test_LoadGame_filename_admission},
+static void test_FWriteDataFile_appends_turn_segment(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    PLANET *lppl;
+    std::int16_t idPlanet;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("save_append_segment", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl);
+    idPlanet = lppl->id;
+    app.state.game.turn = 1;
+    lppl->cMines = 17;
+    TEST_ASSERT(FWriteDataFile(app, app.state.szBase, 0, 1));
+    const std::string szFile = std::string(app.state.szBase) + ".m1";
+    StreamOpen(app, szFile, mdRead);
+    ReadRt(app);
+    TEST_ASSERT(app.state.hdrCur.rt == rtBOF);
+    TEST_CHECK(BfvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).fMulti());
+    TEST_CHECK(BfvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).turn() == 0);
+    StreamClose(app);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    TEST_CHECK(app.state.game.turn == 1);
+    lppl = LpplFromId(app, idPlanet);
+    TEST_ASSERT(lppl);
+    TEST_CHECK(lppl->cMines == 17);
+}
+
+static std::vector<RecordType> rgrtOrdersSave;
+static std::vector<std::int16_t> rgResearchSave;
+static bool fFailOrdersSave;
+static int cOrdersSaveClose;
+static std::int16_t CreateOrdersSaveOutput(APPSESSION &, DtFileType dt, std::int16_t iPlayer, std::optional<std::string_view>) {
+    TEST_CHECK(dt == dtLog && iPlayer == 0);
+    return 1;
+}
+static void CloseOrdersSaveOutput(APPSESSION &) { ++cOrdersSaveClose; }
+static void CaptureOrdersSaveRecord(APPSESSION &, RecordType rt, std::span<const std::byte> rgb) {
+    std::int16_t wResearch;
+
+    rgrtOrdersSave.push_back(rt);
+    if (rt == rtLogResearch) {
+        TEST_ASSERT(NATIVEBYTEREADER(rgb).FReadI16Le(wResearch));
+        rgResearchSave.push_back(wResearch);
+        if (fFailOrdersSave) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    }
+}
+
+static void test_FWriteLogFile_sequence_and_failure(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    const std::vector<RecordType> rgrtExpected = {static_cast<RecordType>(9), rtLogResearch, rtChgPassword, rtLogResearch, rtEOF};
+    const std::vector<std::int16_t> rgExpected = {0x1234, 0x5678};
+
+    TEST_ASSERT(FStarsTestInit(app));
+    app.state.idPlayer = 0;
+    app.state.rgplr[0].fAi = 1; // No human-template update for this command stream.
+    app.state.fLogOff = 0;
+    WriteMemResearch(app, 0x1234);
+    WriteMemPassword(app, 0x10203040);
+    WriteMemResearch(app, 0x5678);
+    RECORDIO io = RecordIO();
+    io.pfnFCreateFile = CreateOrdersSaveOutput;
+    io.pfnWriteRt = CaptureOrdersSaveRecord;
+    io.pfnStreamClose = CloseOrdersSaveOutput;
+    RECORDIOSCOPE recordScope(io);
+    for (bool fFail : {true, false}) {
+        fFailOrdersSave = fFail;
+        cOrdersSaveClose = 0;
+        rgrtOrdersSave.clear();
+        rgResearchSave.clear();
+        app.state.game.fDirty = 1;
+        app.state.gd.fWriteTurnNum = 0;
+        TEST_CHECK((FWriteLogFile(app, "orders-sequence", 0) != 0) == !fFail);
+        TEST_CHECK(cOrdersSaveClose == 1);
+        TEST_CHECK((app.state.game.fDirty != 0) == fFail);
+        TEST_CHECK((app.state.gd.fWriteTurnNum != 0) == !fFail);
+        if (fFail) {
+            TEST_CHECK(rgrtOrdersSave.size() == 2 && rgResearchSave.size() == 1);
+        } else {
+            TEST_CHECK(rgrtOrdersSave == rgrtExpected);
+            TEST_CHECK(rgResearchSave == rgExpected);
+        }
+    }
+}
+
+static void CountPreparationRecord(APPSESSION &, RecordType, std::span<const std::byte>) {
+    ++cFileInputCalls;
+}
+static void CountPreparationClose(APPSESSION &) {
+    ++cFileInputCalls;
+}
+
+static void test_PrepareDataFile_without_output(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    PLANET *lppl;
+    FLEET *lpflEmpty, *lpflTrack;
+    std::int16_t ish, imemMsg;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("prepare_data_file", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl);
+    for (ish = 0; ish < 16 && app.state.rglpshdef[0][ish].fFree; ish++) {
+    }
+    TEST_ASSERT(ish < 16);
+    lpflEmpty = LpflStarsTestAddFleet(app, 0, lppl->id, ish, 0);
+    lpflTrack = LpflStarsTestAddFleet(app, 0, lppl->id, ish, 1);
+    lpflTrack->lpplord = LpplReAlloc(app, lpflTrack->lpplord, 3);
+    lpflTrack->cord = lpflTrack->lpplord->iordMac = 2;
+    lpflTrack->lpplord->rgord()[1] = lpflTrack->lpplord->rgord()[0];
+    lpflTrack->lpplord->rgord()[1].grobj = grobjFleet;
+    lpflTrack->lpplord->rgord()[1].id = 511;
+    lpflTrack->lpplord->rgord()[1].fNoAutoTrack = 1;
+    TEST_ASSERT(!LpflFromId(app, 511));
+    imemMsg = app.state.imemMsgCur;
+    cFileInputCalls = 0;
+    RECORDIO io = RecordIO();
+    io.pfnWriteRt = CountPreparationRecord;
+    io.pfnStreamOpen = CaptureFileInput;
+    io.pfnStreamClose = CountPreparationClose;
+    io.pfnFCreateFile = RejectFileInputCreate;
+    RECORDIOSCOPE recordScope(io);
+    app.state.gd.fGeneratingTurn = 1;
+    PrepareDataFile(app, iplrNone);
+    TEST_CHECK(!lpflEmpty->fDead);
+    TEST_CHECK(lpflTrack->lpplord->rgord()[1].grobj == grobjFleet);
+    app.state.gd.fGeneratingTurn = 0;
+    PrepareDataFile(app, 0);
+    TEST_CHECK(!lpflEmpty->fDead);
+    TEST_CHECK(lpflTrack->lpplord->rgord()[1].fNoAutoTrack);
+    TEST_CHECK(app.state.imemMsgCur == imemMsg);
+    app.state.gd.fGeneratingTurn = 1;
+    PrepareDataFile(app, 0);
+    TEST_CHECK(lpflEmpty->fDead);
+    TEST_CHECK(lpflTrack->lpplord->rgord()[1].grobj == grobjPlanet);
+    TEST_CHECK(lpflTrack->lpplord->rgord()[1].id == lppl->id);
+    TEST_CHECK(!lpflTrack->lpplord->rgord()[1].fNoAutoTrack);
+    TEST_CHECK(app.state.imemMsgCur > imemMsg);
+    TEST_CHECK(cFileInputCalls == 0);
+    SetVisiblePlanFleet(app, iplrNone);
+}
+
+static PLANET *lpplSaveCopy;
+static bool fFailSaveCopy;
+static int cSaveCopyRecords;
+static std::int16_t CreateSaveCopyOutput(APPSESSION &, DtFileType, std::int16_t, std::optional<std::string_view>) {
+    lpplSaveCopy->det = detObscure;
+    lpplSaveCopy->fInclude = 1;
+    return 1;
+}
+static void CloseSaveCopyOutput(APPSESSION &) {}
+static void CaptureSaveCopyRecord(APPSESSION &, RecordType rt, std::span<const std::byte> rgb) {
+    std::int16_t id;
+    std::uint8_t rgbPlanet[80];
+
+    if (rt != rtPlanetB) return;
+    TEST_ASSERT(NATIVEBYTEREADER(rgb).FReadI16Le(id));
+    if (id != lpplSaveCopy->id) return;
+    TEST_ASSERT(rgb.size() <= sizeof(rgbPlanet));
+    std::memcpy(rgbPlanet, rgb.data(), rgb.size());
+    TEST_CHECK(PpvFromPrefix(std::as_writable_bytes(std::span(rgbPlanet))).det() == detSome);
+    TEST_CHECK(!PpvFromPrefix(std::as_writable_bytes(std::span(rgbPlanet))).fStarbase());
+    TEST_CHECK(lpplSaveCopy->det == detObscure);
+    TEST_CHECK(lpplSaveCopy->fStarbase);
+    ++cSaveCopyRecords;
+    if (fFailSaveCopy) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+}
+
+static void test_FWriteDataFile_obscured_copy(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("save_obscured_copy", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    lpplSaveCopy = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lpplSaveCopy && lpplSaveCopy->fStarbase);
+    RECORDIO io = RecordIO();
+    io.pfnFCreateFile = CreateSaveCopyOutput;
+    io.pfnWriteRt = CaptureSaveCopyRecord;
+    io.pfnStreamClose = CloseSaveCopyOutput;
+    RECORDIOSCOPE recordScope(io);
+    for (bool fFail : {false, true}) {
+        fFailSaveCopy = fFail;
+        cSaveCopyRecords = 0;
+        TEST_CHECK((FWriteDataFile(app, app.state.szBase, 0, 0) != 0) == !fFail);
+        TEST_CHECK(cSaveCopyRecords == 1);
+        TEST_CHECK(lpplSaveCopy->fStarbase);
+        TEST_CHECK(lpplSaveCopy->det == detAll);
+        TEST_CHECK(app.state.rglpshdefSB[0][lpplSaveCopy->isb].cExist == 1);
+        TEST_CHECK(app.state.idPlayer == iplrNone);
+    }
+    lpplSaveCopy = nullptr;
+}
+
+static int cBattleSaveRecords;
+static bool fFailBattleSave;
+static void CaptureBattleSaveRecord(APPSESSION &app, RecordType rt, std::span<const std::byte>) {
+    TEST_CHECK(rt == rtBtlData);
+    ++cBattleSaveRecords;
+    TEST_CHECK(app.state.rgplr[1].fInclude);
+    TEST_CHECK(app.state.rgplr[1].cShDef == 1);
+    TEST_CHECK(app.state.rgplr[1].cFleet == 1);
+    TEST_CHECK(app.state.rglpshdef[1][0].det == detAll);
+    if (cBattleSaveRecords == 1) {
+        TEST_CHECK(!app.state.rgplr[2].fInclude);
+        TEST_CHECK(!app.state.rglpshdef[2][0].fInclude);
+    } else {
+        TEST_CHECK(app.state.rgplr[2].fInclude);
+        TEST_CHECK(app.state.rglpshdef[2][0].det == detAll);
+        TEST_CHECK(app.state.rgplr[2].cShDef == 1);
+        TEST_CHECK(app.state.rgplr[2].cFleet == 0);
+    }
+    if (fFailBattleSave) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+}
+
+static void test_WriteBattles_prepares_each_disclosed_battle(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    SHDEF rgshdef[3][16]{};
+    FLEET rgfl[2]{};
+    FLEET *rglpfl[2] = {&rgfl[0], &rgfl[1]};
+    std::uint8_t *lpb, *lpbtldata;
+    TOK tok{};
+    constexpr std::int16_t cb = 14 + 2 * 29;
+    bool fCaught = false;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    app.state.game.cPlayer = 3;
+    for (std::int16_t i = 0; i < 3; i++) {
+        app.state.rgplr[i] = PLAYER{};
+        app.state.rglpshdef[i] = rgshdef[i];
+    }
+    rgfl[0].id = 512; rgfl[0].iPlayer = 1;
+    rgfl[1].id = 1024; rgfl[1].iPlayer = 2; rgfl[1].fDead = 1;
+    app.state.rglpfl = rglpfl;
+    app.state.cFleet = 2;
+    lpb = static_cast<std::uint8_t *>(LpAlloc(app, 3 * cb + 2, htBattle));
+    std::memset(lpb, 0, 3 * cb + 2);
+    for (std::int16_t i = 0; i < 3; i++) {
+        lpbtldata = lpb + i * cb;
+        BdvFromLp(app, lpbtldata).SetId(i);
+        BdvFromLp(app, lpbtldata).SetCtok(2);
+        BdvFromLp(app, lpbtldata).SetCplr(2);
+        // The first replay is hidden. The next two reveal different enemies.
+        BdvFromLp(app, lpbtldata).SetGrfPlr(i == 0 ? 6 : i == 1 ? 3 : 5);
+        BdvFromLp(app, lpbtldata).SetCbData(cb);
+        BdvFromLp(app, lpbtldata).SetIdPlanet(idPlanetNone);
+        tok.iplr = i == 1 ? 1 : 2;
+        tok.id = rgfl[tok.iplr - 1].id;
+        tok.grobj = grobjFleet;
+        tok.csh = 1;
+        TEST_ASSERT(FEncodeTok(tok, std::as_writable_bytes(std::span(lpbtldata + 14, 29))));
+        TEST_ASSERT(FEncodeTok(tok, std::as_writable_bytes(std::span(lpbtldata + 43, 29))));
+    }
+    lpb[3 * cb] = lpb[3 * cb + 1] = 0xff;
+    app.state.lpbBattleLog = lpb;
+    app.state.lpbBattleCur = lpb + 3 * cb;
+    RECORDIO io = RecordIO();
+    io.pfnWriteRt = CaptureBattleSaveRecord;
+    RECORDIOSCOPE recordScope(io);
+    StarsRecoveryScope recovery;
+    cBattleSaveRecords = 0;
+    fFailBattleSave = true;
+    try {
+        WriteBattles(app, 0);
+    } catch (const StarsError &) {
+        fCaught = true;
+    }
+    TEST_CHECK(fCaught && cBattleSaveRecords == 1);
+    TEST_CHECK(!app.state.rgplr[2].fInclude);
+    cBattleSaveRecords = 0;
+    fFailBattleSave = false;
+    WriteBattles(app, 0);
+    TEST_CHECK(cBattleSaveRecords == 2);
+    TEST_CHECK(rgfl[0].fInclude && rgfl[0].det == detSome);
+    TEST_CHECK(!rgfl[1].fInclude);
+    WriteBattles(app, iplrNone);
+    TEST_CHECK(cBattleSaveRecords == 2);
+    FreeHb(app, app.state.rglphb[htBattle]);
+    app.state.rglphb[htBattle] = nullptr;
+    app.state.lpbBattleLog = app.state.lpbBattleCur = nullptr;
+    app.state.rglpfl = nullptr;
+    app.state.cFleet = 0;
+    for (std::int16_t i = 0; i < 3; i++) app.state.rglpshdef[i] = nullptr;
+}
+
+static std::vector<std::byte> ReadOwnedSaveBytes(APPSESSION &app, const std::string &szPath) {
+    StreamOpen(app, szPath, mdRead);
+    StarsFileGuard close(app.state.hf);
+    const auto cb = CbFileSize(app.state.hf);
+    TEST_ASSERT(cb && *cb >= 0);
+    std::vector<std::byte> rgb(static_cast<std::size_t>(*cb));
+    TEST_ASSERT(CbReadFile(app.state.hf, rgb) == rgb.size());
+    return rgb;
+}
+
+static void CheckOwnedSaveRecords(const SAVEDOCUMENT &document) {
+    for (const auto &segment : document.rgSegments) {
+        for (const auto &record : segment.rgRecords) {
+            switch (record.rt) {
+            case rtPlr: case rtShDef: case rtPlanet: case rtPlanetB:
+            case rtFleetA: case rtFleetB: case rtProdQ: case rtOrderA: case rtOrderB:
+            case rtBtlPlan: case rtScore: case rtThing: case rtString: case rtHistHdr:
+                TEST_CHECK_(!std::holds_alternative<SAVELEGACY285>(record.body), "record %d has a semantic model", record.rt);
+                break;
+            default: break;
+            }
+        }
+    }
+}
+
+static void test_owned_save_documents(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    std::int16_t idPlanet;
+    bool fPublicPlayer = false, fOwnPlayer = false;
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("owned-save-documents", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    const std::string szBase = app.state.szBase;
+    PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+    TEST_ASSERT(lppl);
+    idPlanet = lppl->id;
+    lppl->cMines = 73;
+    // Capture must not open or close a file, even indirectly.
+    RECORDIO io = RecordIO();
+    io.pfnStreamOpen = CaptureFileInput;
+    io.pfnFCreateFile = RejectFileInputCreate;
+    io.pfnStreamClose = CountPreparationClose;
+    cFileInputCalls = 0;
+    SAVEDOCUMENT host, player;
+    {
+        RECORDIOSCOPE records(io);
+        host = CaptureDataSave(app, iplrNone);
+        player = CaptureDataSave(app, 0);
+    }
+    TEST_CHECK(cFileInputCalls == 0);
+    CheckOwnedSaveRecords(host);
+    CheckOwnedSaveRecords(player);
+    for (const auto &record : player.rgSegments[0].rgRecords) {
+        if (const auto *plr = std::get_if<SAVEPLAYER>(&record.body)) {
+            if (plr->iPlayer == 0) { fOwnPlayer = true; TEST_CHECK(plr->plrDetail.has_value()); }
+            else { fPublicPlayer = true; TEST_CHECK(!plr->plrDetail && plr->rgmdRelation.empty()); }
+        }
+        if (const auto *pl = std::get_if<SAVEPLANET>(&record.body); pl && pl->prefix.det <= detMinimal) {
+            TEST_CHECK(!pl->environment && !pl->minerals && !pl->rgImprovements);
+        }
+    }
+    TEST_CHECK(fOwnPlayer);
+    TEST_CHECK(!fPublicPlayer); // Undiscovered opponents have no record at all.
+    auto copy = host;
+    for (auto &record : copy.rgSegments[0].rgRecords) {
+        if (auto *plr = std::get_if<SAVEPLAYER>(&record.body)) plr->name.sz = "Changed copy";
+        if (auto *queue = std::get_if<SAVEQUEUE>(&record.body)) queue->rgprod.clear();
+    }
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".owned", host));
+    const auto rgbHost = ReadOwnedSaveBytes(app, szBase + ".owned");
+    std::string szJsonError;
+    const auto json = JsonFromSaveDocument(app, host, &szJsonError);
+    TEST_ASSERT_(json.has_value(), "%s", szJsonError.c_str());
+    const auto fromJson = SaveDocumentFromJson(app, *json, &szJsonError);
+    TEST_ASSERT_(fromJson.has_value(), "%s", szJsonError.c_str());
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".json-roundtrip", *fromJson));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".json-roundtrip") == rgbHost);
+
+    const auto imported = ReadBinarySaveDocument(app, szBase + ".owned");
+    TEST_ASSERT(imported);
+    CheckOwnedSaveRecords(*imported);
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".imported", *imported));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".imported") == rgbHost);
+    lppl->cMines = 99;
+    DestroyCurGame(app);
+    const auto lSeed1 = app.state.lRandSeed1, lSeed2 = app.state.lRandSeed2;
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".hst", host));
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".m1", player));
+    TEST_CHECK(app.state.lRandSeed1 == lSeed1 && app.state.lRandSeed2 == lSeed2);
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".hst") == rgbHost);
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    TEST_CHECK(LpplFromId(app, idPlanet)->cMines == 73);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    TEST_CHECK(LpplFromId(app, idPlanet)->cMines == 73);
+    // History retains observation dates; orders retain repeated command types.
+    auto history = CaptureHistorySave(app, 0);
+    CheckOwnedSaveRecords(history);
+    bool fHistoryTurn = false;
+    for (const auto &record : history.rgSegments[0].rgRecords) {
+        if (const auto *pl = std::get_if<SAVEPLANET>(&record.body); pl && pl->turn) fHistoryTurn = true;
+    }
+    TEST_CHECK(fHistoryTurn);
+    app.state.rgplr[0].fAi = 1; // Suppress unrelated template logging.
+    app.state.fLogOff = 0;
+    WriteMemResearch(app, 0x2132);
+    WriteMemPassword(app, 0x10203040);
+    WriteMemResearch(app, 0x3450);
+    app.state.game.fDirty = 1;
+    app.state.gd.fWriteTurnNum = 0;
+    auto orders = CaptureOrdersSave(app, 0);
+    TEST_CHECK(app.state.game.fDirty && !app.state.gd.fWriteTurnNum);
+    const auto &rg = orders.rgSegments[0].rgRecords;
+    TEST_ASSERT(rg.size() >= 5);
+    TEST_CHECK(rg[rg.size() - 4].rt == rtLogResearch && std::get<SAVEWORD>(rg[rg.size() - 4].body).w == 0x2132);
+    TEST_CHECK(rg[rg.size() - 3].rt == rtChgPassword);
+    TEST_CHECK(rg[rg.size() - 2].rt == rtLogResearch && std::get<SAVEWORD>(rg[rg.size() - 2].body).w == 0x3450);
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".history-owned", history));
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".orders-owned", orders));
+    const auto rgbHistory = ReadOwnedSaveBytes(app, szBase + ".history-owned");
+    const auto rgbOrders = ReadOwnedSaveBytes(app, szBase + ".orders-owned");
+    app.state.game.fDirty = 0; // This test deliberately discards the live session.
+    DestroyCurGame(app);
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".h1", history));
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".x1", orders));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".h1") == rgbHistory);
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".x1") == rgbOrders);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    TEST_CHECK(app.state.rgplr[0].pctResearch == 80);
+    app.state.game.fDirty = 0;
+    // The reader preserves actual appended segments, including the original salt.
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    app.state.game.turn = 1;
+    TEST_ASSERT(FWriteDataFile(app, szBase, 0, 1));
+    const auto appended = ReadBinarySaveDocument(app, szBase + ".m1");
+    TEST_ASSERT(appended && appended->rgSegments.size() == 2);
+    const auto rgbAppended = ReadOwnedSaveBytes(app, szBase + ".m1");
+    TEST_ASSERT(FWriteBinarySaveDocument(app, szBase + ".appended", *appended));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".appended") == rgbAppended);
+    // Mutable documents are validated before replacing the destination.
+    host.rgSegments[0].rgRecords.insert(host.rgSegments[0].rgRecords.begin(), {rtPlr, SAVEWORD{3}});
+    TEST_CHECK(!FWriteBinarySaveDocument(app, szBase + ".owned", host));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".owned") == rgbHost);
+    host.rgSegments[0].rgRecords.erase(host.rgSegments[0].rgRecords.begin());
+    host.rgSegments[0].header.verMinor = 84;
+    TEST_CHECK(!FWriteBinarySaveDocument(app, szBase + ".owned", host));
+    host.rgSegments[0].header.verMinor = 85;
+    host.rgSegments[0].rgRecords.insert(host.rgSegments[0].rgRecords.begin(), {rtAiData, SAVELEGACY285{std::vector<std::byte>(1024)}});
+    TEST_CHECK(!FWriteBinarySaveDocument(app, szBase + ".owned", host));
+    TEST_CHECK(ReadOwnedSaveBytes(app, szBase + ".owned") == rgbHost);
+    // A missing EOF never returns a partially captured document.
+    StreamOpen(app, szBase + ".truncated", mdCreate);
+    TEST_ASSERT(CbWriteFile(app.state.hf, std::span(rgbHost).first(rgbHost.size() - 4)) == rgbHost.size() - 4);
+    StreamClose(app);
+    TEST_CHECK(!ReadBinarySaveDocument(app, szBase + ".truncated"));
+    TEST_CHECK(app.state.hf == -1);
+}
+
+static void test_owned_save_capture_scope(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    std::array<std::byte, 3> rgb{std::byte{1}, std::byte{2}, std::byte{3}};
+    PLAYER plr{};
+    PLANET pl{};
+    bool fCaught = false;
+    TEST_ASSERT(FStarsTestInit(app));
+    StarsRecoveryScope recovery;
+    const auto pfnWrite = RecordIO().pfnWriteRt;
+    plr.iPlayer = 1; plr.det = detMinimal; plr.lSalt = 12345; plr.rgTech[0] = 26;
+    pl.id = 3; pl.iPlayer = 1; pl.det = detMinimal; pl.turn = 12;
+    pl.cMines = 900; pl.rgwtMin[0] = 123456;
+    const auto partial = CaptureSaveDocument(app, [&] {
+        WriteBOF(app, 0, dtTurn, 0);
+        WriteRtPlr(app, &plr);
+        WritePlanet(app, &pl, rtPlanetB, 1);
+        WriteRtEof(app, 0);
+    });
+    const auto &publicPlayer = std::get<SAVEPLAYER>(partial.rgSegments[0].rgRecords[0].body);
+    const auto &publicPlanet = std::get<SAVEPLANET>(partial.rgSegments[0].rgRecords[1].body);
+    TEST_CHECK(!publicPlayer.plrDetail && publicPlayer.rgmdRelation.empty());
+    TEST_CHECK(!publicPlanet.environment && !publicPlanet.minerals && !publicPlanet.rgImprovements);
+    TEST_CHECK(publicPlanet.turn == 12);
+    auto document = CaptureSaveDocument(app, [&] {
+        WriteBOF(app, 0, dtTurn, 0);
+        auto inner = CaptureSaveDocument(app, [&] {
+            WriteBOF(app, 0, dtTurn, 0);
+            WriteRtEof(app, 0);
+        });
+        TEST_CHECK(inner.rgSegments.size() == 1 && inner.rgSegments[0].rgRecords.size() == 1);
+        try {
+            CaptureSaveDocument(app, [&] { StarsThrowError(starsErrorFile, idsErrorWritingFile); });
+        } catch (const StarsError &) { fCaught = true; }
+        RecordIO().pfnWriteRt(app, rtAiData, rgb);
+        WriteRtEof(app, 0);
+    });
+    TEST_CHECK(fCaught && RecordIO().pfnWriteRt == pfnWrite);
+    rgb.fill(std::byte{0});
+    const auto &legacy = std::get<SAVELEGACY285>(document.rgSegments[0].rgRecords[0].body);
+    TEST_CHECK(legacy.rgb.size() == 3 && legacy.rgb[0] == std::byte{1} && legacy.rgb[2] == std::byte{3});
+    // A second complete segment is legal only for a multi-turn document.
+    document.rgSegments.push_back(document.rgSegments[0]);
+    document.rgSegments[0].header.fMulti = 1;
+    auto moved = std::move(document);
+    TEST_CHECK(moved.rgSegments[1].rgRecords.size() == 2);
+    TEST_CHECK(EncodeBinarySaveRecord(app, moved.rgSegments[1].rgRecords[0]) == std::optional(legacy.rgb));
+}
+
+
+static std::string ReadPersistedSave(const std::string &path) {
+    NATIVEFILEOWNER file(PfNativeOpen(path, NATIVEFILEMODE::read), ICloseNativeFile);
+    TEST_ASSERT(file);
+    const auto size = CbNativeFile(file.get());
+    TEST_ASSERT(size && *size >= 0);
+    std::string text(static_cast<std::size_t>(*size), '\0');
+    TEST_ASSERT(CbReadNativeFile(file.get(), std::as_writable_bytes(std::span(text))) == text.size());
+    return text;
+}
+
+static void FailJsonOutput(APPSESSION &app, RecordType rt, std::span<const std::byte> rgb) {
+    if (rt != rtBOF) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    WriteRt(app, rt, rgb);
+}
+
+static void test_structured_save_pipeline(SAVEFORMAT format) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#6 4"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_CHECK(app.state.saveFormat == SAVEFORMAT::binary);
+    NATIVECLEANUPSCOPE restore([&]() noexcept { app.state.saveFormat = SAVEFORMAT::binary; });
+    TEST_CHECK(ParseCmdLine(app, format == SAVEFORMAT::cbor ? "--save-format=cbor" : "--save-format=json").fValid);
+    TEST_CHECK(app.state.saveFormat == format);
+    TEST_CHECK(!ParseCmdLine(app, "--save-format=typo").fValid);
+    TEST_ASSERT(FStarsTestDir(format == SAVEFORMAT::cbor ? "cbor-save-pipeline" : "json-save-pipeline", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    const std::string base = app.state.szBase;
+    std::string error;
+    for (const auto *suffix : {".xy", ".hst", ".m1", ".m2"}) {
+        const auto persisted = ReadPersistedSave(base + suffix);
+        TEST_CHECK(persisted.starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+        const auto document = ReadSaveDocument(app, base + suffix, &error);
+        TEST_ASSERT_(document.has_value(), "%s: %s", suffix, error.c_str());
+        TEST_ASSERT(FWriteSaveDocument(app, base + ".binary", *document));
+        const auto binary = ReadPersistedSave(base + ".binary");
+        TEST_CHECK(!binary.starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+        const auto reread = ReadSaveDocument(app, base + ".binary", &error);
+        TEST_ASSERT_(reread.has_value(), "%s", error.c_str());
+        TEST_CHECK((format == SAVEFORMAT::cbor ? CborFromSaveDocument(app, *reread) : JsonFromSaveDocument(app, *reread)) == std::optional(persisted));
+        NATIVEFILEOWNER image(PfOpenSaveImage(base + suffix), ICloseNativeFile);
+        TEST_ASSERT(image);
+        const auto size = CbNativeFile(image.get());
+        TEST_CHECK(size == std::optional<std::int64_t>(binary.size()));
+#ifdef STARS_UI_SDL
+        const auto &header = document->rgSegments.front().header;
+        const auto inspected = FInspectSavedFile(base + suffix, static_cast<DtFileType>(header.dt), header.iPlayer, {true, true});
+        TEST_CHECK(inspected.fComplete && inspected.info.lidGame == header.lidGame && inspected.info.turn == header.turn);
+#endif
+    }
+    {
+        StreamOpen(app, base + ".xy", mdRead);
+        TEST_ASSERT(FDocumentStream(app));
+        const auto seeds = GetFileSeeds(app);
+        // The retained native handle still refers to the source text/CBOR file.
+        TEST_CHECK(LSeekFile(app.state.hf, 0, NATIVESEEKORIGIN::begin) == 0);
+        std::byte first{};
+        TEST_CHECK(CbReadFile(app.state.hf, std::span(&first, 1)) == 1);
+        TEST_CHECK(first == (format == SAVEFORMAT::cbor ? std::byte{0xd9} : std::byte{'{'}));
+        ReadRt(app); TEST_CHECK(app.state.hdrCur.rt == rtBOF);
+        ReadRt(app); TEST_CHECK(app.state.hdrCur.rt == rtGame);
+        const auto ibStars = LSeekSaveStream(app, 0, NATIVESEEKORIGIN::current);
+        std::array<std::byte, cbWireStarpack> star{};
+        RgFromStream(app, star);
+        TEST_CHECK(LSeekSaveStream(app, 1, NATIVESEEKORIGIN::begin) == -1);
+        TEST_CHECK(LSeekSaveStream(app, ibStars, NATIVESEEKORIGIN::begin) == ibStars);
+        std::array<std::byte, cbWireStarpack> again{};
+        RgFromStream(app, again); TEST_CHECK(again == star);
+        TEST_CHECK(LSeekSaveStream(app, -4, NATIVESEEKORIGIN::end) >= 0);
+        ReadRt(app); TEST_CHECK(app.state.hdrCur.rt == rtEOF);
+        TEST_CHECK(CbSaveStream(app) == LSeekSaveStream(app, 0, NATIVESEEKORIGIN::current));
+        TEST_CHECK(GetFileSeeds(app).lSeed1 == seeds.lSeed1 && GetFileSeeds(app).lSeed2 == seeds.lSeed2);
+        StreamClose(app);
+        TEST_CHECK(app.state.hf == -1 && !app.state.saveStream);
+    }
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    TEST_CHECK(app.state.game.turn == 1);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 0));
+    app.state.vrgZipProd[0].cpq = 1;
+    app.state.vrgZipProd[0].fNoResearch = !app.state.rgplr[0].zpq1.fNoResearch;
+    TEST_ASSERT(FWriteLogFile(app, base, 0));
+    const auto humanOrders = ReadSaveDocument(app, base + ".x1", &error);
+    TEST_ASSERT_(humanOrders.has_value(), "%s", error.c_str());
+    TEST_CHECK(ReadPersistedSave(base + ".x1").starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+    TEST_CHECK(std::ranges::any_of(humanOrders->rgSegments[0].rgRecords, [](const auto &record) { return record.rt == rtLogPlayerZpq1; }));
+    TEST_ASSERT(FWritePlayerFiles(app, base, 0));
+    const auto savedOrders = ReadPersistedSave(base + ".x1");
+    const auto savedHistory = ReadPersistedSave(base + ".h1");
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &owner, DtFileType dt, std::int16_t player, std::optional<std::string_view> name) -> std::int16_t {
+            return dt == dtHist ? 0 : FCreateFile(owner, dt, player, name);
+        };
+        RECORDIOSCOPE records(io);
+        app.state.game.fDirty = 1; app.state.gd.fWriteTurnNum = 0;
+        TEST_CHECK(!FWritePlayerFiles(app, base, 0));
+        TEST_CHECK(app.state.game.fDirty && !app.state.gd.fWriteTurnNum);
+    }
+    TEST_CHECK(ReadPersistedSave(base + ".x1") == savedOrders && ReadPersistedSave(base + ".h1") == savedHistory);
+    app.state.game.fDirty = 1;
+    app.state.gd.fWriteTurnNum = 0;
+    {
+        RECORDIO io = RecordIO(); io.pfnWriteRt = FailJsonOutput;
+        RECORDIOSCOPE records(io);
+        TEST_CHECK(!FWriteLogFile(app, base, 0));
+        TEST_CHECK(app.state.hf == -1 && !app.state.saveStream);
+        TEST_CHECK(app.state.game.fDirty && !app.state.gd.fWriteTurnNum);
+    }
+    TEST_CHECK(ReadPersistedSave(base + ".x1") == savedOrders);
+    app.state.game.fDirty = 0;
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    // AI history and orders also use the selected format and load through the
+    // same adapters; history must retain its owner's distinct AI layout.
+    const auto history = ReadSaveDocument(app, base + ".h2", &error);
+    TEST_ASSERT_(history.has_value(), "%s", error.c_str());
+    TEST_CHECK(ReadPersistedSave(base + ".h2").starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+    auto host = ReadSaveDocument(app, base + ".hst", &error);
+    TEST_ASSERT_(host.has_value(), "%s", error.c_str());
+    auto &records = host->rgSegments.front().rgRecords;
+    for (auto &record : records) if (auto *player = std::get_if<SAVEPLAYER>(&record.body)) {
+        player->name = SAVETEXT{"Étoiles 🌟", false}; break;
+    }
+    const auto json = JsonFromSaveDocument(app, *host, &error);
+    TEST_ASSERT_(json.has_value(), "%s", error.c_str());
+    TEST_CHECK(json->find("Étoiles 🌟") != std::string::npos);
+    TEST_CHECK(SaveDocumentFromJson(app, *json).has_value());
+    for (const auto *value : {"3", "-1", "1.5", "1e0", "01", "9223372036854775808", "true", "null"}) {
+        auto bad = *json;
+        const auto pos = bad.find("\"schemaVersion\": 2");
+        TEST_ASSERT(pos != std::string::npos);
+        bad.replace(pos + std::string_view("\"schemaVersion\": ").size(), 1, value);
+        TEST_CHECK_(!SaveDocumentFromJson(app, bad, &error), "reject schema value %s", value);
+        TEST_CHECK(!error.empty());
+    }
+    TEST_CHECK(!SaveDocumentFromJson(app, "{\"format\":\"sdl-stars\"," + json->substr(1)));
+    TEST_CHECK(!SaveDocumentFromJson(app, "{\"extra\":0," + json->substr(1)));
+    TEST_CHECK(!SaveDocumentFromJson(app, json->substr(0, json->size() - 3)));
+    TEST_CHECK(!SaveDocumentFromJson(app, *json + "false"));
+    TEST_CHECK(!SaveDocumentFromJson(app, "{\"x\":\"\\ud800\"}"));
+    TEST_CHECK(SaveDocumentFromJson(app, "\xef\xbb\xbf \n" + *json).has_value());
+    const auto before = ReadPersistedSave(base + ".hst");
+    host->rgSegments.front().rgRecords.pop_back();
+    TEST_CHECK(!FWriteSaveDocument(app, base + ".hst", *host, SAVEFORMAT::json));
+    TEST_CHECK(ReadPersistedSave(base + ".hst") == before);
+    // Publication failure closes a partial image without replacing a good save.
+    bool caught = false;
+    {
+        StarsRecoveryScope recovery;
+        StarsFileGuard close(app.state.hf);
+        try { OpenJsonSaveStream(app, base + ".hst"); WriteBOF(app, iplrNone, dtHost, 0); StreamClose(app); }
+        catch (const StarsError &) { caught = true; }
+    }
+    TEST_CHECK(caught && app.state.hf == -1);
+    TEST_CHECK(ReadPersistedSave(base + ".hst") == before);
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    app.state.game.turn = 2;
+    TEST_ASSERT(FWriteDataFile(app, base, 0, 1));
+    const auto appended = ReadSaveDocument(app, base + ".m1", &error);
+    TEST_ASSERT_(appended.has_value(), "%s", error.c_str());
+    TEST_CHECK(appended->rgSegments.size() >= 2);
+    {
+        const auto bytes = ReadPersistedSave(base + ".m1");
+        OpenJsonSaveStream(app, base + ".m1");
+        TEST_CHECK(FDocumentStream(app) && app.state.hf == -1);
+        TEST_CHECK(!ReadBinarySaveDocument(app, base + ".xy"));
+        TEST_CHECK(!FWriteBinarySaveDocument(app, base + ".m1", *appended));
+        AbortJsonSaveStream(app);
+        TEST_CHECK(ReadPersistedSave(base + ".m1") == bytes);
+    }
+    // Switching output back leaves the JSON universe readable alongside newly
+    // written binary host/turn files.
+    TEST_CHECK(ParseCmdLine(app, "--save-format=binary").fValid);
+    TEST_ASSERT(FStarsTestSaveGame(app));
+    TEST_CHECK(!ReadPersistedSave(base + ".hst").starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+    TEST_CHECK(ReadPersistedSave(base + ".xy").starts_with(format == SAVEFORMAT::cbor ? "\xd9\xd9\xf7" : "{"));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    TEST_CHECK(app.state.game.turn == 2);
+    app.state.game.fDirty = 0;
+    DestroyCurGame(app);
+}
+
+
+static void test_json_partial_commands_and_messages(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    std::array<std::byte, cbWireZipProdQ1> rgb{};
+    ZIPPRODQ1 templateValue{};
+    templateValue.fNoResearch = 1;
+    templateValue.cpq = 12;
+    FEncodeZipProdQ1(templateValue, rgb);
+    std::string error;
+    for (std::size_t cb = 0; cb <= rgb.size(); cb++) {
+        const auto document = CaptureSaveDocument(app, [&] {
+            WriteBOF(app, 0, dtLog, 0);
+            RecordIO().pfnWriteRt(app, rtLogPlayerZpq1, std::span(rgb).first(cb));
+            RecordIO().pfnWriteRt(app, rtEOF, {});
+        });
+        TEST_CHECK(std::holds_alternative<SAVEEXTENDED>(document.rgSegments[0].rgRecords[0].body));
+        const auto json = JsonFromSaveDocument(app, document, &error);
+        TEST_ASSERT_(json.has_value(), "prefix %zu: %s", cb, error.c_str());
+        const auto restored = SaveDocumentFromJson(app, *json, &error);
+        TEST_ASSERT_(restored.has_value(), "%s", error.c_str());
+        TEST_CHECK(EncodeBinarySaveRecord(app, restored->rgSegments[0].rgRecords[0]) ==
+                   std::optional(std::vector<std::byte>(rgb.begin(), rgb.begin() + cb)));
+    }
+    for (bool packed : {false, true}) {
+        const std::string text = packed ? "hello neighbour, hello neighbour" : "Bonjour 🌟\nÉtoiles";
+        std::array<std::byte, 1001> payload{};
+        auto *message = LpmsgplrAlloc(app, sizeof(MSGPLR) + payload.size());
+        TEST_ASSERT(message);
+        message->lpmsgplrNext = nullptr;
+        message->iPlrFrom = 0; message->iPlrTo = 1; message->iInRe = -1;
+        if (packed) {
+            const auto cb = FCompressUserString(app, text, payload);
+            TEST_ASSERT(cb);
+            message->cLen = static_cast<std::int16_t>(*cb);
+        } else {
+            std::memcpy(payload.data(), text.c_str(), text.size() + 1);
+            message->cLen = -static_cast<std::int16_t>(text.size() + 1);
+        }
+        std::memcpy(message->rgbMsg(), payload.data(), std::abs(message->cLen));
+        const auto document = CaptureSaveDocument(app, [&] {
+            WriteBOF(app, 0, dtLog, 0); WriteRtPlrMsg(app, message); RecordIO().pfnWriteRt(app, rtEOF, {});
+        });
+        const auto binary = EncodeBinarySaveRecord(app, document.rgSegments[0].rgRecords[0]);
+        const auto json = JsonFromSaveDocument(app, document, &error);
+        TEST_ASSERT_(json.has_value(), "%s", error.c_str());
+        const auto restored = SaveDocumentFromJson(app, *json, &error);
+        TEST_ASSERT_(restored.has_value(), "%s", error.c_str());
+        TEST_CHECK(EncodeBinarySaveRecord(app, restored->rgSegments[0].rgRecords[0]) == binary);
+        const auto &fields = std::get<SAVEEXTENDED>(restored->rgSegments[0].rgRecords[0].body).fields;
+        TEST_CHECK(fields.At("text").String() == text);
+        auto invalid = *restored;
+        std::get<SAVEEXTENDED>(invalid.rgSegments[0].rgRecords[0].body).fields["unknown"] = SAVEVALUE(std::int64_t{1});
+        TEST_CHECK(!JsonFromSaveDocument(app, invalid, &error));
+        HeapIO().pfnFree(app, message, htPlrMsg);
+    }
+}
+
+static void test_json_save_pipeline() { test_structured_save_pipeline(SAVEFORMAT::json); }
+static void test_cbor_save_pipeline() { test_structured_save_pipeline(SAVEFORMAT::cbor); }
+
+static void test_game_checkpoint_heap_ownership() {
+    APPSESSION app;
+    app.state.mphtcbAlloc[htPlanets] = 128;
+    app.state.mphtcbAlloc[htMisc] = 128;
+    auto *original = LphbAlloc(app, 16, htPlanets);
+    auto *retired = LphbAlloc(app, 16, htMisc);
+    const auto cb = original->cbBlock;
+    const auto *bytes = static_cast<const std::byte *>(original->hmem);
+    const std::vector<std::byte> saved(bytes, bytes + cb);
+    app.state.szBatch = "original batch";
+    app.state.lRandSeed1 = 123;
+    {
+        NATIVEGAMECHECKPOINT checkpoint(app);
+        app.state.szBatch = "changed batch";
+        app.state.lRandSeed1 = 456;
+        auto *grown = LphbReAlloc(app, original);
+        TEST_CHECK(grown != original && grown->cbBlock > cb);
+        FreeHb(app, retired);
+        LphbAlloc(app, 32, htMisc);
+        LphbAlloc(app, 32, htShips);
+    }
+    TEST_CHECK(app.state.rglphb[htPlanets] == original && app.state.rglphb[htMisc] == retired);
+    TEST_CHECK(app.state.rglphb[htShips] == nullptr);
+    TEST_CHECK(app.state.szBatch == "original batch" && app.state.lRandSeed1 == 123);
+    TEST_CHECK(std::memcmp(original, saved.data(), saved.size()) == 0);
+    {
+        NATIVEGAMECHECKPOINT checkpoint(app);
+        auto *grown = LphbReAlloc(app, original);
+        FreeHb(app, retired);
+        app.state.lRandSeed1 = 789;
+        checkpoint.Commit();
+        TEST_CHECK(app.state.rglphb[htPlanets] == grown);
+    }
+    TEST_CHECK(app.state.rglphb[htMisc] == nullptr && app.state.lRandSeed1 == 789);
+    TEST_CHECK(app.heaps.lpCheckpoint == nullptr);
+}
+
+static void test_failed_generation_restores_memory() {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#6 4"};
+    TEST_ASSERT(FStarsTestDir("failed-memory-generation", szDir, sizeof(szDir)));
+    for (const auto format : {SAVEFORMAT::binary, SAVEFORMAT::json, SAVEFORMAT::cbor}) {
+        app.state.saveFormat = format;
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        const APPGAMEVALUES before = app.state;
+        std::vector<std::pair<HB *, std::vector<std::byte>>> heaps;
+        for (auto *root : app.state.rglphb)
+            for (auto *heap = root; heap; heap = heap->lphbNext) {
+                const auto *rgb = static_cast<const std::byte *>(heap->hmem);
+                heaps.push_back({heap, {rgb, rgb + heap->cbBlock}});
+            }
+        {
+            RECORDIO io = RecordIO();
+            io.pfnFCreateFile = [](APPSESSION &owner, DtFileType dt, std::int16_t player, std::optional<std::string_view> name) -> std::int16_t {
+                return dt == dtHost ? 0 : FCreateFile(owner, dt, player, name);
+            };
+            RECORDIOSCOPE records(io);
+            TEST_CHECK(!FGenerateTurn(app));
+        }
+        TEST_CHECK(std::memcmp(&app.state.game, &before.game, sizeof(GAME)) == 0);
+        TEST_CHECK(std::memcmp(&app.state.gd, &before.gd, sizeof(GDATA)) == 0);
+        TEST_CHECK(app.state.idPlayer == before.idPlayer && app.state.lpPlanets == before.lpPlanets && app.state.rglpfl == before.rglpfl);
+        TEST_CHECK(app.state.lRandSeed1 == before.lRandSeed1 && app.state.lRandSeed2 == before.lRandSeed2);
+        TEST_CHECK(app.state.lFileSeed1 == before.lFileSeed1 && app.state.lFileSeed2 == before.lFileSeed2);
+        TEST_CHECK(app.state.hf == -1 && !app.state.saveStream && !app.state.lpSaveFamily && !app.heaps.lpCheckpoint);
+        TEST_CHECK(std::memcmp(app.state.rglphb, before.rglphb, sizeof(before.rglphb)) == 0);
+        for (const auto &[heap, bytes] : heaps) TEST_CHECK(std::memcmp(heap, bytes.data(), bytes.size()) == 0);
+        // Retry immediately: neither the caller nor the test reloads disk state.
+        TEST_CHECK(FGenerateTurn(app));
+        TEST_CHECK(app.state.game.turn == before.game.turn + 1);
+        DestroyCurGame(app);
+    }
+    app.state.saveFormat = SAVEFORMAT::binary;
+}
+
+static void test_failed_generation_restores_family() {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#6 4"};
+    TEST_ASSERT(FStarsTestDir("failed-family-generation", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    DestroyCurGame(app); app.state.idPlayer = iplrNone; EnsureAis(app);
+    const std::string base = app.state.szBase;
+    const std::string directory = base.substr(0, base.find_last_of("/\\") + 1);
+    std::vector<std::pair<std::string, std::string>> files;
+    for (const auto *suffix : {".xy", ".hst", ".m1", ".m2", ".x1", ".x2", ".h1", ".h2"})
+        if (FFileExists(base + suffix)) files.emplace_back(base + suffix, ReadPersistedSave(base + suffix));
+    for (const auto *suffix : {".hst", ".m1", ".m2", ".x1", ".x2"}) {
+        const auto path = directory + "backup/" + base.substr(directory.size()) + suffix;
+        if (FFileExists(path)) files.emplace_back(path, ReadPersistedSave(path));
+    }
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &owner, DtFileType dt, std::int16_t player, std::optional<std::string_view> name) -> std::int16_t {
+            return dt == dtTurn && player == 1 ? 0 : FCreateFile(owner, dt, player, name);
+        };
+        RECORDIOSCOPE records(io);
+        app.state.ini.fGen = 1;
+        app.state.ini.cTurnGen = 3;
+        TEST_CHECK(FRunCmdLine(app));
+        TEST_CHECK(app.state.vretExitValue == 2 && app.state.ini.cTurnGen == 3);
+        app.state.ini.fGen = 0; app.state.ini.cTurnGen = 0;
+    }
+    for (const auto &[path, bytes] : files) TEST_CHECK_(ReadPersistedSave(path) == bytes, "restored %s", path.c_str());
+    TEST_ASSERT(FStarsTestLoadHost(app)); TEST_CHECK(app.state.game.turn == 1);
+    TEST_CHECK(FGenerateTurn(app));
+    TEST_ASSERT(FStarsTestLoadHost(app)); TEST_CHECK(app.state.game.turn == 2);
+    DestroyCurGame(app);
+    const auto savedHost = ReadPersistedSave(base + ".hst"), savedUniverse = ReadPersistedSave(base + ".xy");
+    {
+        RECORDIO io = RecordIO();
+        io.pfnFCreateFile = [](APPSESSION &owner, DtFileType dt, std::int16_t player, std::optional<std::string_view> name) -> std::int16_t {
+            return dt == dtTurn && player == 1 ? 0 : FCreateFile(owner, dt, player, name);
+        };
+        RECORDIOSCOPE records(io);
+        TEST_CHECK(!FStarsTestNewGame(app, szDir, 54321, rgszAi, 1));
+    }
+    TEST_CHECK(ReadPersistedSave(base + ".hst") == savedHost && ReadPersistedSave(base + ".xy") == savedUniverse);
+    CchCopyUtf8(std::span{app.state.szBase}, base);
+    TEST_ASSERT(FStarsTestLoadHost(app)); TEST_CHECK(app.state.game.turn == 2);
+    DestroyCurGame(app);
+}
+
+static void test_cbor_values() {
+    const std::string prefix = "\xd9\xd9\xf7";
+    const auto value = SaveValueFromCbor(prefix + "\x83\x01\x21\x62\xc3\xa9");
+    TEST_ASSERT(value);
+    const auto &array = std::get<SAVEVALUE::ARRAY>(value->value);
+    TEST_CHECK(array[0].Number() == 1 && array[1].Number() == -2 && array[2].String() == "é");
+    TEST_CHECK(CborFromSaveValue(*value) == std::optional(prefix + "\x83\x01\x21\x62\xc3\xa9"));
+    for (const auto n : {std::numeric_limits<std::int64_t>::min(), std::int64_t{-25}, std::int64_t{0}, std::int64_t{24}, std::int64_t{65536}, std::numeric_limits<std::int64_t>::max()}) {
+        const auto bytes = CborFromSaveValue(SAVEVALUE(n)); TEST_ASSERT(bytes);
+        const auto parsed = SaveValueFromCbor(*bytes); TEST_ASSERT(parsed); TEST_CHECK(parsed->Number() == n);
+        for (std::size_t cb = 0; cb < bytes->size(); cb++) TEST_CHECK(!SaveValueFromCbor(bytes->substr(0, cb)));
+    }
+    for (const auto &bytes : {std::string("\xa2\x61x\x01\x61x\x02"), std::string("\x9f\xff"), std::string("\x61\xff"),
+                              std::string("\x41x"), std::string("\xf9\x3c\x00", 3), std::string("\xc0\x61x"), std::string("\xf6\xf6")})
+        TEST_CHECK(!SaveValueFromCbor(prefix + bytes));
+}
+
+static void test_editable_save_fields() {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    char szDir[cbTestPath];
+    TEST_ASSERT(FStarsTestDir("editable-save-fields", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    std::string error;
+    const auto doc = ReadSaveDocument(app, std::string(app.state.szBase) + ".hst", &error); TEST_ASSERT(doc);
+    const auto text = JsonFromSaveDocument(app, *doc, &error); TEST_ASSERT(text);
+    auto value = SaveValueFromJson(*text); TEST_ASSERT(value);
+    // Version 1 remains accepted and exactly equivalent.
+    const auto old = JsonFromSaveValue(ExpandSaveValue(app, *value)); TEST_ASSERT(old);
+    const auto restored = SaveDocumentFromJson(app, *old, &error); TEST_ASSERT_(restored, "%s", error.c_str());
+    TEST_CHECK(JsonFromSaveDocument(app, *restored) == text);
+    bool fFleet = false;
+    for (auto &segment : std::get<SAVEVALUE::ARRAY>((*value)["segments"].value))
+        for (auto &record : std::get<SAVEVALUE::ARRAY>(segment["records"].value)) {
+            // All encoding hints are optional for hand-authored documents.
+            std::get<SAVEVALUE::OBJECT>(record.value).erase("encoding");
+            if (record.At("type").String() != "fleet") continue;
+            auto &data = record["data"];
+            TEST_CHECK(!std::get<SAVEVALUE::OBJECT>(data.value).contains("shipMask"));
+            std::get<SAVEVALUE::ARRAY>(data["ships"].value)[0] = SAVEVALUE(std::int64_t{300});
+            if (std::get<SAVEVALUE::OBJECT>(data.value).contains("cargo"))
+                std::get<SAVEVALUE::ARRAY>(data["cargo"].value)[0] = SAVEVALUE(std::int64_t{100000});
+            fFleet = true;
+        }
+    TEST_CHECK(fFleet);
+    const auto edited = JsonFromSaveValue(*value); TEST_ASSERT(edited);
+    const auto parsed = SaveDocumentFromJson(app, *edited, &error); TEST_ASSERT_(parsed, "%s", error.c_str());
+    const auto expanded = ExpandSaveValue(app, *value);
+    for (const auto &segment : std::get<SAVEVALUE::ARRAY>(expanded.At("segments").value))
+        for (const auto &record : std::get<SAVEVALUE::ARRAY>(segment.At("records").value))
+            if (record.At("type").String() == "fleet") TEST_CHECK(record.At("data").At("byteCounts").Number() == 0);
+    auto invalid = *value;
+    auto &record = std::get<SAVEVALUE::ARRAY>(std::get<SAVEVALUE::ARRAY>(invalid["segments"].value)[0]["records"].value)[0];
+    record["encoding"] = SAVEVALUE::Object(); record["encoding"]["/unknown"] = SAVEVALUE(std::int64_t{0});
+    TEST_CHECK(!SaveDocumentFromJson(app, *JsonFromSaveValue(invalid)));
+}
+
+TEST_LIST = {{"heap checkpoint preserves original addresses on rollback and releases retired blocks on commit", test_game_checkpoint_heap_ownership},
+             {"failed generation restores memory and RNG in all formats without a caller reload", test_failed_generation_restores_memory},
+             {"failed turn publication restores family and backups before retry", test_failed_generation_restores_family},
+             {"CBOR values follow RFC 8949 and reject malformed input", test_cbor_values},
+             {"editable schema derives bookkeeping and accepts version 1", test_editable_save_fields},
+             {"CBOR game files round trip, validate and switch formats", test_cbor_save_pipeline},
+             {"JSON retains partial template commands and player messages", test_json_partial_commands_and_messages},
+             {"JSON game files round trip, validate and switch formats", test_json_save_pipeline},
+             {"owned documents survive game teardown and preserve binary behavior", test_owned_save_documents},
+             {"owned capture restores scopes and retains compatibility payloads", test_owned_save_capture_scope},
+             {"appended turn retains its first segment and loads the latest", test_FWriteDataFile_appends_turn_segment},
+             {"orders output preserves command order and failure state", test_FWriteLogFile_sequence_and_failure},
+             {"data preparation updates generated orders without output", test_PrepareDataFile_without_output},
+             {"obscured planet output never mutates the live starbase", test_FWriteDataFile_obscured_copy},
+             {"battle disclosure precedes each write and stops on failure", test_WriteBattles_prepares_each_disclosed_battle},
+             {"loader admits filenames before state and I/O changes", test_LoadGame_filename_admission},
              {"orders writer admits filenames before state and I/O changes", test_WriteLog_filename_admission},
              {"loader inputs survive shared-buffer changes and replay complete orders", test_LoadGame_owned_inputs},
              {"load rejects unavailable size instead of matching error sentinels", test_Load_requires_size_result}, {"thing records retain exact encrypted bytes and seed consumption", test_WriteRtThing_bytes},

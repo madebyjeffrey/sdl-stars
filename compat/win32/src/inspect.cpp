@@ -1,18 +1,31 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Logical-window inspection for the native UI and in-process tutorial harness. */
-#include "internal.h"
+import stars.win32;
 #include <algorithm>
 #include <limits>
 #include <utility>
 #include <iterator>
-#include <stars_compat.h>
-#include <commctrl.h>
 #include <cinttypes>
 #include <span>
 #include <string>
 #include <string_view>
 #include <new>
 #include <stdexcept>
-#include "native.h"
+import stars.native;
 #include "inspect_styles.h"
 
 static std::uint64_t idInspector;

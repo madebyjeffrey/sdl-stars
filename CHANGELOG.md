@@ -6,6 +6,345 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** A complete mobile ship design saved with zero slots
+  regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
+
+- **Host results:** Terraforming ignores climate endpoints that clamp to
+  the planet's current value. A paid order can still improve another axis
+  when one axis has already reached its limit (#159).
+
+- **Host results:** After a warp-10 reactor accident, the surviving fleet
+  uses its current fuel and composition to calculate range and spending (#161).
+
+- **Host results:** Malformed production entries have bounded design lookups
+  and cannot block the next valid order or consume minerals (#162).
+
+- **Host results:** A queued ship or starbase canceled during hosting
+  because its prerequisites are missing leaves that turn's minerals and
+  resources available for other production (#150).
+
+- **Host results:** Mineral packet impacts calculate large colonies’
+  casualties without overflowing the population and damage product (#153).
+
+- **Host results:** An empire eliminated during the turn loses its technology
+  points before ranking. A sole survivor receives a victory notice even with
+  a score of zero. If everyone is eliminated, every seat receives a defeat
+  notice (#154). The first affected native regression checkpoints are
+  smallai4 at turn 80,
+  oneai1 at 100, and oneai5, oneai6 and smallai6 at 150.
+
+- **Host results:** Large fleets keep their minesweeping power when the total
+  exceeds the range of the signed sweep field (#155).
+
+- **Host results:** The landing queue grows with the number of fleets, so
+  simultaneous colonization counts every fleet when more than 1,000 land
+  in the same turn (#151).
+
+- **Host results:** Ground combat and settlement calculate casualty ratios
+  without overflowing the intermediate products on large landings (#152).
+
+- **Host results:** Forced hosting stops when a current orders file fails
+  to load. The host preserves the current game and submissions for retry
+  (#149).
+
+- **Host results:** A scrap order in deep space is canceled if there is no
+  room for its first salvage packet. Hosting continues and the fleet keeps
+  its cargo (#146).
+
+- Host validation returns failure when the host save cannot be opened (#144).
+
+- Batch hosting returns failure if a later batch entry is rejected after
+  earlier games have advanced (#143).
+
+- **Host results:** Standing follow orders carry the lead fleet's waypoint
+  through the entire convoy regardless of fleet ID order (#112).
+
+- **Host results:** A mine layer that enlarges an existing field and creates
+  a field of another type reports each result separately (#114). The last
+  free minefield slot is available even if a wormhole follows the fields
+  in the object list (#121).
+
+- **Host results:** Simultaneous landings count the strongest losing force
+  when determining the winner's colonization casualties (#119).
+
+- **Host results:** Set Amount rechecks excess cargo after other fleets
+  unload, so late deliveries do not change the departing load (#124).
+
+- **Host results:** Space Dock and Space Station completion notices report
+  their shipbuilding limits (#111). Fleets delayed by the battle stack limit
+  receive an explanation in their owner's turn (#123).
+
+- The host reports valid draft orders as partially done and waits for the
+  player to submit before conditional generation (#115).
+
+- Home, End, Up and Down navigate the fleet battle-plan dropdown.
+  Return applies the highlighted plan, and Escape cancels the open list (#108).
+
+- The game library imports combined turns after a missed deadline and opens the
+  player at the latest year (#107).
+
+- The Progress Timeline chart menu accepts clicks and keyboard selections on
+  macOS (#99).
+
+- The scanner's measuring tape releases capture when the button that started
+  the drag is released. Middle-button and Shift+right-button drags both work
+  (#101).
+
+- Fleet reports show the quantity and units for Load Exactly transport orders
+  (#102).
+
+- Fleet reports show the selected percentage once for Fill Up to and Wait for
+  transport orders (#103).
+
+- Fleet reports show the current fuel wait instead of the next waypoint's
+  task while the fleet is waiting for fuel (#104).
+
+- **Host results:** Cybertron skips offensive mineral-packet targets marked
+  Friend by the sender (#105).
+
+- **Host results:** Packet terraforming sends the colony notice to the colony
+  owner. The packet sender receives the sender's notice (#110).
+
+- **Host results:** Planet transport orders are canceled if the fleet is out of
+  orbit, preventing remote cargo transfers and divergent turn results (#106).
+
+- Clearing a game's report now preserves dots in its directory path and
+  removes the intended `.chk` file (#98).
+
+- The message pane stays responsive when a long private message needs a
+  scrollbar. Repainting the edit preserves its scroll position (#97).
+
+- New Game releases the library name after a failed initial write, including
+  when the failed creation leaves a save journal with no previous game files.
+  Journals with recoverable data are preserved (#96).
+
+- Save and Save & Submit can be retried after a blocked orders or history file
+  is cleared. `NATIVEFAMILY` recovers the failed save journal even when the
+  active game still holds the family lock (#95).
+
+- Conditional hosting (`-t`) loads each game before checking its submitted
+  orders. Single games and batch entries wait for current human submissions,
+  including when an older submission is redelivered (#94, #100). A host-file
+  load failure exits with status 2.
+
+- The Race Wizard growth arrows now bypass habitat immunity checks. Clicking
+  either arrow previously read beyond the three habitat axes.
+
+- Hosted turn generation now creates missing player turn files when advancing a host-only or partial game.
+
+- Added PascalCase C++ wrappers for labels, panels, group boxes, radio groups,
+  numeric edits, scrollbars, scrolling panels and tab strips/pages. Stack and
+  grid layouts share measurement with custom game controls. `NewPlanNameDlg`
+  now arranges its fields and buttons automatically; `RelationsDlg` uses a
+  standard group frame, and the planet pane shares scrolling geometry.
+  Nested control-parent panels participate in dialog Tab navigation. Existing
+  cargo parsing, game rules and save formats remain unchanged.
+
+- Completed the Battle Lab tactics increments: named independent program copies,
+  paired A/B experiments with resumable saved reports and text export, and a VCR
+  decision inspector using captured programs. Compound AND/OR/NOT conditions,
+  enemy range/weapon reach, per-group states, guarded transitions and round timers
+  share one model across text, ladder and function-block views. Schema 3 reads
+  existing versions 1/2; engine fingerprints guard report replay/resume. Ordinary
+  game combat and game-file layouts are unchanged.
+
+- Battle Lab now supports repeatable batches with saved seed schedules, immutable
+  run inputs, survivor/resource-loss summaries and individual trial replay.
+  Fleet programs and per-design overrides select native tactics and target
+  categories from ordered round/ship/shield conditions. Ladder, function-block
+  and text views edit the same validated program; decision traces explain each
+  round's rule. The lab library writes schema 2 and reads schema 1. Normal game
+  battle orders and game-file records are unchanged.
+
+- `PaintEdit` now updates multiline scrollbar ranges without invalidating the
+  control during its own paint. The former repaint loop could starve timers and
+  leave presented text stale, including in the Battle Lab program and batch
+  dialogs. A regression checks that painting a multiline edit leaves no pending
+  invalid region.
+
+- Runtime structures now use Boolean flags and ordinary unsigned fields for
+  246 former bitfields. Values outside their original widths are rejected by
+  record encoders instead of being silently truncated; file layouts remain
+  unchanged. `FBuildObject`, `CMaxMines`, `CMaxFactories` and production forecasts
+  explicitly limit installations to 4095. Battle countdowns and starbase-design
+  counts use ordinary decrements, preserving the subtraction previously hidden
+  in bitfield overflow. Native planet arrays can exceed 64 KiB and still support
+  generation rollback. Valid-value contracts and frozen catalog images are
+  checked independently of expanded native layouts. Native and host regressions
+  each match 519 checkpoints through turn 150, with 29 unused-storage warnings
+  and zero differences/errors; no baseline changed.
+
+- `GenerateFleetDlg` now centres the fleet preview over the workbench on each
+  opening instead of using the resource template's screen position (0, 0).
+  The smoke test checks placement again after moving the owner window.
+
+- JSON and CBOR gameplay loading and saving now use owned record cursors instead
+  of temporary binary images. Existing disclosure, replay, marking and appended
+  turn behavior remains shared with the binary loaders. `FGenerateTurn` restores
+  session values, random seeds and original heap addresses after failure, so
+  callers can retry without reloading recovered files. Successful generation and
+  binary record layouts remain unchanged; no regression baseline was changed.
+
+- Battle Lab now generates fleets for the selected player, with size, combat
+  style, hull mix and economy options, a live preview and repeatable variations.
+  Generated designs obey race/technology restrictions, resource budgets and
+  whole-battle replay limits. Use fleet replaces that player's fleet; cancelling
+  preserves it. Existing library entries, replays, combat rules and game-file
+  records are unchanged. Generated ships remain editable and can be saved normally.
+
+- Owner-drawn list selection and focus now preserve the two-pixel recessed
+  border. `FDrawOwnerList` clips callbacks inside the frame, preventing the
+  component palette's selection indicator from flattening it between paints.
+  A pixel regression covers focus gain/loss and selection for both border styles.
+- The Battle Lab now registers the game's component-information popup class.
+  Right-clicking either the icon or name in the designer shows that part's
+  actual statistics. `FakeListProc` hit-tests displayed row rectangles, including
+  smooth-scroll offsets, and ignores blank space instead of reusing a selection.
+
+- Added File → Save Format preferences and CBOR alongside binary 2.85 and JSON.
+  JSON schema 2 derives encoding counts, masks and lengths while optional hints
+  preserve exact conversion; schema 1 remains readable. Saves now use recoverable
+  family transactions, including backups, with cross-process locking and recovery
+  after an interrupted host. `FGenerateTurn` now treats output and backup failures
+  as failures instead of reporting a successful partially written turn.
+  Batch generation stops with exit status 2; the desktop stops repeated generation
+  or waiting when the required save fails.
+  Successful turn generation and binary record layouts remain unchanged.
+  Native, host, JSON and CBOR regressions each match all 519 checkpoints;
+  no scenarios or turns moved. Both structured formats preserve all 655 corpus
+  files byte-for-byte through conversion back to binary.
+
+- Battle Lab now shows ship groups in a visual grid, with click/plus adding,
+  double-click editing, player rosters and allied teams for up to 16 players.
+  A persistent JSON library stores independent ship designs and complete battle
+  setups, including unfinished drafts. It shares the game's JSON codec and
+  native file services, with staged writes, external-change detection and
+  protection against concurrent workbench writers. Combat rules and game-file
+  records are unchanged; programmable AI remains future work.
+
+- `CompatRouteEvent` now preserves SDL wheel deltas for natural scrolling.
+  It previously negated events marked `SDL_MOUSEWHEEL_FLIPPED`, undoing the
+  macOS scroll-direction preference. Input tests cover both axes and smooth
+  list movement in both directions; ordinary wheel events are unchanged.
+  All 32 selected desktop checks pass; native regression matches all 519
+  checkpoints with no scenarios or turns moved.
+
+- `CompatListProc` now scrolls by pixels and retains fractional wheel input.
+  Previously small Magic Mouse/touchpad events were discarded and larger
+  events jumped three whole rows. Tall component tiles now scroll at text-list
+  speed; painting, selection and item rectangles share the partial-row offset.
+  `FTrackSlot` takes its preview origin from the displayed item rectangle.
+  Keyboard and scrollbar row commands still align to whole items.
+  Native regression matches all 519 checkpoints; no scenarios or turns moved.
+
+- Save documents now support JSON schema 1 alongside unchanged binary 2.85.
+  Commands, messages, battle continuations, AI history and universe data use
+  shared named-field models. `--save-format=json|binary` selects output; loading
+  and managed-library inspection detect either format. `stars-host --convert-save`
+  converts existing files without regenerating state or salts. The format API
+  and JSON runtime writes validate, stage and atomically replace individual files;
+  binary remains the default. Turn-generation rules and baselines are unchanged.
+
+- Designer and VCR movement labels now use UTF-8 character strings. The old
+  byte table contained legacy fraction codes and passed an unsigned pointer
+  to the typed `%s` formatter, producing unreadable Initiative/Moves values.
+  The workbench smoke test covers every movement label.
+- The Battle Lab designer initially focuses its component list. Cocoa modal
+  sessions now preserve each window's previous level while retaining modal
+  input handling, so ordinary dialogs do not acquire a floating window level.
+  Native screenshot-preview ordering still needs desktop confirmation.
+
+- `FTrackSlot` now displays the dragged component in a temporary child above
+  the designer's controls. The old background blits let the component list
+  cover the preview and could restore stale pixels after repainting. Preview
+  cleanup releases the window and mouse capture before applying the drop.
+  The smoke test checks both over-list and over-hull previews at 1x/2x, waits
+  for capture/rendered frames and checks that no preview remains after release.
+  Native and host regression each match all 519 checkpoints; no scenarios or
+  turns moved.
+
+- Initial window display now invalidates and paints all visible descendants;
+  `HwndCreateDialog` also prepares nested controls before presenting its frame.
+  Previously an initialization-time validation could leave a scrollbar's
+  empty black canvas in the first displayed frame. A pixel regression covers
+  a nested list scrollbar before the message loop runs. Game rules and file
+  formats are unchanged. Native regression matches all 519 checkpoints;
+  no scenarios or turns moved.
+
+- Added owned save documents for host/player state, orders and history, with
+  typed main records, optional knowledge and explicit 2.85 compatibility
+  payloads. Existing binary writers use the shared adapter; documents can also
+  be read and rewritten independently of live game heaps, retaining appended
+  segments and exact bytes. JSON and format selection remain future work.
+  Native and host regression each match all 519 checkpoints; no scenarios or
+  turns moved.
+
+- `FGetMouseMove` and `FGetRMouseMove` now dispatch pending paints while
+  tracking a drag. Discarding them left child scrollbars invalid and prevented
+  SDL from presenting the ship designer's dragged component until release.
+  The Battle Lab test now checks a presented preview while the mouse is held
+  and the component scrollbar when opening the designer. Native regression
+  matches all 519 checkpoints; no scenarios or turns moved.
+
+- Separated save preparation, per-battle disclosure and orders-template updates
+  from binary record emission, preserving file format 2.85 and operation order.
+  See [save pipeline](docs/SAVE-PIPELINE.md) for the remaining work before JSON.
+
+- `FWriteDataFile` now writes obscured planets from a copy. Previously it hid
+  the live starbase temporarily, and a write exception could leave it hidden
+  and produce an incorrect host recount. Success and injected-failure tests
+  now verify that the live planet is unchanged during output. Native and host
+  regression each match all 519 checkpoints; no scenarios or turns moved.
+
+- Battle Lab now opens the game's visual ship designer from **Add design** and
+  **Edit design**. It applies the fleet's race/technology restrictions and keeps
+  chosen ship images. Cancel preserves the fleet; accepting a design does not
+  write game orders or alter the previous replay. Existing combat rules and
+  game-file records are unchanged. Native and host regression each match all
+  519 checkpoints; no scenarios or turns moved.
+
+- Added `stars-battle-lab`, a separate SDL battle workbench with two editable
+  fleets, predefined race/technology restrictions, resource budgets, ordinary
+  battle plans, repeatable seeded simulation and the existing VCR. Setups are
+  session-only in this first version. Its C++20 `stars.battlelab` module uses
+  the production combat engine; game rules and file formats are unchanged.
+  Native and host regression each match all 519 checkpoints; no scenarios or
+  turns moved. See [Battle Lab](docs/BATTLE-LAB.md).
+
+- `TrackMenu` now retains the selected command ID for `TPM_RETURNCMD`.
+  Its Boolean return type previously reduced every nonzero command to 1.
+  Popup selection, cancellation and teardown contracts cover the fix.
+  Turn generation and game-file formats are unchanged; native and host
+  regression each match all 519 checkpoints with no scenarios or turns moved.
+
+- `FCompatModalInputTarget` now accepts input to popups owned by the active
+  macOS modal dialog. Previously combo-list clicks were discarded because the
+  popup has a separate SDL window, blocking Continue, designer and new-game
+  workflows. A direct SDL input test also verifies unrelated windows remain
+  blocked. Turn generation and game-file formats are unchanged; native and
+  host regression each match all 519 checkpoints with no scenarios or turns moved.
+
+- `FExportLibraryOrders` now preserves the formatted filter length separately
+  from the default extension length. Previously its save chooser received a
+  truncated filter and could not export orders. The file-workflow test now
+  fails promptly on unexpected message boxes instead of timing out.
+  Turn generation and game-file formats are unchanged; native and host
+  regression each match all 519 checkpoints with no scenarios or turns moved.
+
+- Removed desktop map printing: File/Print Map, PDF export and physical-printer
+  submission are no longer available. Removed the printing backend, its tests
+  and Cairo/Poppler/CUPS build requirements. Game-file formats and turn
+  generation are unchanged. Native and host regression each match all 519
+  checkpoint files; no scenarios or turns moved.
+
+- `FZipLibraryDirectory` now removes a failed export's temporary file only after
+  successfully creating it. Previously, exhausting temporary-name retries could
+  delete another writer's file, and a truncated temporary pathname could delete
+  the existing destination archive. Failure preserves occupied candidates and
+  existing exports; owned temporary files are still cleaned up. This does not
+  change turn generation or game-file formats. Native and host regression each
+  match all 519 checkpoint files; no scenarios or turns moved.
+
 - RDL variant `apply` now retains and validates the enclosing union type before
   returning a record constructor result. Direct projections previously bypassed
   union requirements, and nested generic inference treated a case name as an
@@ -386,6 +725,9 @@ produce different results from a 2.6j host for the same turn.
   exception and could not take ownership. Initialization stops at the first
   pending failure; successful creation and modal return values are unchanged.
 
+- `TrackMenu` now preserves the selected popup command ID when a caller requests
+  `TPM_RETURNCMD`. Previously every successful selection returned 1.
+
 - `TrackMenu` suppresses command delivery and selected-ID returns when popup
   teardown fails. Previously a failing `WM_UNINITMENUPOPUP` callback still queued
   `WM_COMMAND` after selection. Capture and popup cleanup finish before failure
@@ -645,6 +987,8 @@ produce different results from a 2.6j host for the same turn.
   submission state when saving orders or history fails. Previously Return to
   Library unloaded the game after a failed Save or Save & Submit. Simulation
   results and all native regression baseline scenarios remain unchanged.
+
+- Game import reads external folders through a private snapshot, including folders with read-only permissions.
 
 - `FImportSubsequentTurn` now installs a player’s first standalone turn using
   the matching managed universe, including host-only games. Previously it

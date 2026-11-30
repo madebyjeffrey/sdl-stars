@@ -1,13 +1,30 @@
-#include "common.h"
-#include "appstate.h"
-#include "text_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "alert_io.h"
-#include "capacity_io.h"
-#include "record_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 
 std::uint16_t mpicolgrbitBU[12] = {255, 255, 255, 255, 255, 255, 255, 8, 16, 32, 64, 128};
 
@@ -164,10 +181,8 @@ TASKNAMERESULT PszGetTaskName(APPSESSION &app, FLEET *lpfl) {
     if (ord.fValidTask) {
         switch (ord.grTask) {
         case grTaskXfer:
-            for (i = 0; i < 4; i++) {
-                if (ord.txp.rgia[i].iAction() == iActionWaitPercent)
-                    goto LShowTask;
-            }
+            if (FDestIsWP0(lpfl))
+                goto LShowTask;
             break;
         case grTaskColonize:
         case grTaskMerge:
@@ -244,21 +259,25 @@ LShowTask:
             case iActionWaitPercent:
                 fPercent = 1;
                 /* fallthrough */
+            case iActionLoadExact:
             case iActionUnloadExact:
             case iActionSetAmount:
-            case iActionSetWaypoint:
+            case iActionSetWaypoint: {
                 szCatalogPsz = TextIO().pfnCompressed(app, ids);
                 psz = szCatalogPsz.data();
                 pchEnd = std::find(szCatalogPsz.begin(), szCatalogPsz.end(), 0);
                 cch = static_cast<std::size_t>(pchEnd - szCatalogPsz.begin());
-                if (pchEnd == szCatalogPsz.end() || cch < 3) return {SzReportLabel(psz), icr};
-                psz[cch - 3] = 0;
+                const std::string_view szAction{psz, cch};
+                const std::string_view szSuffix = fPercent ? " %..." : "...";
+                if (pchEnd == szCatalogPsz.end() || !szAction.ends_with(szSuffix)) return {SzReportLabel(szAction), icr};
+                psz[cch - szSuffix.size()] = 0;
                 if (fPercent) {
                     CchSprintf(app.state.szWork, "%s %d%%", psz, ord.txp.rgia[icr].cQuan());
                 } else {
                     CchSprintf(app.state.szWork, icr == 4 ? "%s %dmg" : "%s %dkT", psz, ord.txp.rgia[icr].cQuan());
                 }
                 return {SzReportLabel(app.state.szWork), icr};
+            }
             default:
                 return {SzReportLabel(app.state.szDblDash), icr};
             }

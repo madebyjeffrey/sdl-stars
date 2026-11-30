@@ -1,26 +1,40 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Exercise the shared WinMain, embedded resources and actual title painting. */
-#include "win.h"
-#include "appstate.h"
+import stars.ui;
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "../../src/core/alert_io.h"
-#include "../../src/core/player_choice_io.h"
-#include "../../src/ui/desktop_choice_io.h"
-#include "../../compat/win32/src/choice_io.h"
-#include "../../compat/win32/src/chooser_io.h"
-#include "../../compat/win32/include/file_selection.h"
-#include "../../compat/win32/src/render_io.h"
-#include "../../compat/win32/src/window_io.h"
-#include "../../compat/win32/src/path_io.h"
-#include "../../compat/win32/src/folder_io.h"
-#include "../../src/core/record_io.h"
+import stars.errors;
+import stars.win32;
 
-#include "native_publish.h"
+import stars.filesystem;
 #include <limits>
-#include <stars_compat.h>
-#include "internal.h"
 #include <SDL3/SDL.h>
 #include <iterator>
 #include <stdio.h>
@@ -127,7 +141,8 @@ static BOOL FTestLibraryTimestamp(APPSESSION &app, long long *plPlayed) {
 
 static BOOL fChecked, fPassed;
 static BOOL fSwitchCancelSent;
-static int cSwitchLogWrites, cSwitchHistoryWrites;
+static int cSwitchLogWrites, cSwitchHistoryWrites, cSwitchFailureAlerts;
+static std::string szSwitchFailureAlert;
 static int cAlerts;
 static BOOL fConflictRestoreAlert;
 static UINT_PTR idTimer;
@@ -1533,6 +1548,7 @@ INT_PTR StarsTest_AskSaveDialog(HWND hwnd, UINT message, WPARAM wParam, LPARAM l
 
 int16_t StarsTest_AlertSz(APPSESSION &, std::string_view sz, int16_t mbType) {
     const std::string szText{sz};
+    if (PszCompatEnvironment("STARS_CLIENT_SWITCH_FAIL_SAVE")) szSwitchFailureAlert = szText;
     if (fRejectRacePassword) return IDOK;
     if (PszCompatEnvironment("STARS_CLIENT_RACE_VERSION_TEST") && strstr(szText.c_str(), "was unable to save your race data file")) {
         fRaceVersionSaveFailed = 1;
@@ -2906,8 +2922,13 @@ static void  CheckStartup(HWND hwnd, UINT msg, UINT_PTR id, DWORD dwTime) {
                     app.state.gd.fSubmit = 0;
                     ui::SendMessage(app.lpui->hwndFrame, win32::WM_COMMAND, IDM_FILE_RETURN_TO_TITLE, 0);
                     if (win32::IsWindow(app.lpui->hwndTitle) || app.state.lpPlanets != lpPlanetsBefore || app.state.idPlayer != idPlayerBefore ||
-                        !app.state.game.fDirty || app.state.gd.fSubmit || app.state.rgplr[app.state.idPlayer].iTechNow() != iResearch || cAlerts != 2)
+                        !app.state.game.fDirty || app.state.gd.fSubmit || app.state.rgplr[app.state.idPlayer].iTechNow() != iResearch || szSwitchFailureAlert.find(szBlocked) == std::string::npos) {
+                        fprintf(stderr, "Failed %s write: player %d/%d, same planets %d, dirty %d, submitted %d, research %d/%d, alert [%s]\n",
+                                pszFailure, app.state.idPlayer, idPlayerBefore, app.state.lpPlanets == lpPlanetsBefore, app.state.game.fDirty,
+                                app.state.gd.fSubmit, app.state.rgplr[idPlayerBefore].iTechNow(), iResearch, szSwitchFailureAlert.c_str());
                         goto LDone;
+                    }
+                    cSwitchFailureAlerts = cAlerts;
                     if (RemoveNativePath(szBlocked) != 0) goto LDone;
                     puts("Failed save preserves the active player and pending research; retrying the save");
                 }
@@ -3263,7 +3284,8 @@ int main(void) {
            cAlerts == (PszCompatEnvironment("STARS_CLIENT_GAME_DELETE_MODE") &&
                        !strcmp(PszCompatEnvironment("STARS_CLIENT_GAME_DELETE_MODE"), "failure") ? 1 :
                        PszCompatEnvironment("STARS_CLIENT_HOST_LIBRARY_TEST") ? 5 :
-                       PszCompatEnvironment("STARS_CLIENT_LIBRARY_FAIL_WRITE") || PszCompatEnvironment("STARS_CLIENT_SWITCH_FAIL_SAVE") ? 2 :
+                       PszCompatEnvironment("STARS_CLIENT_SWITCH_FAIL_SAVE") ? cSwitchFailureAlerts :
+                       PszCompatEnvironment("STARS_CLIENT_LIBRARY_FAIL_WRITE") ? 2 :
                        PszCompatEnvironment("STARS_CLIENT_EXPORT_EXPECTED") ? 1 :
                        PszCompatEnvironment("STARS_CLIENT_IMPORT_INVALID_EXPECTED") ? 1 :
                        PszCompatEnvironment("STARS_CLIENT_IMPORT_UPDATE_EXPECTED") &&

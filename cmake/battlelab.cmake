@@ -1,0 +1,47 @@
+add_library(stars_battlelab STATIC src/core/battlelab.cpp src/core/battlelabstorage.cpp src/core/battlelabgenerate.cpp src/core/battlelabtactics.cpp src/core/battlelabcompare.cpp)
+target_link_libraries(stars_battlelab PUBLIC stars_module_battlelab stars_game_headers stars_options)
+target_compile_options(stars_battlelab PRIVATE -Wall -Wextra -Werror)
+
+if(STARS_BUILD_SDL_CLIENT)
+    add_executable(stars-battle-lab src/ui/battlelabmain.cpp)
+    target_link_libraries(stars-battle-lab PRIVATE stars_desktop stars_battlelab)
+    target_compile_options(stars-battle-lab PRIVATE -Wall -Wextra -Werror)
+    set_target_properties(stars-battle-lab PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    if(WIN32)
+        target_sources(stars-battle-lab PRIVATE res/app.rc)
+        target_include_directories(stars-battle-lab PRIVATE "${PROJECT_SOURCE_DIR}/res")
+    endif()
+endif()
+
+if(STARS_BUILD_TESTS)
+    add_executable(stars-test-battlelab tests/compat/battlelab.cpp)
+    target_link_libraries(stars-test-battlelab PRIVATE stars_battlelab)
+    if(STARS_BUILD_SDL_CLIENT)
+        target_compile_definitions(stars-battle-lab PRIVATE STARS_TEST_BATTLELAB=1)
+        target_link_libraries(stars-test-battlelab PRIVATE stars_desktop)
+    else()
+        target_sources(stars-test-battlelab PRIVATE src/host/hostui.cpp)
+        target_link_libraries(stars-test-battlelab PRIVATE stars_core)
+    endif()
+    add_test(NAME battlelab_contract COMMAND stars-test-battlelab)
+    set_tests_properties(battlelab_contract PROPERTIES LABELS "battlelab" TIMEOUT 60)
+    if(STARS_BUILD_SDL_CLIENT)
+        add_test(NAME battlelab_ui COMMAND stars-battle-lab --smoke-test)
+        set_tests_properties(battlelab_ui PROPERTIES LABELS "battlelab;client" TIMEOUT 60
+            ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;STARS_SDL_RENDERER=software")
+    endif()
+endif()
+
+# Saved comparisons must detect changes even between two dirty local builds.
+file(GLOB_RECURSE STARS_LAB_ENGINE_INPUTS CONFIGURE_DEPENDS
+    "${PROJECT_SOURCE_DIR}/src/core/*.cpp" "${PROJECT_SOURCE_DIR}/src/core/*.h"
+    "${PROJECT_SOURCE_DIR}/src/platform/*.cpp" "${PROJECT_SOURCE_DIR}/src/platform/*.h"
+    "${PROJECT_SOURCE_DIR}/src/modules/*.cppm" "${PROJECT_SOURCE_DIR}/data/*.yaml")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${STARS_LAB_ENGINE_INPUTS})
+set(STARS_LAB_ENGINE_HASH_INPUT "${CMAKE_CXX_COMPILER_ID};${CMAKE_CXX_COMPILER_VERSION};${CMAKE_SYSTEM_NAME};${CMAKE_SYSTEM_PROCESSOR};${STARS_BUILD_SDL_CLIENT};${CMAKE_BUILD_TYPE};${CMAKE_CXX_FLAGS};${CMAKE_CXX_FLAGS_DEBUG};${CMAKE_CXX_FLAGS_RELEASE};${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+foreach(STARS_LAB_ENGINE_FILE IN LISTS STARS_LAB_ENGINE_INPUTS)
+    file(SHA256 "${STARS_LAB_ENGINE_FILE}" STARS_LAB_ENGINE_FILE_HASH)
+    string(APPEND STARS_LAB_ENGINE_HASH_INPUT "${STARS_LAB_ENGINE_FILE_HASH}")
+endforeach()
+string(SHA256 STARS_LAB_ENGINE_HASH "${STARS_LAB_ENGINE_HASH_INPUT}")
+target_compile_definitions(stars_battlelab PRIVATE STARS_LAB_ENGINE_ID="${STARS_LAB_ENGINE_HASH}")

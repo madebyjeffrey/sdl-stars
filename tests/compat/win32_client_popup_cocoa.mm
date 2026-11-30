@@ -10,3 +10,13 @@ int FTestCocoaPopupBackground(void *lpWindow) {
                 window.isVisible, window.isOpaque, window.backgroundColor.alphaComponent);
     return !window.isVisible && !window.isOpaque && window.backgroundColor.alphaComponent == 0;
 }
+
+int FTestCocoaModalLevel(void *lpWindow) {
+    NSWindow *window = (__bridge NSWindow *)lpWindow;
+
+    if (!window) return 0;
+    if (window.level != NSNormalWindowLevel)
+        fprintf(stderr, "Designer modal window level: %ld (expected normal %ld)\n",
+                static_cast<long>(window.level), static_cast<long>(NSNormalWindowLevel));
+    return window.level == NSNormalWindowLevel;
+}

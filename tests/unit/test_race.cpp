@@ -1,14 +1,35 @@
+#include <algorithm>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <array>
 #include <string_view>
 #include <string>
-#include "record_io.h"
-#include "text_io.h"
 
 static int cRaceInputOpen;
 static std::string szRaceInputOpened;
@@ -31,9 +52,8 @@ static void OpenRaceInputAndMutate(APPSESSION &app, std::string_view psz, MdOpen
 }();
 
 #ifdef STARS_UI_SDL
-#include <stars_compat.h>
+import stars.win32;
 #include <SDL3/SDL_clipboard.h>
-#include "control_io.h"
 #endif
 
 static void test_RaceFile_owned_input(void) {
@@ -130,7 +150,7 @@ static int16_t FWriteLegacyRaceFixture(APPSESSION &app, char *szFile, int16_t ve
     RTBOF rtbof = {};
     std::byte rgbBof[cbWireBof];
     PLAYER plr;
-    uint8_t rgb[sizeof(PLAYER) + 80];
+    uint8_t rgb[cbWirePlayer + 80];
     uint8_t *pb;
     int16_t cOut;
     int16_t i;
@@ -145,8 +165,8 @@ static int16_t FWriteLegacyRaceFixture(APPSESSION &app, char *szFile, int16_t ve
     if (fPlural) strcpy(plr.szNames, szNames);
     icksum = IRaceChecksum(&plr);
 
-    memmove(rgb, &plr, offsetof(PLAYER, rgmdRelation));
-    pb = rgb + offsetof(PLAYER, rgmdRelation);
+    if (!FEncodePlayer(plr, std::as_writable_bytes(std::span(rgb)).first(cbWirePlayer))) return 0;
+    pb = rgb + cbWirePlayerPrefix;
     for (i = 15; i >= 0 && plr.rgmdRelation[i] == 0; i--) {
     }
     *pb++ = (uint8_t)(i + 1);
@@ -770,6 +790,13 @@ static void test_RaceWizardDlg2_paints_habitat_and_increases_growth(void) {
         TEST_CHECK(app.state.vplr.rgEnvVarMax[i] == envImmune);
     }
     DrawRace2(app, hwnd, NULL, -1);
+    TEST_CHECK(IrcRaceDlgHitTest(app, ptGrowth) == 15);
+    ptGrowth = {static_cast<std::int16_t>((rgrc[16].left + rgrc[16].right) / 2),
+                static_cast<std::int16_t>((rgrc[16].top + rgrc[16].bottom) / 2)};
+    TEST_CHECK(IrcRaceDlgHitTest(app, ptGrowth) == 16);
+    TEST_ASSERT(win32::PostMessageA(hwnd, win32::WM_LBUTTONUP, 0, win32::MAKELPARAM(ptGrowth.x, ptGrowth.y)));
+    TEST_CHECK(FTrackRaceDlg2(app, hwnd, ptGrowth, 0));
+    TEST_CHECK(app.state.vplr.pctIdealGrowth == pctGrowth);
     for (i = 0; i < 3; i++) {
         win32::CheckDlgButton(hwnd, IDC_IMMUNE_TO_GRAVITY + i, win32::BST_UNCHECKED);
         ui::SendMessage(hwnd, win32::WM_COMMAND, win32::MAKEWPARAM(IDC_IMMUNE_TO_GRAVITY + i, win32::BN_CLICKED),
@@ -791,7 +818,201 @@ static void test_IRaceChecksum_wire_image(void) {
     TEST_CHECK(IRaceChecksum(&plr) == 0x80c0);
 }
 
-TEST_LIST = {{"race file owns its filename across shared-buffer callbacks", test_RaceFile_owned_input},
+// A generated design must be playable and reproducible from its seed.
+static void test_random_race_designs(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    unsigned grTraits = 0;
+    bool fImmune = false, fBounded = false;
+    TEST_ASSERT(FStarsTestInit(app));
+    for (unsigned seed = 1; seed <= 256; ++seed) {
+        PLAYER design = vrgplrDef[0];
+        TEST_CASE_("seed %u", seed);
+        CchCopyUtf8(std::span{design.szName}, "Test society");
+        PLAYER control = design;
+        Randomize(app, seed);
+        CreateRandomRace(app, &design);
+        Randomize(app, seed);
+        CreateRandomRace(app, &control);
+        TEST_CHECK(std::string_view{design.szName} == "Test society");
+        TEST_CHECK(CAdvantagePoints(app, &design) >= 0);
+        TEST_CHECK(design.pctIdealGrowth >= 1 && design.pctIdealGrowth <= 20);
+        TEST_ASSERT(design.rgAttr[rsMajorAdv] >= 0 && design.rgAttr[rsMajorAdv] < raMax);
+        grTraits |= 1u << design.rgAttr[rsMajorAdv];
+        TEST_CHECK(design.pctIdealGrowth == control.pctIdealGrowth && design.grbitAttr == control.grbitAttr);
+        TEST_CHECK(std::ranges::equal(design.rgAttr, control.rgAttr));
+        for (int i = 0; i < 3; ++i) {
+            int min = design.rgEnvVarMin[i], max = design.rgEnvVarMax[i], ideal = design.rgEnvVar[i];
+            TEST_CHECK(min == control.rgEnvVarMin[i] && max == control.rgEnvVarMax[i] && ideal == control.rgEnvVar[i]);
+            if (ideal == envImmune) {
+                fImmune = true;
+                TEST_CHECK(min == envImmune && max == envImmune);
+            } else {
+                fBounded = true;
+                TEST_CHECK(0 <= min && min <= ideal && ideal <= max && max <= 100);
+            }
+        }
+    }
+    TEST_CHECK(grTraits == (1u << raMax) - 1 && fImmune && fBounded);
+}
+
+// The small galaxy distinguishes a normal homeworld start from the second
+// colonies granted to Packet Physics and Interstellar Traveler.
+static void CheckPrimaryTraitStartingWorlds(bool fTiny) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    constexpr std::int8_t rgTech[raMax][6] = {
+        {0,0,0,0,0,0}, {0,0,0,0,5,0}, {1,6,1,0,0,0}, {1,1,1,2,0,6}, {0,0,0,0,0,0},
+        {0,0,2,0,0,2}, {4,0,0,0,0,0}, {0,0,5,5,0,0}, {1,0,0,0,0,0}, {3,3,3,3,3,3}};
+    char szDir[cbTestPath], szPath[cbTestPath + 48], szDef[cbTestPath + 48];
+    std::array<int16_t, raMax> rgidHome{};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir(fTiny ? "tiny_trait_bonuses" : "all_primary_traits", szDir, sizeof(szDir)));
+    TEST_ASSERT(FWasRaceFile(app, szTestLiteral1.data(), 0) == 1);
+    const PLAYER base = app.state.vplr;
+    for (int i = 0; i < raMax; ++i) {
+        app.state.vplr = base;
+        app.state.vplr.rgAttr[rsMajorAdv] = static_cast<int8_t>(i);
+        app.state.vplr.pctIdealGrowth = 8;
+        if (fTiny) {
+            app.state.vplr.grbitAttr = static_cast<RaceTraitBits>(grbitRaceTech3 | grbitRaceCheapEngines | grbitRaceIFE | grbitRaceLowStartingPop);
+            app.state.vplr.rgAttr[rsUseLeftover] = static_cast<int8_t>(i % 5);
+            for (int j : {0, 2, 5})
+                app.state.vplr.rgAttr[rsTechBonus1 + j] = 0;
+        }
+        snprintf(app.state.vplr.szName, sizeof(app.state.vplr.szName), "Society %d", i);
+        snprintf(app.state.vplr.szNames, sizeof(app.state.vplr.szNames), "Societies %d", i);
+        TEST_ASSERT(CAdvantagePoints(app, &app.state.vplr) >= 0);
+        snprintf(szPath, sizeof(szPath), "%s%strait%d.r1", szDir, szDirSep, i);
+        TEST_ASSERT(FCreateFile(app, dtRace, iplrNone, szPath));
+        WriteRtPlr(app, &app.state.vplr);
+        WriteRtEof(app, IRaceChecksum(&app.state.vplr));
+        StreamClose(app);
+    }
+    snprintf(szDef, sizeof(szDef), "%s%sgame.def", szDir, szDirSep);
+    FILE *pf = fopen(szDef, "wb");
+    TEST_ASSERT(pf);
+    fprintf(pf, "Primary traits\r\n%d 3 1 3937\r\n0 0 0 0 0 1 0\r\n%d\r\n", fTiny ? 0 : 1, raMax);
+    for (int i = 0; i < raMax; ++i) fprintf(pf, "%s%strait%d.r1\r\n", szDir, szDirSep, i);
+    for (int i = 0; i < 8; ++i) fprintf(pf, "0\r\n");
+    fprintf(pf, "%s%sgame.xy\r\n", szDir, szDirSep);
+    TEST_ASSERT(fclose(pf) == 0);
+    TEST_ASSERT(GenNewGameFromFile(app, szDef));
+    DestroyCurGame(app);
+    snprintf(app.state.szBase, sizeof(app.state.szBase), "%s%sgame", szDir, szDirSep);
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    for (int i = 0; i < raMax; ++i) {
+        TEST_CASE_("primary trait %d", i);
+        const auto *lppl = LpplStarsTestHomeworld(app, i);
+        TEST_ASSERT(lppl);
+        rgidHome[i] = lppl->id;
+        TEST_CHECK(lppl->fStarbase);
+        const auto &plr = app.state.rgplr[i];
+        for (int j = 0; j < 6; ++j) {
+            int expected = rgTech[i][j];
+            if (fTiny && (j == 0 || j == 2 || j == 5))
+                expected = std::max(expected, i == raNone ? 4 : 3);
+            if (fTiny && j == 2) expected += 2;
+            TEST_CHECK_(plr.rgTech[j] == expected, "player %d field %d level %d, expected %d", i, j, plr.rgTech[j], expected);
+        }
+        if (fTiny) {
+            const int cPoints = std::min<int>(50, CAdvantagePoints(app, &app.state.rgplr[i]));
+            TEST_CHECK(lppl->rgwtMin[3] == 175);
+            TEST_CHECK(lppl->cMines == (i == raMacintosh ? 0 : 10 + (i % 5 == 2 ? cPoints / 2 : 0)));
+            TEST_CHECK(lppl->cFactories == (i == raMacintosh ? 0 : 10 + (i % 5 == 3 ? cPoints / 5 : 0)));
+            TEST_CHECK(lppl->cDefenses == (i == raMacintosh ? 0 : 10 + (i % 5 == 4 ? (cPoints + 5) / 10 : 0)));
+        }
+        const auto cOwned = std::count_if(app.state.lpPlanets, app.state.lpPlanets + app.state.cPlanet,
+                                          [i](const PLANET &p) { return p.iPlayer == i; });
+        TEST_CHECK(cOwned == (!fTiny && (i == raMassAccel || i == raStargate) ? 2 : 1));
+    }
+    TEST_ASSERT(FStarsTestGenerate(app));
+    for (int i = 0; i < raMax; ++i) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, i));
+        const auto *lppl = LpplStarsTestHomeworld(app, i);
+        TEST_ASSERT(lppl);
+        TEST_CHECK(lppl->id == rgidHome[i] && app.state.game.turn == 1 && app.state.idPlayer == i);
+        TEST_CHECK(app.state.rgplr[i].rgAttr[rsMajorAdv] == i);
+    }
+}
+
+static void test_primary_trait_starting_worlds(void) {
+    CheckPrimaryTraitStartingWorlds(false);
+}
+
+static void test_tiny_trait_bonuses(void) {
+    CheckPrimaryTraitStartingWorlds(true);
+}
+
+// These designs seed the 16-seat endurance campaign through the ordinary
+// race-file reader, including the first seat which cannot use a #AI entry.
+static void test_endurance_race_files(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    struct Entry { const char *name; RaceAttribute trait; AiRace ai; };
+    constexpr Entry roster[] = {
+        {"Amaranth", raCheapCol, idAiRobotoid}, {"Beryl", raStealth, idAiTurinDrone},
+        {"Caldera", raAttack, idAiAutomitron}, {"Dolomite", raTerra, idAiRototill},
+        {"Esker", raDefend, idAiAutomitron}, {"Fjord", raMines, idAiTurinDrone},
+        {"Garnet", raMassAccel, idAiCybertron}, {"Helix", raStargate, idAiRobotoid},
+        {"Indigo", raMacintosh, idAiMacinti}, {"Jasper", raNone, idAiRobotoid},
+        {"Kestrel", raCheapCol, idAiAutomitron}, {"Larch", raStealth, idAiTurinDrone},
+        {"Mica", raAttack, idAiRobotoid}, {"Nacre", raTerra, idAiRototill},
+        {"Onyx", raDefend, idAiAutomitron}, {"Pyrite", raMines, idAiRototill}
+    };
+    char szDir[cbTestPath], szPath[cbTestPath + 48];
+
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("endurance_races", szDir, sizeof(szDir)));
+    TEST_ASSERT(FWasRaceFile(app, szTestLiteral1.data(), 0) == 1);
+    const PLAYER base = app.state.vplr;
+    for (int i = 0; i < 16; ++i) {
+        const auto &entry = roster[i];
+        PLAYER plr = base;
+        plr.rgAttr[rsMajorAdv] = static_cast<int8_t>(entry.trait);
+        plr.pctIdealGrowth = i < 10 ? 9 : 12;
+        snprintf(plr.szName, sizeof(plr.szName), "%s", entry.name);
+        snprintf(plr.szNames, sizeof(plr.szNames), "%ss", entry.name);
+        TEST_ASSERT(CAdvantagePoints(app, &plr) >= 0);
+        plr.fAi = 1;
+        plr.idAi = entry.ai;
+        const int cVariants = entry.ai == idAiCybertron ? 2 : 1;
+        for (int variant = 0; variant < cVariants; ++variant) {
+            plr.lvlAi = variant ? lvlAiEasy : static_cast<AiLevel>(i % 4);
+            if (variant)
+                snprintf(szPath, sizeof(szPath), "%s%spacket-easy.r1", szDir, szDirSep);
+            else
+                snprintf(szPath, sizeof(szPath), "%s%srace%02d.r1", szDir, szDirSep, i + 1);
+            TEST_ASSERT(FCreateFile(app, dtRace, iplrNone, szPath));
+            WriteRtPlr(app, &plr);
+            WriteRtEof(app, IRaceChecksum(&plr));
+            StreamClose(app);
+            TEST_ASSERT(FWasRaceFile(app, szPath, 0) == 1);
+            const PLAYER &read = app.state.vplr;
+            TEST_CHECK(read.fAi && read.idAi == entry.ai && read.lvlAi == plr.lvlAi);
+            TEST_CHECK(read.rgAttr[rsMajorAdv] == entry.trait && read.pctIdealGrowth == plr.pctIdealGrowth);
+            TEST_CHECK(std::string_view(read.szName) == entry.name);
+        }
+    }
+}
+
+TEST_LIST = {{"sixteen distinct computer race designs round-trip for the endurance campaign", test_endurance_race_files},
+             {"seeded random designs are playable and repeatable", test_random_race_designs},
+             {"tiny game applies purchased technology, installations and population to all ten traits", test_tiny_trait_bonuses},
+             {"ten primary traits survive race creation, hosting and the returned turns", test_primary_trait_starting_worlds},
+             {"race file owns its filename across shared-buffer callbacks", test_RaceFile_owned_input},
              {"race file admits whole UTF-8 paths and bounds diagnostic text", test_RaceFile_input_bounds},
              {"race checksum uses the fixed 192-byte wire image", test_IRaceChecksum_wire_image},
              {"race attribute high bit", test_RaceGrbit_high_bit},
@@ -809,7 +1030,7 @@ TEST_LIST = {{"race file owns its filename across shared-buffer callbacks", test
              {NULL, NULL}};
 
 #ifdef STARS_UI_SDL
-#include "player_choice_io.h"
+import stars.core;
 static const PLAYERCHOICEIO ioRace = [] { PLAYERCHOICEIO io; io.pfnFPromptLegacyRacePassword = FStarsTestPromptLegacyRacePassword; return io; }();
 static PLAYERCHOICEIOSCOPE raceChoiceScope(ioRace);
 #endif

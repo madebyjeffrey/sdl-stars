@@ -1,15 +1,30 @@
-#include "common.h"
+#include <array>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "presentation_io.h"
-#include "production_io.h"
 #include <bit>
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "text_io.h"
 
 void InitProduction(APPSESSION &app, std::optional<std::span<PROD, 64>> rgprodInput) {
     std::int16_t  iWarp;
@@ -28,7 +43,7 @@ void InitProduction(APPSESSION &app, std::optional<std::span<PROD, 64>> rgprodIn
     } else {
         i = 2;
     }
-    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, 4, i, htOrd);
+    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, sizeof(PROD), i, htOrd);
     if (app.state.sel.pl.lpplprod) {
         HeapIO().pfnCopy(std::as_writable_bytes(std::span{app.state.lpplProdGlob->rgprod(), static_cast<std::size_t>(i)}), std::as_bytes(std::span{app.state.sel.pl.lpplprod->rgprod(), static_cast<std::size_t>(i)}));
     } else {
@@ -264,6 +279,10 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
     iItem = lpprod->iItem;
     cItem = lpprod->cItem;
     if (lpprod->grobj == grobjFleet) {
+        if (iItem >= 16 + 10) {
+            std::ranges::fill(rgCost, 0);
+            return;
+        }
         if (iItem >= iobjPacketGerm) {
             lpshdef = app.state.rglpshdefSB[iplr];
             iItem -= 16;
@@ -271,10 +290,12 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
         } else {
             lpshdef = app.state.rglpshdef[iplr];
         }
-        if (lpshdef[iItem].fFree) {
-            for (i = 0; i < 4; i++) {
-                rgCost[i] = 0;
-            }
+        // Hosting cancels unavailable designs through FBuildObject without
+        // charging this year's resources or minerals for their queued work.
+        if (lpshdef[iItem].fFree ||
+            (app.state.gd.fGeneratingTurn &&
+             ((!fStarbase && !lppl->fStarbase) || !ProductionIO().pfnBuildable(app, &lpshdef[iItem], iplr)))) {
+            std::ranges::fill(rgCost, 0);
             return;
         }
         GetTrueHullCost(iplr, &lpshdef[iItem].hul, rgCosts);
@@ -353,7 +374,7 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
         }
-    } else {
+    } else if (!app.state.gd.fGeneratingTurn || lpprod->grobj == grobjPlanet) {
         switch (iItem) {
         case iobjFactory:
         case mdIdleFactory:
@@ -459,6 +480,10 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
         }
+    } else {
+        // Preserve legacy pseudo-object quotes outside turn generation.
+        std::ranges::fill(rgCost, 0);
+        return;
     }
     if (!fOnlyOne) {
         for (i = 0; i < 4; i++) {
@@ -489,7 +514,7 @@ PRODUCTIONESTIMATE EstimateItemProdSched(APPSESSION &app, PLANET *lppl, PLPROD *
         lpplprod = lppl->lpplprod;
     }
     pl = *lppl;
-    pl.lpplprod = LpplAlloc<PLPROD>(app, 4, lpplprod->iprodMax, htOrd);
+    pl.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), lpplprod->iprodMax, htOrd);
     HeapIO().pfnCopy(std::as_writable_bytes(std::span{pl.lpplprod->rgprod(), static_cast<std::size_t>(lpplprod->iprodMac)}), std::as_bytes(std::span{lpplprod->rgprod(), static_cast<std::size_t>(lpplprod->iprodMac)}));
     pl.lpplprod->iprodMac = lpplprod->iprodMac;
     iMac = lpplprod->iprodMac;
@@ -550,11 +575,11 @@ PRODUCTIONESTIMATE EstimateItemProdSched(APPSESSION &app, PLANET *lppl, PLPROD *
                     switch (lpprod->iItem) {
                     case iobjMine:
                     case mdIdleMine:
-                        pl.cMines += cBuilt;
+                        pl.cMines = static_cast<std::uint16_t>((std::clamp<int>)(pl.cMines + cBuilt, 0, PLANET::cInstallationsMax));
                         break;
                     case iobjFactory:
                     case mdIdleFactory:
-                        pl.cFactories += cBuilt;
+                        pl.cFactories = static_cast<std::uint16_t>((std::clamp<int>)(pl.cFactories + cBuilt, 0, PLANET::cInstallationsMax));
                     }
                 }
                 if (static_cast<std::int16_t>(mdStatus) >= mdProdStatSome)

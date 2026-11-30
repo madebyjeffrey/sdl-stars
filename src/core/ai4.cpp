@@ -1,12 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "production_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
 
 void DoCyberAiTurn(APPSESSION &app, std::span<PROD, 64> rgprod) {
     AISHDEFSTATUSRESULT shdefStatus;
@@ -1214,7 +1232,8 @@ std::int16_t FEnumPktAttack(APPSESSION &app, PLANET *lpplSrc, PLANET *lpplTest) 
     dOffsetPlanTemp = app.state.game.cPlanMax * 2 + 2;
     lpciPlan = CivFromLp(app, app.state.vlpbAiData + 2);
     plMinMax = app.state.vlpbAiData + (dOffsetPlanTemp + app.state.game.cPlanMax * 2);
-    if (lpplTest->iPlayer == app.state.idPlayer || lpplTest->iPlayer == iplrNone || lpciPlan.At(lpplTest->id).iPktTarget() > 0 ||
+    if (lpplTest->iPlayer == app.state.idPlayer || lpplTest->iPlayer == iplrNone ||
+        app.state.rgplr[app.state.idPlayer].rgmdRelation[lpplTest->iPlayer] == 1 || lpciPlan.At(lpplTest->id).iPktTarget() > 0 ||
         RaceQueryIO().pfnStat(&app.state.rgplr[lpplTest->iPlayer], rsMajorAdv) == raMacintosh) {
         return 0;
     }

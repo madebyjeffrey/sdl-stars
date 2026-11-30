@@ -36,7 +36,7 @@ set_tests_properties(sdl_smoke_software PROPERTIES LABELS compat TIMEOUT 30
 foreach(STARS_UTF8_TEST utf8 profile)
     add_executable(stars-compat-${STARS_UTF8_TEST} "${PROJECT_SOURCE_DIR}/tests/compat/win32_${STARS_UTF8_TEST}.cpp")
     target_include_directories(stars-compat-${STARS_UTF8_TEST} PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
-    target_link_libraries(stars-compat-${STARS_UTF8_TEST} PRIVATE stars_options stars_win32 stars_filesystem SDL3::SDL3)
+    target_link_libraries(stars-compat-${STARS_UTF8_TEST} PRIVATE stars_game_headers stars_win32 stars_filesystem SDL3::SDL3)
     target_compile_options(stars-compat-${STARS_UTF8_TEST} PRIVATE -Wall -Wextra -Werror)
     set_target_properties(stars-compat-${STARS_UTF8_TEST} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     add_test(NAME win32_utf8_${STARS_UTF8_TEST} COMMAND stars-compat-${STARS_UTF8_TEST})
@@ -78,8 +78,7 @@ set_tests_properties(win32_sdl_platform PROPERTIES LABELS compat TIMEOUT 30
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/test-windows-platform")
 
 add_executable(stars-compat-client-startup tests/compat/win32_client_startup.cpp)
-target_link_libraries(stars-compat-client-startup PRIVATE stars_core stars-ui-compat-check
-    stars_options stars_win32 SDL3::SDL3)
+target_link_libraries(stars-compat-client-startup PRIVATE stars_desktop)
 target_include_directories(stars-compat-client-startup PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
 target_compile_definitions(stars-compat-client-startup PRIVATE STARS_TEST_CLIENT_STARTUP=1)
 target_compile_options(stars-compat-client-startup PRIVATE -Wall -Wextra -Werror)
@@ -91,7 +90,7 @@ set_tests_properties(win32_client_continue_dummy PROPERTIES LABELS client TIMEOU
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;STARS_SDL_RENDERER=software;STARS_FILE_DIALOG_BACKEND=compat")
 
 add_test(NAME win32_client_newgame_dummy COMMAND "${Python3_EXECUTABLE}"
-    "${PROJECT_SOURCE_DIR}/tests/compat/run_newgame.py" "$<TARGET_FILE:stars-compat-client-startup>")
+    "${PROJECT_SOURCE_DIR}/tests/compat/run_newgame.py" "$<TARGET_FILE:stars-compat-client-startup>" --case wizard)
 set_tests_properties(win32_client_newgame_dummy PROPERTIES LABELS client TIMEOUT 200
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;STARS_SDL_RENDERER=software;STARS_FILE_DIALOG_BACKEND=compat")
 
@@ -127,8 +126,7 @@ set_property(TEST win32_client_race_dummy APPEND PROPERTY ENVIRONMENT
     "STARS_CLIENT_RACE_CAPTURE=${CMAKE_BINARY_DIR}/test-client/race/habitat.bmp")
 
 add_executable(stars-native-tutorial tests/compat/native_tutorial.cpp)
-target_link_libraries(stars-native-tutorial PRIVATE stars_core stars-ui-compat-check
-    stars_options stars_win32 SDL3::SDL3)
+target_link_libraries(stars-native-tutorial PRIVATE stars_desktop)
 target_include_directories(stars-native-tutorial PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
 target_compile_definitions(stars-native-tutorial PRIVATE STARS_TEST_TUTORIAL=1)
 target_compile_options(stars-native-tutorial PRIVATE -Wall -Wextra -Werror)

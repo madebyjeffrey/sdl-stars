@@ -1,16 +1,36 @@
-#include "win.h"
-#include "appstate.h"
-#include "text_io.h"
-#include "preferencesui.h"
-#include "profile_text_io.h"
-#include "alert_io.h"
-#include "ownership.h"
-#include "uistate.h"
+#include <io.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.core;
+import stars.win32;
+import stars.foundation;
 #include <iterator>
 #include <limits>
 #include <string>
 #include <string_view>
-#include <stars_compat.h>
 
 std::uint8_t rgPalGray[20] = {10, 20, 30, 40, 61, 71, 81, 92, 112, 122, 133, 143, 161, 171, 182, 193, 215, 225, 235, 245};
 
@@ -453,6 +473,9 @@ void ReadIniSettings(APPSESSION &app) {
     app.state.ini.fWait = 0;
     TextIO().pfnCchGetString(app, idsWindows, std::span{szSection});
     TextIO().pfnCchGetString(app, idsStarsIni, std::span{szIniFile});
+    ProfileTextIO().pfnReadString("Files", "SaveFormat", "binary", app.state.szWork, 32, szIniFile);
+    app.state.saveFormat = std::string_view(app.state.szWork) == "cbor" ? SAVEFORMAT::cbor :
+                           std::string_view(app.state.szWork) == "json" ? SAVEFORMAT::json : SAVEFORMAT::binary;
     app.state.ini.wnFrame = GetIniWinRc(app, szSection, szIniFile, idsMain);
     wnT = GetIniWinRc(app, szSection, szIniFile, idsReportfleetwin);
     if (wnT.rc.left != -32768) {

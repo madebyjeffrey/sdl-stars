@@ -6,12 +6,14 @@
 // implements them in its UI files; stars-host implements them in hostui.cpp,
 // where there is no one to ask. See docs/ROADMAP.md (2.9).
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <cstddef>
 #include <span>
 #include <array>
 #include <optional>
 #include <string_view>
+#endif
 
 // Messages and questions.
 std::int16_t IdAlertBox(std::string_view sz, std::int16_t mbType);

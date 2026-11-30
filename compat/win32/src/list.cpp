@@ -1,6 +1,18 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* String list boxes, including the fixed-height owner drawing used by Stars. */
-#include "internal.h"
-#include "time_io.h"
+import stars.win32;
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +25,7 @@ struct COMPATLIST {
     int cItem, cAlloc, iSel, iCaret, iTop, cyItem, iAnchor, iDrag;
     DWORD grfDrag;
     int cxExtent, xOffset;
+    int yOffset, dWheel;
     bool fScrollSync, fScrollV, fScrollH;
     BYTE *rgSelectedDrag;
     int cSelectedDrag;
@@ -50,6 +63,7 @@ static void ClampList(HWND hwnd) {
     SCROLLINFO si = {sizeof(si), win32::SIF_RANGE | win32::SIF_PAGE | win32::SIF_POS, 0, 0, 0, 0, 0};
     RECT rc;
     lp->iTop = (((StarsMax(0, lp->iTop)) < ((((0) > (lp->cItem - CListPage(hwnd))) ? (0) : (lp->cItem - CListPage(hwnd))))) ? (StarsMax(0, lp->iTop)) : ((((0) > (lp->cItem - CListPage(hwnd))) ? (0) : (lp->cItem - CListPage(hwnd)))));
+    lp->yOffset = lp->iTop == StarsMax(0, lp->cItem - CListPage(hwnd)) ? 0 : std::clamp(lp->yOffset, 0, lp->cyItem - 1);
     lp->iCaret = (((StarsMax(0, lp->iCaret)) < (StarsMax(0, lp->cItem - 1))) ? (StarsMax(0, lp->iCaret)) : (StarsMax(0, lp->cItem - 1)));
     if (!hwnd->lpcombo && !lp->fScrollSync && !hwnd->fDestroying) {
         StarsRestore<bool> restoreSync(lp->fScrollSync);
@@ -65,16 +79,39 @@ static void ClampList(HWND hwnd) {
             if (!win32::IsWindow(hwnd)) return;
         }
         lp->iTop = (((lp->iTop) < ((((0) > (lp->cItem - CListPage(hwnd))) ? (0) : (lp->cItem - CListPage(hwnd))))) ? (lp->iTop) : ((((0) > (lp->cItem - CListPage(hwnd))) ? (0) : (lp->cItem - CListPage(hwnd)))));
+        if (lp->iTop == StarsMax(0, lp->cItem - CListPage(hwnd))) lp->yOffset = 0;
         if (lp->fScrollV) win32::SetScrollPos(hwnd, win32::SB_VERT, lp->iTop, 1);
     }
     win32::InvalidateRect(hwnd, nullptr, 1);
+}
+static void ScrollListWheel(HWND hwnd, int d) {
+    COMPATLIST *lp = hwnd->lplist.get();
+    const std::int64_t yMax = static_cast<std::int64_t>(StarsMax(0, lp->cItem - CListPage(hwnd))) * lp->cyItem;
+    std::int64_t y;
+    int iTop, yOffset;
+    if (d == 0) return;
+    // Preserve subpixel input. Tall owner-drawn tiles scroll at text-list
+    // speed instead of jumping three component images per wheel notch.
+    if ((d < 0 && lp->dWheel > 0) || (d > 0 && lp->dWheel < 0)) lp->dWheel = 0;
+    d = d * 3 * std::min(lp->cyItem, 16) + lp->dWheel;
+    lp->dWheel = d % win32::WHEEL_DELTA;
+    y = static_cast<std::int64_t>(lp->iTop) * lp->cyItem + lp->yOffset - d / win32::WHEEL_DELTA;
+    if ((y <= 0 && d > 0) || (y >= yMax && d < 0)) lp->dWheel = 0;
+    y = std::clamp<std::int64_t>(y, 0, yMax);
+    iTop = static_cast<int>(y / lp->cyItem); yOffset = static_cast<int>(y % lp->cyItem);
+    if (iTop == lp->iTop && yOffset == lp->yOffset) return;
+    lp->iTop = iTop; lp->yOffset = yOffset;
+    ClampList(hwnd);
 }
 static void RevealList(HWND hwnd, int i) {
     auto lplistKeep = hwnd->lplist;
     COMPATLIST *lp = lplistKeep.get();
     int cPage = CListPage(hwnd);
-    if (i < lp->iTop) lp->iTop = i;
-    else if (i >= lp->iTop + cPage) lp->iTop = i - cPage + 1;
+    if (i < lp->iTop || (i == lp->iTop && lp->yOffset != 0)) {
+        lp->iTop = i; lp->yOffset = lp->dWheel = 0;
+    } else if (i >= lp->iTop + cPage) {
+        lp->iTop = i - cPage + 1; lp->yOffset = lp->dWheel = 0;
+    }
     ClampList(hwnd);
 }
 static void DeleteNotice(HWND hwnd, UINT i, LPARAM lData) {
@@ -97,6 +134,7 @@ static void ResetList(HWND hwnd) {
     std::unique_ptr<COMPATLISTITEM[], decltype(freeItems)> rgKeep(rg, freeItems);
     lp->rgitem = nullptr; lp->cItem = lp->cAlloc = lp->iTop = lp->iCaret = 0; lp->iSel = -1; lp->nMutation++;
     lp->iAnchor = -1; lp->szSearch[0] = 0; lp->cchSearch = 0;
+    lp->yOffset = lp->dWheel = 0;
     EndListDrag(hwnd, true);
     win32::InvalidateRect(hwnd, nullptr, 1);
     for (i = 0; i < c; i++) { SDL_free(rg[i].psz); rg[i].psz = nullptr; rg[i].cch = 0; DeleteNotice(hwnd, static_cast<UINT>(i), rg[i].lData); }
@@ -187,10 +225,11 @@ static void DragList(HWND hwnd, LPARAM l) {
     RECT rc;
     int y = static_cast<std::int16_t>(HIWORD(l)), i, j, iFirst, iLast;
     if (lp->cItem == 0 || !win32::GetClientRect(hwnd, &rc)) return;
-    if (y < 0) lp->iTop = StarsMax(0, lp->iTop - 1);
-    else if (y >= rc.bottom) lp->iTop++;
+    if (y < 0) { lp->iTop = StarsMax(0, lp->iTop - 1); lp->yOffset = lp->dWheel = 0; }
+    else if (y >= rc.bottom) { lp->iTop++; lp->yOffset = lp->dWheel = 0; }
     ClampList(hwnd);
-    i = (((lp->cItem - 1) < (lp->iTop + (((0) > (StarsMin(y, rc.bottom - 1))) ? (0) : (StarsMin(y, rc.bottom - 1))) / lp->cyItem)) ? (lp->cItem - 1) : (lp->iTop + (((0) > (StarsMin(y, rc.bottom - 1))) ? (0) : (StarsMin(y, rc.bottom - 1))) / lp->cyItem));
+    i = static_cast<int>(std::min<std::int64_t>(lp->cItem - 1,
+        lp->iTop + (static_cast<std::int64_t>(std::clamp(y, 0, StarsMax(0, rc.bottom - 1))) + lp->yOffset) / lp->cyItem));
     if (i == lp->iDrag) return;
     lp->iDrag = i;
     if ((hwnd->dwStyle & win32::LBS_EXTENDEDSEL) && (lp->grfDrag & win32::MK_CONTROL) && lp->cSelectedDrag == lp->cItem) {
@@ -213,7 +252,11 @@ static bool FDrawOwnerList(HWND hwnd, HDC hdc, int i, UINT action, bool fFocus, 
                    (fFocus ? win32::ODS_FOCUS : 0) | (win32::IsWindowEnabled(hwnd) ? 0 : win32::ODS_DISABLED);
     ds.hwndItem = hwnd; ds.hDC = hdc; ds.rcItem = *lprcItem;
     ds.itemData = fItem ? static_cast<ULONG_PTR>(lp->rgitem[i].lData) : 0;
-    win32::GetClientRect(hwnd, &rc); win32::IntersectClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
+    win32::GetClientRect(hwnd, &rc);
+    // The SDL frame occupies two client pixels. Immediate selection/focus
+    // callbacks must preserve it just as a full paint's final edge pass does.
+    if ((hwnd->dwStyle & win32::WS_BORDER) || (hwnd->dwExStyle & win32::WS_EX_CLIENTEDGE)) win32::InflateRect(&rc, -2, -2);
+    win32::IntersectClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
     win32::SendMessageA(hwnd->hwndParent, win32::WM_DRAWITEM, static_cast<WPARAM>(hwnd->idChild), reinterpret_cast<LPARAM>(&ds));
     win32::SelectClipRgn(hdc, nullptr);
     return win32::IsWindow(hwnd);
@@ -235,7 +278,7 @@ static void DrawListSelection(HWND hwnd, int iOld) {
     for (j = 0; j < 2; j++) {
         i = rgi[j];
         if (i < 0 || i >= lp->cItem) continue;
-        y = static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem;
+        y = static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem - lp->yOffset;
         if (y >= rc.bottom || y + lp->cyItem <= 0) continue;
         win32::SetRect(&rcItem, -lp->xOffset, static_cast<int>(y), StarsMax(rc.right, lp->cxExtent) - lp->xOffset,
                 static_cast<int>(StarsMin(y + lp->cyItem, std::numeric_limits<int>::max())));
@@ -251,7 +294,7 @@ static void DrawListFocus(HWND hwnd, bool fFocus) {
     HDC hdc;
     RECT rc, rcItem;
     int i = lp->cItem != 0 ? lp->iCaret : -1;
-    std::int64_t y = i >= 0 ? static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem : 0;
+    std::int64_t y = i >= 0 ? static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem - lp->yOffset : 0;
     if (!FOwnerList(hwnd) || hwnd->lpcombo || !win32::IsWindowVisible(hwnd) || !win32::GetClientRect(hwnd, &rc) ||
         y >= rc.bottom || y + lp->cyItem <= 0) return;
     hdc = win32::GetDC(hwnd); if (!hdc) return;
@@ -292,7 +335,7 @@ static void PaintList(HWND hwnd) {
         }
         if (lp->nMutation != n) win32::InvalidateRect(hwnd, nullptr, 1);
     }
-    for (i = lp->iTop, y = 0; i < lp->cItem && y < rc.bottom; i++, y += lp->cyItem) {
+    for (i = lp->iTop, y = -lp->yOffset; i < lp->cItem && y < rc.bottom; i++, y += lp->cyItem) {
         win32::SetRect(&rcItem, -lp->xOffset, y, StarsMax(rc.right, lp->cxExtent) - lp->xOffset, y + lp->cyItem);
         fSel = FMulti(hwnd) ? lp->rgitem[i].fSelected : i == lp->iSel;
         if (hwnd->dwStyle & win32::LBS_OWNERDRAWFIXED) {
@@ -425,7 +468,7 @@ LRESULT  CompatListProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         if (!FMulti(hwnd) || !l || i < 0) return win32::LB_ERR;
         for (j = c = 0; j < lp->cItem && c < i; j++) if (lp->rgitem[j].fSelected) (reinterpret_cast<int *>(l))[c++] = j;
         return c;
-    case win32::LB_SETTOPINDEX: lp->iTop = i; ClampList(hwnd); return 0;
+    case win32::LB_SETTOPINDEX: lp->iTop = i; lp->yOffset = lp->dWheel = 0; ClampList(hwnd); return 0;
     case win32::LB_GETTOPINDEX: return lp->iTop;
     case win32::LB_GETHORIZONTALEXTENT: return lp->cxExtent;
     case win32::LB_SETHORIZONTALEXTENT:
@@ -433,11 +476,11 @@ LRESULT  CompatListProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     case win32::LB_GETITEMHEIGHT: return lp->cyItem;
     case win32::LB_SETITEMHEIGHT:
         if (l <= 0 || l > 255) return win32::LB_ERR;
-        lp->cyItem = static_cast<int>(l); ClampList(hwnd); return 0;
+        lp->cyItem = static_cast<int>(l); lp->yOffset = lp->dWheel = 0; ClampList(hwnd); return 0;
     case win32::LB_GETITEMRECT:
         if (i < 0 || i >= lp->cItem || !l) return win32::LB_ERR;
         win32::GetClientRect(hwnd, &rc);
-        yItem = static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem;
+        yItem = static_cast<std::int64_t>((i - lp->iTop)) * lp->cyItem - lp->yOffset;
         if (yItem < std::numeric_limits<int>::min() || yItem + lp->cyItem > std::numeric_limits<int>::max()) return win32::LB_ERR;
         win32::SetRect(reinterpret_cast<LPRECT>(l), 0, static_cast<int>(yItem), rc.right, static_cast<int>((yItem + lp->cyItem))); return 1;
     case win32::LB_SETCARETINDEX:
@@ -475,7 +518,8 @@ LRESULT  CompatListProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         return 0;
     case win32::WM_LBUTTONDOWN: case win32::WM_LBUTTONDBLCLK:
         win32::SetFocus(hwnd); if (!win32::IsWindow(hwnd)) return 0;
-        i = lp->iTop + static_cast<std::int16_t>(HIWORD(l)) / lp->cyItem;
+        i = static_cast<int>(std::min<std::int64_t>(std::numeric_limits<int>::max(),
+            lp->iTop + (static_cast<std::int64_t>(static_cast<std::int16_t>(HIWORD(l))) + lp->yOffset) / lp->cyItem));
         if (static_cast<std::int16_t>(HIWORD(l)) < 0) return 0;
         SDL_free(lp->rgSelectedDrag); lp->rgSelectedDrag = nullptr; lp->cSelectedDrag = 0;
         if ((lpwin->dwStyle & win32::LBS_EXTENDEDSEL) && (w & win32::MK_CONTROL) && lp->cItem != 0) {
@@ -553,6 +597,7 @@ LRESULT  CompatListProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         lp->xOffset = (((0) > ((((lp->xOffset) < (StarsMax(0, lp->cxExtent - rc.right))) ? (lp->xOffset) : (StarsMax(0, lp->cxExtent - rc.right))))) ? (0) : ((((lp->xOffset) < (StarsMax(0, lp->cxExtent - rc.right))) ? (lp->xOffset) : (StarsMax(0, lp->cxExtent - rc.right)))));
         ClampList(hwnd); return 0;
     case win32::WM_VSCROLL:
+        if (LOWORD(w) != win32::SB_ENDSCROLL) lp->yOffset = lp->dWheel = 0;
         if (LOWORD(w) == win32::SB_LINEUP) lp->iTop--;
         else if (LOWORD(w) == win32::SB_LINEDOWN) lp->iTop++;
         else if (LOWORD(w) == win32::SB_PAGEUP) lp->iTop -= CListPage(hwnd);
@@ -566,8 +611,7 @@ LRESULT  CompatListProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         }
         ClampList(hwnd); return 0;
     case win32::WM_MOUSEWHEEL:
-        lp->iTop = static_cast<int>((((static_cast<std::int64_t>(std::numeric_limits<int>::max())) < ((((static_cast<std::int64_t>(0)) > (static_cast<std::int64_t>(lp->iTop) - static_cast<std::int16_t>(HIWORD(w)) / win32::WHEEL_DELTA * 3)) ? (static_cast<std::int64_t>(0)) : (static_cast<std::int64_t>(lp->iTop) - static_cast<std::int16_t>(HIWORD(w)) / win32::WHEEL_DELTA * 3)))) ? (static_cast<std::int64_t>(std::numeric_limits<int>::max())) : ((((static_cast<std::int64_t>(0)) > (static_cast<std::int64_t>(lp->iTop) - static_cast<std::int16_t>(HIWORD(w)) / win32::WHEEL_DELTA * 3)) ? (static_cast<std::int64_t>(0)) : (static_cast<std::int64_t>(lp->iTop) - static_cast<std::int16_t>(HIWORD(w)) / win32::WHEEL_DELTA * 3)))));
-        ClampList(hwnd); return 0;
+        ScrollListWheel(hwnd, static_cast<std::int16_t>(HIWORD(w))); return 0;
     default: return win32::DefWindowProcA(hwnd, msg, w, l);
     }
 }

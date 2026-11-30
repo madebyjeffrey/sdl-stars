@@ -1,17 +1,38 @@
-#include "win.h"
-#include "appstate.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "alert_io.h"
-#include "desktop_choice_io.h"
-#include "uistate.h"
-#include "ownership.h"
-#include <callbackcontext.h>
-#include <stars_compat.h>
+import stars.foundation;
+import stars.errors;
+import stars.win32;
 
 static int IStarsMain(APPSESSION &app, HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) try {
     win32::MSG      msg;
@@ -290,6 +311,10 @@ std::int16_t FHandleKey(APPSESSION &app, HWND hwnd, std::int16_t iMsg, std::int1
     std::int16_t       iwp;
 
     if (iMsg == win32::WM_KEYDOWN) {
+        if (iKey == win32::VK_ESCAPE && hwnd && hwnd == app.lpui->hwndBattleDD &&
+            ControlIO().pfnSendMessage(hwnd, win32::CB_GETDROPPEDSTATE, 0, 0)) {
+            return 0;
+        }
         if (iKey == win32::VK_ESCAPE && app.lpui->hwndBrowser && win32::GetActiveWindow() == app.lpui->hwndBrowser) {
             ControlIO().pfnDestroyWindow(app.lpui->hwndBrowser);
             return 1;
@@ -400,7 +425,7 @@ std::int16_t FHandleKey(APPSESSION &app, HWND hwnd, std::int16_t iMsg, std::int1
         case win32::VK_HOME:
         case win32::VK_UP:
         case win32::VK_DOWN:
-            if (hwndF == app.lpui->hwndShipLB) {
+            if (hwndF == app.lpui->hwndShipLB || (hwnd && hwnd == app.lpui->hwndBattleDD)) {
                 return 0;
             }
             ControlIO().pfnSendMessage(app.lpui->hwndMessage, win32::WM_KEYDOWN, iKey, dw);

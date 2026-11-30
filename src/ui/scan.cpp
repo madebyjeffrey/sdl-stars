@@ -1,18 +1,32 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "heap_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
+import stars.core;
+import stars.errors;
 
 std::uint32_t rgcrScanMine[3] = {16711680, 65535, 255};
 std::int16_t  vrgPopRad[19] = {25, 50, 100, 200, 400, 800, 1000, 1500, 2250, 3000, 4000, 5000, 6000, 7500, 9000, 11000, 14000, 18000, 25000};
@@ -197,7 +211,7 @@ LRESULT  ScannerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             break;
         }
         if (msg == win32::WM_MBUTTONDOWN || (msg == win32::WM_RBUTTONDOWN && (wParam & 4))) {
-            FHandleMeasuringTape(app, &scan, pt);
+            FHandleMeasuringTape(app, &scan, pt, msg == win32::WM_MBUTTONDOWN ? win32::WM_MBUTTONUP : win32::WM_RBUTTONUP);
             break;
         }
         if (msg == win32::WM_RBUTTONDOWN) {
@@ -2962,7 +2976,7 @@ LFinishUp:
     return orientation;
 }
 
-std::int16_t FHandleMeasuringTape(APPSESSION &app, SCAN *pscan, POINT16 pt) {
+std::int16_t FHandleMeasuringTape(APPSESSION &app, SCAN *pscan, POINT16 pt, UINT msgUp) {
     HDC     hdc;
     HPEN    hpenSav;
     SBAR    sbar;
@@ -2990,7 +3004,7 @@ std::int16_t FHandleMeasuringTape(APPSESSION &app, SCAN *pscan, POINT16 pt) {
     iropSav = win32::SetROP2(hdc, win32::R2_XORPEN);
     ptNew = pt;
     LogicalToScan(app, &ptNew);
-    for (MOUSEMOVERESULT mouseMove = FGetRMouseMove(); ; mouseMove = FGetRMouseMove()) {
+    for (MOUSEMOVERESULT mouseMove = FGetRMouseMove(msgUp); ; mouseMove = FGetRMouseMove(msgUp)) {
         if (mouseMove.point) ptNew = *mouseMove.point;
         if (!mouseMove.fContinue) break;
         ptNew.x = (((0) > (StarsMin(rc.right, ptNew.x))) ? (0) : (StarsMin(rc.right, ptNew.x)));

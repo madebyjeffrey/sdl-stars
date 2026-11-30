@@ -1,21 +1,47 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* STARS_TEST_TUTORIAL: drive the actual SDL client; never complete tasks by
  * assigning tutorial or game state. The smoke scenario is deliberately bounded.
  */
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "../../src/ui/desktop_choice_io.h"
-#include "../../compat/win32/src/choice_io.h"
+import stars.ui;
+import stars.core;
+import stars.errors;
+import stars.win32;
 
-#include <stars_compat.h>
-#include "internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 
 static UINT_PTR idTimer;
 static int iStage, cWait, cActions, cReadActions;
 static BOOL fPassed, fRejected, fFirstYear, fTwoYears, fScouting, fMining, fColonization, fLogistics, fColonizerProduction, fSecondColonization, fTransportCycle, fExpansion, fFleetSplit, fResearchCycle, fOxygenColony, fProdTemplates, fBattleCycle, fTerraformCycle, fDesignCycle, fAutomationCycle, fReportCycle, fMergeCycle;
+static BOOL fStargateCycle, fTutorRecalled;
+static int idtRecall, idtBoldRecall, cStargateInstructionAttempts;
 static BOOL fExpectedRejection;
 static int idtBefore, cPage, iMsgBefore;
 static BOOL rgfPage[80];
@@ -27,6 +53,7 @@ static int iFactoryRow;
 static int iProdPass, cProdAdded, iProdReturn;
 static int pctResearchBefore;
 static int idflAction, cCargoGoal, iOrderCombo, iOrderRow, iStepBefore;
+static int iTransportAction = iActionUnloadAll;
 static int mdProbeMessage;
 static int iDesignRow, iDesignSlot, idtDesignBefore = -1, cDesignVisits;
 static const char *pszDesignCategory, *pszDesignPart;
@@ -48,7 +75,7 @@ BOOL StarsTest_TrackPopupMenu(HMENU hmenu, UINT flags, int x, int y, int reserve
     char szText[256];
     int i, j, iItem = -1, cSteps = 0;
     if (!pszMenu) return win32::TrackPopupMenu(hmenu, flags, x, y, reserved, hwnd, prc);
-    /* PopupMenu sends commands to the frame even when a modal owns the input. */
+    /* Route synthetic keys to the active modal when a tracker uses a disabled owner. */
     if (hwndRoot && !win32::IsWindowEnabled(hwndRoot)) hwndRoot = HwndCompatRoot(HwndModal());
     for (i = 0; i < win32::GetMenuItemCount(hmenu); i++) {
         if (win32::GetMenuState(hmenu, i, win32::MF_BYPOSITION) & win32::MF_SEPARATOR) continue;
@@ -139,6 +166,20 @@ static BOOL FPushTextKey(APPSESSION &app, SDL_Scancode sc, const char *pszText) 
     event.text.windowID = hwndRoot->id;
     event.text.text = pszText;
     return SDL_PushEvent(&event) && FPushKey(app.lpui->hwndFrame, sc, 0);
+}
+
+static BOOL FReplaceEditText(HWND hwnd, const char *pszText) {
+    SDL_Event event = {};
+    HWND hwndRoot = HwndCompatRoot(hwnd);
+    char szBefore[64];
+    if (!hwndRoot || !FPushKey(hwnd, SDL_SCANCODE_HOME, 1) || !FPushKey(hwnd, SDL_SCANCODE_HOME, 0)) return 0;
+    for (int i = win32::GetWindowTextA(hwnd, szBefore, sizeof(szBefore)); i > 0; i--) {
+        if (!FPushKey(hwnd, SDL_SCANCODE_DELETE, 1) || !FPushKey(hwnd, SDL_SCANCODE_DELETE, 0)) return 0;
+    }
+    event.type = SDL_EVENT_TEXT_INPUT;
+    event.text.windowID = hwndRoot->id;
+    event.text.text = pszText;
+    return SDL_PushEvent(&event);
 }
 
 static BOOL FMousePoint(HWND hwnd, POINT pt, Uint8 iButton, BOOL fDown) {
@@ -269,6 +310,11 @@ static BOOL FFindMapObject(APPSESSION &app, uint16_t grType, uint16_t idObject, 
 
 static BOOL FFindPlanet(APPSESSION &app, const char *pszName) {
     return FFindMapObject(app, grobjPlanet, 0, pszName);
+}
+
+static BOOL FAddPlanetWaypoint(APPSESSION &app, const char *pszName) {
+    return FFindPlanet(app, pszName) && FPushKey(app.lpui->hwndScanner, SDL_SCANCODE_LSHIFT, 1) &&
+        FClickPoint(app.lpui->hwndScanner, objTarget.ptClient, SDL_BUTTON_LEFT) && FPushKey(app.lpui->hwndScanner, SDL_SCANCODE_LSHIFT, 0);
 }
 
 static BOOL FFindSalvageHere(APPSESSION &app) {
@@ -464,6 +510,23 @@ static BOOL FSaveReport(APPSESSION &app, const char *pszPath) {
     return ICloseNativeFile(lpfile) == 0 && !fError;
 }
 
+static BOOL FSaveStargate(APPSESSION &app, const char *pszPath) {
+    NATIVEFILE *lpfile;
+    PLANET *lppl = LpplFromId(app, 13);
+    const SHDEF &shdef = app.state.rglpshdefSB[0][1];
+    const HS &hs = shdef.hul.rghs[0];
+    BOOL fError;
+
+    if (!lppl || shdef.fFree || strcmp(shdef.hul.szClass, "Gater")) return 0;
+    lpfile = PfNativeOpen(pszPath, NATIVEFILEMODE::writeTruncate);
+    if (!lpfile) return 0;
+    CchNativePrintf(lpfile, "{\"turn\":%u,\"image\":%u,\"slot\":[%u,%u,%u],\"planet\":%u,\"installedDesign\":%d}\n",
+                    app.state.game.turn, shdef.hul.ibmp, hs.grhst, hs.iItem, hs.cItem, lppl->id,
+                    lppl->fStarbase ? lppl->isb : -1);
+    fError = FNativeStreamError(lpfile);
+    return ICloseNativeFile(lpfile) == 0 && !fError;
+}
+
 static void  RunTutorial(HWND hwndTimer, UINT message, UINT_PTR id, DWORD tick) {
     APPSESSION &app = AppCompatCallbackContext();
 
@@ -500,7 +563,10 @@ static void  RunTutorial(HWND hwndTimer, UINT message, UINT_PTR id, DWORD tick) 
         {"Mine", mdIdleMine, 100, 0, grobjPlanet, 0, 0},
         {"Min Terraform (Auto Build)", iobjMinTerraform, 2, 0, grobjPlanet, 0, 1},
         {"Factories (Auto Build)", iobjFactory, 60, 0, grobjPlanet, 1, 0},
-        {"Mines (Auto Build)", iobjMine, 60, 1, grobjPlanet, 1, 0}
+        {"Mines (Auto Build)", iobjMine, 60, 1, grobjPlanet, 1, 0},
+        {"Teamster", 3, 1, 0, grobjFleet, 0, 0},
+        {"Max Terraform (Auto Build)", iobjMaxTerraform, 1, 2, grobjPlanet, 0, 1},
+        {"Gater", 17, 1, 1, grobjFleet, 0, 0}
     };
     (void)hwndTimer; (void)message; (void)tick;
 
@@ -2506,7 +2572,7 @@ static void  RunTutorial(HWND hwndTimer, UINT message, UINT_PTR id, DWORD tick) 
     case 210:
         if (ui::SendMessage(app.lpui->rghwndOrderDD[iOrderCombo], win32::CB_GETDROPPEDSTATE, 0, 0)) return;
         if (iOrderCombo == 1) {
-            iOrderCombo = 2; iOrderRow = iActionUnloadAll;
+            iOrderCombo = 2; iOrderRow = iTransportAction;
             if (!FClick(app.lpui->rghwndOrderDD[2])) goto LInput;
             iStage = 209; goto LQueued;
         }
@@ -2554,6 +2620,9 @@ static void  RunTutorial(HWND hwndTimer, UINT message, UINT_PTR id, DWORD tick) 
         break;
     case 216:
         if (!app.lpui->lpshdefBuild || app.lpui->lpshdefBuild->hul.rghs[iDesignSlot].cItem != 1) return;
+        if (fStargateCycle && app.state.game.turn == 20) {
+            iStage = 249; goto LQueued;
+        }
         if (!FSaveState(app, "mini-miner-part")) goto LArtifact;
         iStage = 203; goto LQueued;
     case 218:
@@ -2897,9 +2966,238 @@ static void  RunTutorial(HWND hwndTimer, UINT message, UINT_PTR id, DWORD tick) 
         if (app.state.game.turn == 17) return;
         if (app.state.game.turn != 18 || !app.state.gd.fTutorial || app.state.tutor.idt != 392) { pszFailure = "eighteenth generation did not reach page fifty"; goto LFail; }
         if (!FSaveState(app, "year-2418")) goto LArtifact;
+        if (fStargateCycle) {
+            if (!FSaveOrders(app, "year-2418-start-orders.json")) goto LArtifact;
+            iStage = 249; goto LQueued;
+        }
         fPassed = fRejected && cPage == 50;
         LogState(app, "merge-cycle-partial");
         win32::KillTimer(NULL, id); win32::PostQuitMessage(fPassed ? 0 : 93); return;
+    case 249:
+        if (idtBefore != app.state.tutor.idtBold) cStargateInstructionAttempts = 0;
+        idtBefore = app.state.tutor.idtBold;
+        if (++cStargateInstructionAttempts > 40) { pszFailure = "stargate cycle instruction repeated without progress"; goto LFail; }
+        LogState(app, "stargate-cycle-instruction");
+        switch (app.state.tutor.idtBold) {
+        case 392: case 412: case 422:
+            i = app.state.tutor.idtBold == 412 ? 16 : 13;
+            if (app.state.sel.grobj != grobjPlanet || app.state.sel.id != i) {
+                if (app.lpui->mdMsgObj == mdMsgObjPlanet && app.lpui->idMsgObj == i) {
+                    if (!FClick(app.lpui->rghwndMsgBtn[1])) goto LInput;
+                } else {
+                    if (!FFindPlanet(app, i == 13 ? "Stove Top" : "90210")) goto LInput;
+                    pszMenu = objTarget.szName;
+                    if (!FClickPoint(app.lpui->hwndScanner, objTarget.ptClient, SDL_BUTTON_RIGHT)) goto LInput;
+                }
+                break;
+            }
+            iProdPass = app.state.tutor.idtBold == 392 ? 19 : app.state.tutor.idtBold == 412 ? 20 : 21;
+            cProdAdded = 0; iProdReturn = 250;
+            if (!FPushTextKey(app, SDL_SCANCODE_Q, "q")) goto LInput;
+            iStage = 68; goto LQueued;
+        case 393:
+            if (app.state.iMsgCur < 5) {
+                if (!FClick(app.lpui->rghwndMsgBtn[2])) goto LInput;
+            } else if (!FClick(app.lpui->rghwndMsgBtn[1])) goto LInput;
+            break;
+        case 395:
+            if (app.state.iMsgCur < 7) {
+                if (!FClick(app.lpui->rghwndMsgBtn[2])) goto LInput;
+            } else if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F5, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F5, 0)) goto LInput;
+            break;
+        case 396:
+            if (!hwndModal || hwndModal->lpfnDlg != ResearchDlg || app.lpui->cFutureTech == 0) goto LInput;
+            ptRow = (POINT){app.lpui->dxResLeft / 2, app.lpui->yTopFutureTech + app.state.dyArial8 / 2};
+            if (!FMousePoint(hwndModal, ptRow, SDL_BUTTON_LEFT, 1)) goto LInput;
+            cActions++; iStage = 251; goto LQueued;
+        case 398:
+            if (!hwndModal || !FClick(win32::GetDlgItem(hwndModal, IDCANCEL))) goto LInput;
+            break;
+        case 399: case 414: case 423:
+            if (IMsgNext(app, 0) != imsgNone) {
+                if (!FClick(app.lpui->rghwndMsgBtn[2])) goto LInput;
+                break;
+            }
+            if (!app.state.tutor.fTurnDone) return;
+            snprintf(szItem, sizeof(szItem), "year-%d-orders.json", 2400 + app.state.game.turn);
+            if (!FSaveOrders(app, szItem)) goto LArtifact;
+            snprintf(szItem, sizeof(szItem), "before-generate-%d", 2400 + app.state.game.turn);
+            if (!FSaveState(app, szItem)) goto LArtifact;
+            LogState(app, "generate-ready");
+            iStepBefore = app.state.game.turn;
+            if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F9, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F9, 0)) goto LInput;
+            cActions++; iStage = 252; goto LQueued;
+        case 400: case 406: case 407: case 413: case 416: case 424:
+            idflAction = app.state.tutor.idtBold == 400 ? 11 : app.state.tutor.idtBold <= 407 ? 1 :
+                         app.state.tutor.idtBold == 413 ? 6 : app.state.tutor.idtBold == 416 ? 8 : 0;
+            if (app.state.sel.grobj != grobjFleet || app.state.sel.id != idflAction) {
+                if (app.lpui->mdMsgObj == mdMsgObjFleet && app.lpui->idMsgObj == idflAction) {
+                    if (!FClick(app.lpui->rghwndMsgBtn[1])) goto LInput;
+                } else if (IMsgNext(app, 0) != imsgNone && (app.state.tutor.idtBold == 400 || app.state.tutor.idtBold == 406 || app.state.tutor.idtBold == 416 || app.state.tutor.idtBold == 424)) {
+                    if (!FClick(app.lpui->rghwndMsgBtn[2])) goto LInput;
+                } else {
+                    if (!FFindMapObject(app, grobjFleet, idflAction, NULL)) goto LInput;
+                    pszMenu = objTarget.szName;
+                    if (!FClickPoint(app.lpui->hwndScanner, objTarget.ptClient, SDL_BUTTON_RIGHT)) goto LInput;
+                }
+                break;
+            }
+            if (app.state.tutor.idtBold == 413 || app.state.tutor.idtBold == 416) {
+                if (!FAddPlanetWaypoint(app, idflAction == 6 ? "Stove Top" : "La Te Da")) goto LInput;
+                break;
+            }
+            idCargoFleet = idflAction; idCargoPlanet = 13; cCargoExpected = 210; iCargoReturn = 249;
+            pszCargoSnapshot = idflAction == 11 ? "teamster-12-cargo.json" : idflAction == 1 ? "teamster-2-cargo.json" : "teamster-1-cargo.json";
+            if (!FClick(app.lpui->rghwndBtn[7])) goto LInput;
+            iStage = 205; goto LQueued;
+        case 401: case 402: case 408: case 409: case 425: case 430:
+            i = app.state.tutor.idtBold;
+            idflAction = i < 408 ? 11 : i < 425 ? 1 : 0;
+            i = (i == 402 || i == 409 || i == 430) ? 2 : 1;
+            lpfl = LpflFromId(app, idflAction);
+            if (!lpfl || app.state.sel.grobj != grobjFleet || app.state.sel.id != idflAction) goto LInput;
+            if (lpfl->cord == i) {
+                if (!FAddPlanetWaypoint(app, i == 2 ? "Stove Top" : idflAction == 1 ? "Oxygen" : "Wallaby")) goto LInput;
+                break;
+            }
+            if (lpfl->cord != i + 1 || app.state.sel.iwpAct != i) goto LInput;
+            iTransportAction = i == 2 ? iActionLoadAll : iActionUnloadAll;
+            iOrderCombo = lpfl->lpplord->rgord()[i].grTask != grTaskXfer ? 0 :
+                ui::SendMessage(app.lpui->rghwndOrderDD[1], win32::CB_GETCURSEL, 0, 0) != 4 ? 1 : 2;
+            iOrderRow = iOrderCombo == 0 ? grTaskXfer : iOrderCombo == 1 ? 4 : iTransportAction;
+            iOrderReturn = 249; pszOrderSnapshot = "stargate-cycle-orders-in-progress.json";
+            if (!FClick(app.lpui->rghwndOrderDD[iOrderCombo])) goto LInput;
+            iStage = 209; goto LQueued;
+        case 403: case 410: case 431:
+            if (!FClick(app.lpui->hwndRepCB)) goto LInput;
+            break;
+        case 417:
+            if (!hwndModal) {
+                if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F5, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F5, 0)) goto LInput;
+            } else {
+                if (hwndModal->lpfnDlg != ResearchDlg || !FChooseCombo(win32::GetDlgItem(hwndModal, IDC_RESEARCH_NEXT_FIELD), "Weapons")) goto LInput;
+                iResearchNext = Weapons; iResearchReturn = 249; pszResearchSnapshot = "year-2420-research.json";
+                iDesignReturn = 211; iStage = 221; goto LQueued;
+            }
+            break;
+        case 418:
+            if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F4, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_F4, 0)) goto LInput;
+            break;
+        case 419:
+            if (!win32::IsWindow(app.lpui->hwndSlotDlg)) goto LInput;
+            i = app.state.rgplr[0].cshdefSB == 2 ? IDCANCEL : IDC_IMPORT;
+            if (!app.state.fStarbaseMode) i = IDC_DESIGNER_STARBASES;
+            if (!FClick(win32::GetDlgItem(app.lpui->hwndSlotDlg, i))) goto LInput;
+            break;
+        case 420:
+            iDesignSlot = 0; pszDesignPart = "Stargate 100/250";
+            if (!FChooseCombo(win32::GetDlgItem(app.lpui->hwndSlotDlg, IDC_COMBOBOX), "Orbital")) goto LInput;
+            iDesignReturn = 213; iStage = 221; goto LQueued;
+        case 421:
+            if (!app.lpui->lpshdefBuild) goto LInput;
+            if (app.lpui->mdBuild != mdBuildEdit) {
+                if (!FSaveStargate(app, "year-2420-gater.json") || !FClick(win32::GetDlgItem(app.lpui->hwndSlotDlg, IDCANCEL))) goto LInput;
+                break;
+            }
+            if (strcmp(app.lpui->lpshdefBuild->hul.szClass, "Gater")) {
+                if (!FClick(win32::GetDlgItem(app.lpui->hwndSlotDlg, IDC_EDITNAME))) goto LInput;
+                iStage = 254; goto LQueued;
+            }
+            if (app.lpui->lpshdefBuild->hul.ibmp != 137) {
+                rcRow = app.lpui->rgrcBuildSpin[1];
+                ptRow = (POINT){(rcRow.left + rcRow.right) / 2, (rcRow.top + rcRow.bottom) / 2};
+                if (!FClickPoint(app.lpui->hwndSlotDlg, ptRow, SDL_BUTTON_LEFT)) goto LInput;
+            } else if (!FClick(win32::GetDlgItem(app.lpui->hwndSlotDlg, IDOK))) goto LInput;
+            break;
+        case 427:
+            rcRow = app.lpui->rgrcRef[5];
+            ptRow = (POINT){(rcRow.left + rcRow.right) / 2, (rcRow.top + rcRow.bottom) / 2};
+            pszMenu = "<Customize>";
+            if (!FClickPoint(app.lpui->hwndPlanet, ptRow, SDL_BUTTON_RIGHT)) goto LInput;
+            break;
+        case 428:
+            if (!hwndModal) return;
+            if (hwndModal->lpfnDlg == ZipOrderDlg) {
+                if (!FClick(win32::GetDlgItem(hwndModal, IDC_IMPORT))) goto LInput;
+            } else if (hwndModal->lpfnDlg == RenameZipDlg) {
+                if (!FClick(win32::GetDlgItem(hwndModal, IDC_EDIT1))) goto LInput;
+                iStage = 258; goto LQueued;
+            } else goto LInput;
+            break;
+        case 432:
+            if (!FSaveState(app, "page-55") || !FSaveOrders(app, "year-2421-orders.json") || !FSaveStargate(app, "year-2421-gater.json")) goto LArtifact;
+            fPassed = fRejected && cPage == 55 && fTutorRecalled;
+            LogState(app, "stargate-cycle-partial");
+            win32::KillTimer(NULL, id); win32::PostQuitMessage(fPassed ? 0 : 93); return;
+        default:
+            pszFailure = "unimplemented stargate cycle instruction"; goto LFail;
+        }
+        iStage = 250; goto LQueued;
+    case 250:
+        if (pszMenu || cWait < 3) return;
+        iStage = 249; goto LQueued;
+    case 251:
+        if (!win32::IsWindow(app.lpui->hwndPopup)) return;
+        if (!FSaveState(app, "page-50-research-benefit") || !win32::GetClientRect(app.lpui->hwndPopup, &rcRow)) goto LArtifact;
+        ptRow = (POINT){rcRow.right / 2, rcRow.bottom / 2};
+        if (!FMousePoint(app.lpui->hwndPopup, ptRow, SDL_BUTTON_LEFT, 0)) goto LInput;
+        iStage = 250; goto LQueued;
+    case 252:
+        if (hwndModal) { pszFailure = "unexpected stargate-cycle generation dialog"; goto LFail; }
+        if (app.state.game.turn == iStepBefore) return;
+        if (app.state.game.turn != iStepBefore + 1 || !app.state.gd.fTutorial ||
+            app.state.tutor.idt != (iStepBefore == 18 ? 400 : iStepBefore == 19 ? 416 : 424)) {
+            pszFailure = "generation did not reach the next stargate-cycle tutorial page"; goto LFail;
+        }
+        snprintf(szItem, sizeof(szItem), "year-%d", 2400 + app.state.game.turn);
+        if (!FSaveState(app, szItem)) goto LArtifact;
+        snprintf(szItem, sizeof(szItem), "year-%d-start-orders.json", 2400 + app.state.game.turn);
+        if (!FSaveOrders(app, szItem)) goto LArtifact;
+        if (app.state.game.turn == 20) {
+            idtRecall = app.state.tutor.idt; idtBoldRecall = app.state.tutor.idtBold;
+            if (!FClick(win32::GetDlgItem(app.state.tutor.hwnd, IDCANCEL))) goto LInput;
+            iStage = 253; goto LQueued;
+        }
+        iStage = 249; goto LQueued;
+    case 253:
+        if (win32::IsWindowVisible(app.state.tutor.hwnd)) return;
+        if (hwndModal && !FClick(win32::GetDlgItem(hwndModal, IDOK))) goto LInput;
+        iStage = 255; goto LQueued;
+    case 254:
+        hwndList = win32::GetDlgItem(app.lpui->hwndSlotDlg, IDC_EDITNAME);
+        if (win32::GetFocus() != hwndList) return;
+        if (!FReplaceEditText(hwndList, "Gater")) goto LInput;
+        iStage = 250; goto LQueued;
+    case 255:
+        if (hwndModal) return;
+        if (!FSaveState(app, "stargate-tutor-hidden")) goto LArtifact;
+        if (!win32::GetMenuItemRect(app.lpui->hwndFrame, win32::GetMenu(app.lpui->hwndFrame), menuHelp, &rcRow)) goto LInput;
+        ptRow = (POINT){(rcRow.left + rcRow.right) / 2, (rcRow.top + rcRow.bottom) / 2};
+        if (!win32::ScreenToClient(app.lpui->hwndFrame, &ptRow) || !FClickPoint(app.lpui->hwndFrame, ptRow, SDL_BUTTON_LEFT)) goto LInput;
+        if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_HOME, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_HOME, 0)) goto LInput;
+        for (i = 0; i < 3; i++) {
+            if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_DOWN, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_DOWN, 0)) goto LInput;
+        }
+        if (!FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_RETURN, 1) || !FPushKey(app.lpui->hwndFrame, SDL_SCANCODE_RETURN, 0)) goto LInput;
+        iStage = 256; goto LQueued;
+    case 256:
+        if (!win32::IsWindowVisible(app.state.tutor.hwnd)) return;
+        if (app.state.game.turn != 20 || app.state.tutor.idt != idtRecall || app.state.tutor.idtBold != idtBoldRecall) {
+            pszFailure = "recalling the tutorial changed its year or instruction"; goto LFail;
+        }
+        if (!FSaveState(app, "stargate-tutor-recalled") || !FSaveOrders(app, "year-2420-recalled-orders.json")) goto LArtifact;
+        fTutorRecalled = 1;
+        iStage = 249; goto LQueued;
+    case 258:
+        hwndList = win32::GetDlgItem(hwndModal, IDC_EDIT1);
+        if (win32::GetFocus() != hwndList) return;
+        if (!FReplaceEditText(hwndList, "DropCol") || !FClick(win32::GetDlgItem(hwndModal, IDOK))) goto LInput;
+        iStage = 259; goto LQueued;
+    case 259:
+        if (!hwndModal || hwndModal->lpfnDlg != ZipOrderDlg) return;
+        if (strcmp(app.state.vrgZip[0].szName, "DropCol") || !app.state.vrgZip[0].fValid ||
+            app.state.vrgZip[0].txp.rgia[3].iAction() != iActionUnloadAll || !FClick(win32::GetDlgItem(hwndModal, IDOK))) goto LInput;
+        iStage = 250; goto LQueued;
     default:
         pszFailure = "unknown runner stage";
         goto LFail;
@@ -2940,11 +3238,12 @@ int main(int argc, char **argv) {
     io_compatchoiceio.pfnMessageBoxA = StarsTest_MessageBoxA;
     COMPATCHOICEIOSCOPE scope_compatchoiceio(io_compatchoiceio);
 
-    if (argc != 2 || (strcmp(argv[1], "--smoke") && strcmp(argv[1], "--first-year") && strcmp(argv[1], "--two-years") && strcmp(argv[1], "--scouting") && strcmp(argv[1], "--mining") && strcmp(argv[1], "--colonization") && strcmp(argv[1], "--logistics") && strcmp(argv[1], "--colonizer-production") && strcmp(argv[1], "--second-colonization") && strcmp(argv[1], "--transport-cycle") && strcmp(argv[1], "--expansion") && strcmp(argv[1], "--fleet-split") && strcmp(argv[1], "--research-cycle") && strcmp(argv[1], "--oxygen-colonization") && strcmp(argv[1], "--production-templates") && strcmp(argv[1], "--battle-cycle") && strcmp(argv[1], "--terraform-cycle") && strcmp(argv[1], "--design-cycle") && strcmp(argv[1], "--automation-cycle") && strcmp(argv[1], "--report-cycle") && strcmp(argv[1], "--merge-cycle"))) {
-        fprintf(stderr, "Usage: stars-native-tutorial --smoke|--first-year|--two-years|--scouting|--mining|--colonization|--logistics|--colonizer-production|--second-colonization|--transport-cycle|--expansion|--fleet-split|--research-cycle|--oxygen-colonization|--production-templates|--battle-cycle|--terraform-cycle|--design-cycle|--automation-cycle|--report-cycle|--merge-cycle\nFull 80-page execution is not implemented yet.\n");
+    if (argc != 2 || (strcmp(argv[1], "--smoke") && strcmp(argv[1], "--first-year") && strcmp(argv[1], "--two-years") && strcmp(argv[1], "--scouting") && strcmp(argv[1], "--mining") && strcmp(argv[1], "--colonization") && strcmp(argv[1], "--logistics") && strcmp(argv[1], "--colonizer-production") && strcmp(argv[1], "--second-colonization") && strcmp(argv[1], "--transport-cycle") && strcmp(argv[1], "--expansion") && strcmp(argv[1], "--fleet-split") && strcmp(argv[1], "--research-cycle") && strcmp(argv[1], "--oxygen-colonization") && strcmp(argv[1], "--production-templates") && strcmp(argv[1], "--battle-cycle") && strcmp(argv[1], "--terraform-cycle") && strcmp(argv[1], "--design-cycle") && strcmp(argv[1], "--automation-cycle") && strcmp(argv[1], "--report-cycle") && strcmp(argv[1], "--merge-cycle") && strcmp(argv[1], "--stargate-cycle"))) {
+        fprintf(stderr, "Usage: stars-native-tutorial --smoke|--first-year|--two-years|--scouting|--mining|--colonization|--logistics|--colonizer-production|--second-colonization|--transport-cycle|--expansion|--fleet-split|--research-cycle|--oxygen-colonization|--production-templates|--battle-cycle|--terraform-cycle|--design-cycle|--automation-cycle|--report-cycle|--merge-cycle|--stargate-cycle\nFull 80-page execution is not implemented yet.\n");
         return 2;
     }
-    fMergeCycle = !strcmp(argv[1], "--merge-cycle");
+    fStargateCycle = !strcmp(argv[1], "--stargate-cycle");
+    fMergeCycle = fStargateCycle || !strcmp(argv[1], "--merge-cycle");
     fReportCycle = fMergeCycle || !strcmp(argv[1], "--report-cycle");
     fAutomationCycle = fReportCycle || !strcmp(argv[1], "--automation-cycle");
     fDesignCycle = fAutomationCycle || !strcmp(argv[1], "--design-cycle");
@@ -2972,7 +3271,7 @@ int main(int argc, char **argv) {
     lpfile = PfNativeOpen("result.json", NATIVEFILEMODE::writeTruncate);
     if (lpfile) {
         CchNativePrintf(lpfile, "{\"scenario\":\"%s\",\"status\":\"%s\",\"fullTutorial\":false,\"actions\":%d,\"pages\":%d,\"rejectedGenerate\":%s,\"detail\":\"%s\"}\n",
-                fMergeCycle ? "merge-cycle" : fReportCycle ? "report-cycle" : fAutomationCycle ? "automation-cycle" : fDesignCycle ? "design-cycle" : fTerraformCycle ? "terraform-cycle" : fBattleCycle ? "battle-cycle" : fProdTemplates ? "production-templates" : fOxygenColony ? "oxygen-colonization" : fResearchCycle ? "research-cycle" : fFleetSplit ? "fleet-split" : fExpansion ? "expansion" : fTransportCycle ? "transport-cycle" : fSecondColonization ? "second-colonization" : fColonizerProduction ? "colonizer-production" : fLogistics ? "logistics" : fColonization ? "colonization" : fMining ? "mining" : fScouting ? "scouting" : fTwoYears ? "two-years" : fFirstYear ? "first-year" : "smoke", fPassed && nResult == 0 ? (fFirstYear ? "partial" : "passed") : "failed",
+                fStargateCycle ? "stargate-cycle" : fMergeCycle ? "merge-cycle" : fReportCycle ? "report-cycle" : fAutomationCycle ? "automation-cycle" : fDesignCycle ? "design-cycle" : fTerraformCycle ? "terraform-cycle" : fBattleCycle ? "battle-cycle" : fProdTemplates ? "production-templates" : fOxygenColony ? "oxygen-colonization" : fResearchCycle ? "research-cycle" : fFleetSplit ? "fleet-split" : fExpansion ? "expansion" : fTransportCycle ? "transport-cycle" : fSecondColonization ? "second-colonization" : fColonizerProduction ? "colonizer-production" : fLogistics ? "logistics" : fColonization ? "colonization" : fMining ? "mining" : fScouting ? "scouting" : fTwoYears ? "two-years" : fFirstYear ? "first-year" : "smoke", fPassed && nResult == 0 ? (fFirstYear ? "partial" : "passed") : "failed",
                 cActions, cPage, fRejected ? "true" : "false",
                 fPassed ? "bounded scenario; complete tutorial remains unverified" : pszFailure);
         if (ICloseNativeFile(lpfile)) fPassed = 0;

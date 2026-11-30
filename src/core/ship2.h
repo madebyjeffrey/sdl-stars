@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_SHIP2_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
+#endif
 
 struct STARGATEDAMAGERESULT {
     std::int16_t status;

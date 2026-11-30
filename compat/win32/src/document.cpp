@@ -1,6 +1,21 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* File URLs are UTF-8 and independent of the application's working directory. */
-#include "internal.h"
-#include "external_io.h"
+import stars.win32;
 #include <cerrno>
 #include <new>
 #include <cstring>

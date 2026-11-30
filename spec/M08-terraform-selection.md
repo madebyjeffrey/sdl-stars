@@ -2,7 +2,8 @@
 
 Observed behavior inspected 2026-10-26 at
 `e3222eb1fbdb01d68067231b5d5ef14a71759b30`, with the working specification
-collection. This companion specializes [M08-US03](M08-planet-and-colony-management.md#m08-us03)
+collection. The endpoint rule includes the subsequent repair for [#159](https://github.com/madebyjeffrey/sdl-stars/issues/159).
+This companion specializes [M08-US03](M08-planet-and-colony-management.md#m08-us03)
 and the shared habitat inputs of [M08-US02](M08-planet-and-colony-management.md#m08-us02).
 A player assesses possible environment changes; the host selects and applies
 queued work under [M19-US01](M19-game-rules-and-resolution.md#m19-us01).
@@ -18,8 +19,8 @@ Canonical definitions:
 `RunTerraform`. `BoundsRefine` connects native bounds to existing M08 `Terraform`;
 native habitat `AxisRefines` proves agreement with M04's safe axis formula and
 preserves widths around its canonical `DesireExpr` and S04 evaluation.
-Stories/criteria remain at the module entries. No runtime, format,
-catalog, saved-design or baseline change is made.
+Stories and criteria remain at the module entries. The endpoint repair
+preserves the format, catalog, and saved-design layout.
 
 Sources: [planet.cpp](../src/core/planet.cpp) `FCanTerraformLppl`, `IBestTerraform`,
 `PctPlanetDesirability`; [turn2.cpp](../src/core/turn2.cpp) `IBestRemoteTerra`,
@@ -94,8 +95,9 @@ returns restore the saved global identity.
 ## Endpoints and habitat evaluation
 
 `NativeBounds` first narrows original environment minus/plus signed ability to
-signed-word storage, tests those raw endpoints against the current byte value,
-then clamps surviving low/high to 1/99. A zero ability or minimum marker
+signed-word storage, clamps low/high to 1/99, then requires each result to be
+strictly below or above the current byte value, respectively. This excludes
+zero-distance candidates at either limit. A zero ability or minimum marker
 `envImmune == -1` disables that axis. Helpful movement keeps the preferred side
 and stops at the preferred value. Harmful movement chooses the farther endpoint;
 ties prefer the low one, while no farther endpoint disables both. Sentinels are

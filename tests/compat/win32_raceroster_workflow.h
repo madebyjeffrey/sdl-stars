@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Choose saved designs through the real roster and preserve unrelated versions. */
 static HWND HwndRosterDialog(APPSESSION &app, DLGPROC lpfn) {
     HWND hwnd;

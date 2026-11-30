@@ -2,9 +2,11 @@
 #define STARS_COMPAT_CLEANUP_H
 
 #include "internal.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <new>
 #include <type_traits>
 #include <utility>
+#endif
 
 template<class F> void CompatInvokeCleanup(F &&fnCleanup, HWND hwnd) noexcept {
     try { fnCleanup(); }

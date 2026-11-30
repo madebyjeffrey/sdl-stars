@@ -1,18 +1,32 @@
-#include "common.h"
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <system_error>
-#include "appstate.h"
-#include "text_io.h"
-#include "heap_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "record_io.h"
 
 char mpishdefishTutor[6] = {3, 4, 9, 6, 7, 14};
 
@@ -55,11 +69,18 @@ std::int16_t FReadShDef(APPSESSION &app, std::span<const std::uint8_t> rgbRecord
     if (!FDecodeShDefFixed(std::as_bytes(rgbRecord), shdef, ibName) ||
         shdef.hul.ihuldef > ihuldefDeathStart || rgbRecord.size() <= ibName) return 0;
     lpb = rgbRecord.data() + ibName;
-    iFirst = PartQueryIO().pfnHull(shdef.hul.ihuldef)->hul.ibmp;
+    lphulBase = &PartQueryIO().pfnHull(shdef.hul.ihuldef)->hul;
+    iFirst = lphulBase->ibmp;
     if (shdef.hul.ibmp < iFirst || shdef.hul.ibmp >= iFirst + 4) {
         shdef.hul.ibmp = (shdef.hul.ibmp & 3) | iFirst;
     }
     if (!FReadUserString(app, std::as_bytes(rgbRecord.subspan(ibName)), std::span{shdef.hul.szClass}.first(sizeof(shdef.hul.szClass)))) return 0;
+    if (shdef.det == detAll && !shdef.fFree && shdef.hul.chs == 0 && lphulBase->rghs[0].grhst == hstEngine) {
+        // The later per-slot repair cannot restore an engine when there are no slots.
+        shdef.hul.chs = lphulBase->chs;
+        shdef.hul.rghs[0] = lphulBase->rghs[0];
+        shdef.hul.rghs[0].iItem = iengineQuickJump5;
+    }
     ishdef = shdef.ishdef;
     if (ishdef >= 16) {
         ishdef -= 16;
@@ -196,6 +217,9 @@ std::int16_t FLoadGame(APPSESSION &app, std::string_view pszFileName, std::strin
         FileError(app, idsCantOpenFile);
         return 0;
     }
+    const auto base = SzNativeFamilyBase(szFileName.data());
+    NATIVEFAMILY family(base ? *base : std::string(szFileName.data()));
+    if (!family) { FileError(app, idsCantOpenFile); return 0; }
     CchCopyUtf8(std::span{app.state.szBase}, std::string_view{szFileName.data()});
     app.state.gd.fFleetLinkValid = 0;
     StarsRecoveryScope scopeRecovery;
@@ -334,7 +358,7 @@ std::int16_t FLoadGame(APPSESSION &app, std::string_view pszFileName, std::strin
                 if (!FReadShDef(app, std::span(reinterpret_cast<const std::uint8_t *>(app.state.rgbCur), static_cast<std::size_t>(app.state.hdrCur.cb)), app.state.rglpshdefSB[i], iplrSav))
                     goto CorruptHist;
                 app.state.idPlayer = iplrSav;
-                app.state.rgplr[i].cshdefSB += 15;
+                app.state.rgplr[i].cshdefSB--;
                 RecordIO().pfnReadRt(app);
             }
             while (app.state.hdrCur.rt == rtScore) {
@@ -522,7 +546,7 @@ LNextTurn:
                     lppl->lpplprod = nullptr;
                 }
                 if (!lppl->lpplprod) {
-                    lppl->lpplprod = LpplAlloc<PLPROD>(app, 4, app.state.hdrCur.cb / 4 + 2, htOrd);
+                    lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), app.state.hdrCur.cb / 4 + 2, htOrd);
                 }
                 if (!FDecodeProdBytes(std::as_bytes(std::span(app.state.rgbCur).first(app.state.hdrCur.cb)),
                                       std::span(lppl->lpplprod->rgprod(), app.state.hdrCur.cb / cbWireProd + (app.state.hdrCur.cb % cbWireProd != 0)))) goto Corrupt;
@@ -743,8 +767,8 @@ LNextTurn:
             AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsGameFileAppearsCorruptUnableLoadFile, {}).data(), win32::MB_ICONHAND);
             goto LError;
         }
-        cbFile = CbFileSize(app.state.hf);
-        ibFile = LSeekFile(app.state.hf, 0, NATIVESEEKORIGIN::current);
+        cbFile = CbSaveStream(app);
+        ibFile = LSeekSaveStream(app, 0, NATIVESEEKORIGIN::current);
         if (!cbFile || ibFile < 0) goto Corrupt;
         if (*cbFile != ibFile) {
             RecordIO().pfnReadRt(app);
@@ -1258,7 +1282,7 @@ void GetFileStatus(APPSESSION &app, std::int16_t dt, std::int16_t iPlayer) {
     return;
 }
 
-std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md) {
+std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std::int16_t md, bool fAllowDraft) {
     RTBOF    rtbof;
     StringId ids;
     std::int16_t  fCheckMulti;
@@ -1303,7 +1327,7 @@ std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std
             }
             if (dt != dtHist) {
                 if (fCheckMulti && rtbof.fMulti) {
-                    LSeekFile(app.state.hf, -4, NATIVESEEKORIGIN::end);
+                    LSeekSaveStream(app, -4, NATIVESEEKORIGIN::end);
                     RecordIO().pfnReadRt(app);
                     if (app.state.hdrCur.rt != rtEOF && app.state.hdrCur.cb != 2)
                         goto LBadFile;
@@ -1322,7 +1346,7 @@ std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std
                         if (AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsHostFileMarkedUseAnotherInstanceStars, {}).data(), win32::MB_YESNO | win32::MB_ICONQUESTION | win32::MB_TASKMODAL) != win32::IDYES)
                             goto LBadFile;
                     } else {
-                        if (!rtbof.fDone && app.state.gd.fGeneratingTurn && !app.state.gd.fForceTurn) {
+                        if (!rtbof.fDone && app.state.gd.fGeneratingTurn && !app.state.gd.fForceTurn && !fAllowDraft) {
                             app.state.gd.fPartialTurn = 1;
                             goto LBadFile;
                         }
@@ -1337,7 +1361,7 @@ std::int16_t FOpenFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, std
             }
         }
         if (fRewind) {
-            LSeekFile(app.state.hf, 0, NATIVESEEKORIGIN::begin);
+            LSeekSaveStream(app, 0, NATIVESEEKORIGIN::begin);
             RecordIO().pfnReadRt(app);
         }
         app.state.wVersFile = rtbof.wVersion();
@@ -1481,6 +1505,7 @@ static void ReadRtHeader(APPSESSION &app) {
 }
 
 void ReadRt(APPSESSION &app) {
+    if (FDocumentStream(app)) { ReadDocumentRecord(app); return; }
     ReadRtHeader(app);
     if (app.state.hdrCur.cb != 0) {
         RgFromStream(app, std::as_writable_bytes(std::span{app.state.rgbCur}).first(static_cast<std::size_t>(app.state.hdrCur.cb)));
@@ -1522,6 +1547,15 @@ void StreamOpen(APPSESSION &app, std::string_view szFile, MdOpenFlags mdOpen) {
     std::int16_t  fNoErr;
     std::uint32_t dwTickCur;
 
+    if (!app.state.fSaveCodec) {
+        app.state.saveStream.reset();
+        app.state.lpSaveFamily.reset();
+        if (const auto base = SzNativeFamilyBase(szFile)) {
+            app.state.fSaveFamilyWrite = (mdOpen & 3) != 0 || (mdOpen & 0x1000);
+            app.state.lpSaveFamily = std::make_unique<NATIVEFAMILY>(*base, app.state.fSaveFamilyWrite);
+            if (!*app.state.lpSaveFamily) { app.state.lpSaveFamily.reset(); StarsThrowError(starsErrorFile, idsCantOpenFile); }
+        }
+    }
     dwTick = 0;
     fNoErr = (mdOpen & 0x4000) != 0;
     mdOpen = static_cast<MdOpenFlags>(mdOpen & 0xbfff);
@@ -1558,12 +1592,19 @@ Retry:
         }
         StarsThrowError(starsErrorFile, idsCantOpenFile);
     }
+    if (!app.state.fSaveCodec && !nfo.fCreate) AdaptJsonSaveInput(app, szFile, nfo.mdAccess != NATIVEFILEACCESS::read);
 }
 
 void StreamClose(APPSESSION &app) {
+    if (!app.state.fSaveCodec) PublishJsonSaveStream(app);
     if (app.state.hf != -1) {
         CloseFile(app.state.hf);
         app.state.hf = -1;
+    }
+    if (!app.state.fSaveCodec && app.state.lpSaveFamily) {
+        const bool fSaved = !app.state.fSaveFamilyWrite || app.state.lpSaveFamily->Commit();
+        app.state.lpSaveFamily.reset();
+        if (!fSaved) StarsThrowError(starsErrorFile, idsErrorWritingFile);
     }
     return;
 }
@@ -1572,6 +1613,7 @@ void RgFromStream(APPSESSION &app, std::span<std::byte> rg) {
     std::size_t cb;
 
     if (!rg.empty()) {
+        if (FDocumentStream(app)) { ReadDocumentStars(app, rg); return; }
         if (app.state.vlpMemStream) {
             cb = std::min(rg.size(), app.state.vlpMemStream->size());
             if (cb != 0) std::memcpy(rg.data(), app.state.vlpMemStream->data(), cb);

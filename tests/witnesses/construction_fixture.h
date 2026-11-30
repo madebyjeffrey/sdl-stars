@@ -1,19 +1,8 @@
-#include "colony_io.h"
-#include "appstate.h"
-#include "common.h"
-#include "heap_io.h"
-#include "part_query_io.h"
-#include "planet_query_io.h"
-#include "production_io.h"
-#include "random_io.h"
-#include "research_io.h"
-#include "turn_io.h"
+import stars.core;
 
 #include <assert.h>
 #include <setjmp.h>
 #include <stdlib.h>
-#include "common.h"
-#include "liststorage.h"
 
 static SHDEF ships[16], bases[10];
 static FLEET fleetBodies[512], *fleetSlots[512];

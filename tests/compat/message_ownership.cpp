@@ -1,8 +1,22 @@
-#include "internal.h"
-#include "../../compat/win32/src/message_alloc_io.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.win32;
 
 #include <limits>
-#include <stars_compat.h>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>

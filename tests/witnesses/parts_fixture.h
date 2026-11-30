@@ -1,14 +1,11 @@
 #ifndef STARS_PARTS_FIXTURE_H
 #define STARS_PARTS_FIXTURE_H
 #include <cassert>
-#include "appstate.h"
-#include "callbackcontext.h"
+import stars.core;
+import stars.errors;
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
-#include "common.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
 static unsigned long cCases, cChecks;
 static int           rgCalls[cQueryTraceCapacity], cCalls;
 #define CHECK(f)                                                                                                                                               \

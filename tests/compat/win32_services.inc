@@ -1,5 +1,9 @@
 /* Shared SDK comparisons for the UI's narrow strings and CRT helpers. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <io.h>
 #ifdef _WIN32
 #include <direct.h>
@@ -11,7 +15,11 @@
 #include <sys/stat.h>
 #include <time.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <unistd.h>
 #else
 #include <process.h>

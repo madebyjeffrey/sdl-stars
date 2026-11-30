@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_TB_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 inline constexpr auto IDC_STARS_TOOLBAR = 16000;
 inline constexpr auto IDC_STARS_TOOLBUTTON_FIRST = 16100;

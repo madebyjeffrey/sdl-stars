@@ -26,8 +26,10 @@ module M08Colony {
     requires 1<=current<=99 && 1<=original<=99 && 0<=ideal<=100
   {
     if ability==0 || fImmune then Bounds(None,None) else
-    var lo := if original-ability<current then At(Max(1,original-ability)) else None;
-    var hi := if original+ability>current then At(Min(99,original+ability)) else None;
+    var lower := Max(1,original-ability);
+    var upper := Min(99,original+ability);
+    var lo := if lower<current then At(lower) else None;
+    var hi := if upper>current then At(upper) else None;
     if fHelp then
       if current==ideal then Bounds(None,None)
       else if current>ideal then Bounds(if lo.At? then At(Max(lo.value,ideal)) else None,None)
@@ -69,9 +71,9 @@ module M08Colony {
   lemma HelpfulAxis(c: int,o: int,i: int,a: nat,immune: bool)
     requires 1<=c<=99 && 1<=o<=99 && 0<=i<=100
     ensures Terraform(c,o,i,a,immune,true).low.At? ==>
-      1<=Terraform(c,o,i,a,immune,true).low.value<=c
+      1<=Terraform(c,o,i,a,immune,true).low.value<c
     ensures Terraform(c,o,i,a,immune,true).high.At? ==>
-      c<=Terraform(c,o,i,a,immune,true).high.value<=99
+      c<Terraform(c,o,i,a,immune,true).high.value<=99
   {}
   lemma {:isolate_assertions} AcceptanceVectors()
     ensures CapacityPercent(12500,10000)==125 && CapacityPercent(100000,10000)==999
@@ -79,6 +81,10 @@ module M08Colony {
     ensures Defenses(-10,false)==10 && Defenses(30,false)==100
     ensures Terraform(70,70,50,10,false,true)==Bounds(At(60),None)
     ensures Terraform(70,70,50,10,true,true)==Bounds(None,None)
+    ensures Terraform(1,1,0,10,false,true)==Bounds(None,None)
+    ensures Terraform(2,2,0,10,false,true)==Bounds(At(1),None)
+    ensures Terraform(98,98,100,10,false,true)==Bounds(None,At(99))
+    ensures Terraform(99,99,100,10,false,true)==Bounds(None,None)
     ensures Drivers([5,7,7],Driver(0,false))==Driver(7,true)
     ensures Offset(300,100,200,false)==0 && Offset(40,500,200,true)==0
   {}

@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_PARTS_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
+#endif
 
 extern SHDEF     rgshdefSBT[];
 extern BEAM      rgbeam[];

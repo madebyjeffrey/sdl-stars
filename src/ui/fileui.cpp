@@ -1,12 +1,34 @@
-#include "win.h"
-#include "callbackcontext.h"
-#include "appstate.h"
-#include "uistate.h"
-#include "control_io.h"
-#include "profile_text_io.h"
-#include "text_io.h"
-#include "record_io.h"
-#include "desktop_choice_io.h"
+#include <io.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.errors;
+import stars.core;
+import stars.win32;
 
 INT_PTR  AskSaveDialog(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     APPSESSION &app = AppCompatCallbackContext();
@@ -40,8 +62,7 @@ void PromptSaveGame(APPSESSION &app) {
     fRet = ControlIO().pfnDialogBox(app.lpui->hInst, !app.state.game.fSinglePlr ? win32::MAKEINTRESOURCE(IDD_SAVE_TURN1) : win32::MAKEINTRESOURCE(IDD_SAVE_TURN2), app.lpui->hwndFrame, DesktopChoiceIO().pfnAskSaveDialog, 0);
     if (fRet == 1 || fRet == -1) {
         app.state.gd.fSubmit = fRet == -1;
-        FWriteLogFile(app, app.state.szBase, app.state.idPlayer);
-        FWriteHistFile(app, app.state.idPlayer);
+        FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer);
     }
     return;
 }
@@ -57,7 +78,7 @@ std::int16_t FCanLeaveCurrentGame(APPSESSION &app) {
     if (fRet == 1 || fRet == -1) {
         fSubmitSav = app.state.gd.fSubmit;
         app.state.gd.fSubmit = fRet == -1;
-        if (!FWriteLogFile(app, app.state.szBase, app.state.idPlayer) || !FWriteHistFile(app, app.state.idPlayer)) {
+        if (!FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer)) {
             app.state.gd.fSubmit = fSubmitSav;
             /* The orders writer clears dirty before the history save. */
             RecordIO().pfnDirtyGame(app, 1);

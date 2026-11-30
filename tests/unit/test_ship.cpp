@@ -1,9 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 
 #include "stars_test.h"
 
@@ -342,7 +368,70 @@ static void test_jettison_log_bytes(void) {
     TEST_CHECK(pl.rgwtMin[0] == 33768 && pl.rgwtMin[2] == -32267);
 }
 
-TEST_LIST = {{"jettison preserves signed log quantities and lookup read paths", test_jettison_log_bytes},
+static void test_stargate_envelope(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    constexpr int gate = ispecialSBStargate100250;
+    constexpr int any = ispecialSBStargateAnyAny;
+    // Each endpoint applies its mass limit. Only the departure gate sets the range.
+    struct Example { int16_t src, dst, distance, mass, status, damage; };
+    constexpr Example cases[] = {
+        {gate, gate, 250, 100, 1, 0}, {gate, any, 750, 100, 1, 50},
+        {gate, any, 250, 300, 1, 50}, {any, gate, 250, 300, 1, 50},
+        {gate, gate, 250, 300, 1, 75}, {gate, gate, 750, 300, 1, 87},
+        {gate, any, 1250, 100, 0, 100}, {gate, any, 1251, 100, -1, -1},
+        {gate, any, 250, 500, 0, 100}, {any, gate, 250, 500, 0, 100},
+        {gate, any, 250, 501, -2, -1}, {any, gate, 250, 501, -2, -1},
+        {any, any, 2000, 2000, 1, 0},
+    };
+    TEST_ASSERT(FStarsTestInit(app));
+    for (const auto &c : cases) {
+        const auto damage = MdCalcStargateDamage(app, c.src, c.dst, c.distance, c.mass);
+        TEST_CASE_("src=%d dst=%d distance=%d mass=%d", c.src, c.dst, c.distance, c.mass);
+        TEST_CHECK(damage.status == c.status);
+        TEST_CHECK(damage.pctDmg.value_or(-1) == c.damage);
+    }
+}
+
+static void test_stargate_fleet(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    FLEET *lpfl;
+    FLEET *lpflOther;
+    int16_t ishdef;
+    constexpr int gate = ispecialSBStargate100250;
+    TEST_ASSERT(FAddScoutPair(app, "gate_fleet", &lpfl, &lpflOther, &ishdef));
+    TEST_ASSERT(lpfl && lpflOther);
+    lpfl->lpplord->rgord()[1] = lpfl->lpplord->rgord()[0];
+    lpfl->cord = lpfl->lpplord->iordMac = 2;
+    lpfl->rgcsh[ishdef] = 100;
+    app.state.rglpshdef[0][ishdef].hul.wtEmpty = 80;
+    TEST_CHECK(!FStargateJump(app, lpfl, gate, gate, 1251));
+    TEST_CHECK(!lpfl->fDead && lpfl->rgcsh[ishdef] == 100);
+    TEST_CHECK(FStargateJump(app, lpfl, gate, gate, 250));
+    TEST_CHECK(lpfl->rgcsh[ishdef] == 100 && lpfl->rgdv[ishdef].dp == 0);
+    app.state.rglpshdef[0][ishdef].hul.wtEmpty = 501;
+    TEST_CHECK(!FStargateJump(app, lpfl, gate, gate, 250));
+    TEST_CHECK(!lpfl->fDead && lpfl->rgcsh[ishdef] == 100);
+    app.state.rglpshdef[0][ishdef].hul.wtEmpty = 100;
+    TEST_CHECK(FStargateJump(app, lpfl, gate, gate, 750));
+    TEST_CHECK(!lpfl->fDead && lpfl->fNoHeal && lpfl->rgcsh[ishdef] > 0);
+    TEST_CHECK(lpfl->rgcsh[ishdef] <= 100 && lpfl->rgdv[ishdef].pctDp() > 0);
+    TEST_CHECK(!FStargateJump(app, lpfl, gate, gate, 1250));
+    TEST_CHECK(lpfl->fDead);
+}
+
+TEST_LIST = {{"stargate mass and range envelope", test_stargate_envelope},
+             {"stargate refusal, transit, damage and destruction", test_stargate_fleet},
+             {"jettison preserves signed log quantities and lookup read paths", test_jettison_log_bytes},
              {"fleet ID log bytes preserve order, duplicates and prefix length", test_fleet_id_log_bytes},
              {"ship-transfer log bytes retain signed quantities and lookup order", test_ship_transfer_log_bytes},
              {"Merge2Fleets keeps no-heal", test_Merge2Fleets_keeps_no_heal},

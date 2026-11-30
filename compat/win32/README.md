@@ -77,9 +77,10 @@ differs from the native allocator. Linux sanitizer CI enables leak detection too
 The [milestone B ledger](../../docs/CPP-B-IMPLEMENTATION.md) records measured
 coverage, including separate desktop and host turn-generation runs.
 
-The preset builds `stars-compat-runtime` for runtime tests and `stars-ui-compat-check`, an object library that compiles
-all existing UI sources and generated tutorial text against these headers,
-without linking unresolved functions. Missing declarations and incompatible
+The preset builds `stars-compat-runtime` for runtime tests and `stars_ui`, a
+static library containing the UI sources and generated tutorial text. The
+application and desktop tests link it through `stars_desktop`; see
+[library organization](../../docs/LIBRARIES.md). Missing declarations and incompatible
 pointer types are errors. In CLion, select the SDL Debug profile and build
 this target; select `stars-compat-abi` to debug the assertions and runtime
 pointer tests. `stars-compat-smoke` remains available for the two-window test.
@@ -398,27 +399,13 @@ It also covers current-directory policy, pending quit and owner destruction on
 dummy and X11 backends. The SDK counterpart is `test_win32_filedialog_reference`.
 Select the native target in CLion under `sdl-debug` or `sdl-release`.
 
-Coverage is now **175/178 APIs (98.3%)**, with printing and help still to implement.
-The full SDL client remains unlinked. No extra packages are needed; the picker
-uses the existing compatibility controls. See
-[contracts and limits](../../docs/WIN32-FILE-DIALOGS.md).
+## Printing removed
 
-## Default-printer DCs and document escapes
-
-`stars-compat-print` tests default-printer metadata, 300-DPI GDI canvases, page
-transitions, repeated STARTDOC rejection, atomic PDF output, abort/deletion,
-Letter/A4 orientation, destination browsing and CUPS process acceptance/failure.
-`win32_print_pdf` independently checks the generated documents with Poppler,
-including rendered colors, text, page counts and staging cleanup. Tests use a
-fake spool executable and never print physical pages.
-
-Coverage is now **178/178 Win32 APIs (100%)**. `WinHelp` now opens the original guide in the desktop browser. Remaining work includes
-deeper full-client qualification, real-desktop checks and native tutorial
-automation. Application entry and process cleanup are implemented; legacy
-desktop logoff is explicitly unsupported and exits Stars only. Select the target under `sdl-debug` or `sdl-release` in CLion.
-Cairo/PDF and Poppler are now required for this tested configuration; CUPS's `lp`
-is optional for system-printer output. See
-[setup, supported flags and limits](../../docs/WIN32-PRINTING.md).
+The wrapper no longer implements printer dialogs, printer DCs or document/page
+escapes. The desktop Print Map command, PDF generation, CUPS submission and
+printing tests were removed. Cairo and Poppler are no longer dependencies.
+Historical SDK record declarations remain for independent ABI references.
+See [printing removal](../../docs/WIN32-PRINTING.md).
 
 Original help content now has checked topic, paragraph/table, font and image
 decoders: 414 topics, 32 font descriptors, 125 bitmaps, eight WMFs and 28 image

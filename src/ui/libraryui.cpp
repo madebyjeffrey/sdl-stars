@@ -1,35 +1,41 @@
-#include "win.h"
+#include <io.h>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
 #include <array>
 #include <iterator>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "librarypublication.h"
-#include "library_publication_io.h"
-#include "library_file_io.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "library_path_io.h"
-#include "profile_text_io.h"
-#include "choice_io.h"
-#include "folder_io.h"
-#include "path_io.h"
-#include "time_io.h"
-#include "alert_io.h"
-#include "record_io.h"
-#include "file_selection.h"
-#include "file_selection_ui.h"
-#include "ownership.h"
+import stars.core;
+import stars.errors;
+import stars.library_storage;
+import stars.win32;
+import stars.foundation;
 #include <limits>
 #include <charconv>
 #include <optional>
-#include <stars_compat.h>
 #include <SDL3/SDL.h>
 #include <cerrno>
 #include <string_view>
 #include <utility>
-#include "libraryzip.h"
+import stars.archive;
 
 /* Desktop metadata is deliberately outside the legacy game records. A folder
  * is listed only after its complete generated family and metadata are saved. */
@@ -61,7 +67,6 @@ using LIBRARYCONTINUE = LibraryContinue;
 
 static LIBRARYCONTINUE continueLibrary;
 static std::int16_t FFindContinueLibraryGame(APPSESSION &app);
-static std::int16_t FCopyNativeFile(std::string_view szSource, std::string_view szTarget);
 static std::int16_t FSelectedLibraryGameName(HWND hwnd, std::span<char> pszName);
 static void *PvLibraryFolderContext(HWND hwnd) {
     const std::uint64_t id = StarsCompatWindowId(hwnd);
@@ -70,8 +75,6 @@ static void *PvLibraryFolderContext(HWND hwnd) {
 }
 
 static void SDLCALL LibraryExportFolderSelected(void *lpData, const char * const *rgpszPath, int iFilter) noexcept;
-static std::int16_t FWriteLibraryMetadataValues(std::string_view pszDir, std::string_view pszName, int iplr,
-                                           long long lPlayed, std::string_view pszExchangeName);
 
 struct RACESTATE {
     PLAYER plr;
@@ -525,52 +528,6 @@ std::int16_t FWriteLibraryMetadata(APPSESSION &app, std::string_view pszDir, std
                                        app.lpui->szLibraryExchangeName[0] ? std::string_view{app.lpui->szLibraryExchangeName.data()} : pszName);
 }
 
-static std::int16_t FWriteLibraryMetadataValues(std::string_view pszDir, std::string_view pszName, int iplr,
-                                           long long lPlayed, std::string_view pszExchangeName) {
-    char szFile[256], szTemp[256];
-    NATIVEFILE *pf;
-    int fWritten, fClosed, cch;
-
-    cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s.library.tmp", pszDir, szDirSep);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return 0;
-    pf = PfOpenNativeFile(szFile, NATIVEFILEMODE::writeTruncate);
-    if (!pf) return 0;
-    fWritten = CchNativePrintf(pf, "2\n%s\n%d\n%lld\n%s\n", pszName, iplr, lPlayed, pszExchangeName) > 0;
-    fClosed = ICloseNativeFile(pf) == 0;
-    if (!fWritten || !fClosed) { RemoveNativeFile(szFile); return 0; }
-    cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s.library", pszDir, szDirSep);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return 0;
-    /* Publish complete metadata, preserving the previous session on failure. */
-    cch = CchSnprintf(std::span{szTemp, sizeof(szTemp)}, "%s%s.library.tmp", pszDir, szDirSep);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szTemp)) return 0;
-    return ReplaceNativeFile(szTemp, szFile) == 0;
-}
-
-static bool RemovePendingFile(APPSESSION &app, std::string_view pszFile) {
-    char szFile[256];
-    const int cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s", app.lpui->szLibraryPending.data(), szDirSep, pszFile);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return false;
-    /* Failed generation can leave an empty directory at a file destination. */
-    RemoveNativePath(szFile);
-    return true;
-}
-
-static std::optional<HDR> FReadLibraryHdr(NATIVEFILE *pf) {
-    std::byte rgb[cbWireHdr];
-    HDR hdr;
-
-    if (CReadNative(std::span{&rgb, 1}, pf) != 1 || !FDecodeHdr(rgb, hdr)) return std::nullopt;
-    return hdr;
-}
-
-static std::optional<RTBOF> FReadLibraryBof(NATIVEFILE *pf) {
-    std::byte rgb[cbWireBof];
-    RTBOF bof;
-
-    if (CReadNative(std::span{&rgb, 1}, pf) != 1 || !FDecodeBof(rgb, bof)) return std::nullopt;
-    return bof;
-}
-
 /* GenerateWorld's original companion-write loop ignores writer return values.
  * Verify complete record framing without replacing the loaded player state. */
 static std::int16_t FCompleteGeneratedFile(APPSESSION &app, std::string_view pszFile, DtFileType dt, int iplr) {
@@ -581,7 +538,7 @@ static std::int16_t FCompleteGeneratedFile(APPSESSION &app, std::string_view psz
     std::optional<std::int64_t> ib;
     std::int16_t fComplete;
 
-    pf = PfOpenNativeFile(pszFile, NATIVEFILEMODE::read);
+    pf = PfOpenSaveImage(pszFile);
     if (!pf) return 0;
     fComplete = 0;
     if (LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::end) < 0 || !(ib = LNativePosition(pf)) || *ib < 22 || LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::begin) < 0) goto LDone;
@@ -611,53 +568,6 @@ LDone:
 }
 
 
-
-std::int16_t FCopyNativeFileContents(NATIVEFILE *pfSource, NATIVEFILE *pfTarget) {
-    char rgb[8192];
-    std::size_t cb;
-    int fOkay;
-
-    fOkay = 1;
-    while ((cb = LibraryFileIO().pfnRead(std::as_writable_bytes(std::span{rgb}), pfSource)) != 0) {
-        if (LibraryFileIO().pfnWrite(std::as_bytes(std::span{rgb}).first(cb), pfTarget) != cb) { fOkay = 0; break; }
-    }
-    if (LibraryFileIO().pfnError(pfSource)) fOkay = 0;
-    if (LibraryFileIO().pfnClose(pfSource) != 0) fOkay = 0;
-    if (LibraryFileIO().pfnClose(pfTarget) != 0) fOkay = 0;
-    return fOkay;
-}
-
-static std::int16_t FCopyNativeFile(std::string_view szSource, std::string_view szTarget) {
-    NATIVEFILE *pfSource, *pfTarget;
-    int fOkay;
-
-    pfSource = PfOpenNativeFile(szSource, NATIVEFILEMODE::read);
-    if (!pfSource) return 0;
-    pfTarget = PfOpenNativeFile(szTarget, NATIVEFILEMODE::writeTruncate);
-    if (!pfTarget) { ICloseNativeFile(pfSource); return 0; }
-    fOkay = FCopyNativeFileContents(pfSource, pfTarget);
-    if (!fOkay) RemoveNativeFile(szTarget);
-    return fOkay;
-}
-
-std::int16_t FCopyNativeFileExclusive(std::string_view szSource, std::string_view szTarget) {
-    NATIVEFILE *pfSource, *pfTarget;
-    int iErrno;
-    int fOkay;
-
-    pfSource = LibraryFileIO().pfnOpen(szSource, NATIVEFILEMODE::read);
-    if (!pfSource) return 0;
-    pfTarget = LibraryFileIO().pfnOpen(szTarget, NATIVEFILEMODE::writeExclusive);
-    if (!pfTarget) {
-        iErrno = errno;
-        LibraryFileIO().pfnClose(pfSource);
-        errno = iErrno;
-        return 0;
-    }
-    fOkay = FCopyNativeFileContents(pfSource, pfTarget);
-    if (!fOkay) RemoveNativeFile(szTarget);
-    return fOkay;
-}
 
 static std::int16_t FCopyRaceExport(std::string_view pszSource, std::string_view pszTarget,
                                std::span<char> pszTemp) {
@@ -724,7 +634,7 @@ static std::int16_t FSameLibraryRace(const PLAYER *pplrLeft, const PLAYER *pplrR
     PLAYER plrLeft = *pplrLeft, plrRight = *pplrRight;
     std::byte rgbLeft[cbWirePlayer], rgbRight[cbWirePlayer];
     plrLeft.fLearned = plrRight.fLearned = 0;
-    FEncodePlayer(plrLeft, rgbLeft); FEncodePlayer(plrRight, rgbRight);
+    if (!FEncodePlayer(plrLeft, rgbLeft) || !FEncodePlayer(plrRight, rgbRight)) return 0;
     return !std::memcmp(rgbLeft, rgbRight, ibWirePlayerNames) &&
            std::string_view{plrLeft.szName} == std::string_view{plrRight.szName} &&
            std::string_view{plrLeft.szNames} == std::string_view{plrRight.szNames};
@@ -741,7 +651,7 @@ static std::optional<PLAYER> FReadManagedRace(APPSESSION &app, std::string_view 
     std::int16_t fSilentSav = app.state.fFileErrSilent, fOkay;
 
     if (!(npiPath = FNativePathInfo(pszPath)) || npiPath->fDirectory || npiPath->fLink) return std::nullopt;
-    pf = PfOpenNativeFile(pszPath, NATIVEFILEMODE::read);
+    pf = PfOpenSaveImage(pszPath);
     if (!pf) return std::nullopt;
     // Browsing versions must never trigger legacy conversion/password dialogs.
     hdr = FReadLibraryHdr(pf);
@@ -1138,7 +1048,7 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     NATIVEFILE *pf;
     std::uint32_t dwTick;
 
-    int cch;
+    int cch, cchFilter;
     std::int16_t fSubmitSav, fSaved, fDirtySav, fHistoryExists, fHistoryReplaced, fHistoryBackup;
 
     if (!FInitLibrary(app) || !app.state.lpPlanets || app.state.game.lid == 0 || app.state.idPlayer == iplrNone || app.state.idPlayer < 0 || app.state.idPlayer >= 16) return 0;
@@ -1161,15 +1071,15 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     if (!pszTarget) {
         std::ranges::fill(szTarget, 0);
         CchCopyUtf8(std::span{szTarget}, szSuggested);
-        cch = CchSnprintf(std::span{szFilter, sizeof(szFilter)}, TextIO().pfnCompressed(app, idsLibraryOrdersExportFilter).data(),
+        cchFilter = CchSnprintf(std::span{szFilter, sizeof(szFilter)}, TextIO().pfnCompressed(app, idsLibraryOrdersExportFilter).data(),
                           app.state.idPlayer + 1, app.state.idPlayer + 1);
-        if (cch <= 0 || static_cast<std::size_t>(cch) + 2 >= sizeof(szFilter)) return 0;
+        if (cchFilter <= 0 || static_cast<std::size_t>(cchFilter) + 2 >= sizeof(szFilter)) return 0;
         cch = CchSnprintf(std::span{szExt, sizeof(szExt)}, "x%d", app.state.idPlayer + 1);
         if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szExt)) return 0;
         request.mode = win32::files::FILESELECTIONMODE::save;
         request.szInitialPath = szSuggested;
         request.szDefaultExtension = szExt;
-        AddFileSelectionFilters(std::string_view{szFilter, static_cast<std::size_t>(cch)}, request);
+        AddFileSelectionFilters(std::string_view{szFilter, static_cast<std::size_t>(cchFilter)}, request);
         if (!FSelectLibraryFile(hwnd, std::move(request), std::span{szTarget})) return 0;
         pszTarget = std::string_view{szTarget};
     }
@@ -1210,6 +1120,11 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     ichDot = std::string_view{szBaseStem}.rfind('.');
     ichSlash = IchLibrarySeparator(szBaseStem);
     if (ichDot != std::string_view::npos && (!ichSlash || ichDot > *ichSlash)) szBaseStem[ichDot] = 0;
+    NATIVEFAMILY family(szBaseStem, true);
+    if (!family) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryOrdersSaveFailed).data(), win32::MB_ICONHAND);
+        return 0;
+    }
     cch = CchSnprintf(std::span{szStageBase, sizeof(szStageBase)}, "%s_exportstage_%u.m%d", szBaseStem, dwTick, app.state.idPlayer + 1);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szStageBase)) return 0;
     /* FWriteLogFile creates its destination directly, so save to a sibling first. */
@@ -1247,6 +1162,7 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
         idsSaveError = idsLibraryOrdersSaveFailed;
         goto LSaveFailed;
     }
+    if (!family.Commit()) { idsSaveError = idsLibraryOrdersSaveFailed; goto LSaveFailed; }
     fHistoryReplaced = 0;
     if (fHistoryBackup) RemoveNativeFile(szPreviousHist);
     CchCopyUtf8(std::span{app.state.szBase}, szBaseSav);
@@ -1389,68 +1305,6 @@ std::int16_t FImportLibraryRaceAndEdit(APPSESSION &app, HWND hwnd, std::optional
     return 1;
 }
 
-/* Inspect record framing and BOF metadata without calling FOpenFile, which
- * binds validation to the active game globals. */
-LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType dt, int iplr,
-                                            LIBRARYFILEINSPECTREQUEST request) {
-    NATIVEFILE *pf;
-    std::optional<HDR> hdr;
-    std::optional<RTBOF> rtbof;
-    LIBRARYFILEINSPECTRESULT result;
-    std::int64_t cbFile;
-    std::optional<std::int64_t> ib;
-    std::uint16_t wGen;
-
-    pf = PfOpenNativeFile(pszFile, NATIVEFILEMODE::read);
-    if (!pf) return result;
-    if (LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::end) < 0 || !(ib = LNativePosition(pf)) || *ib < 22 || LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::begin) < 0) goto LDone;
-    cbFile = *ib;
-    if (!(hdr = FReadLibraryHdr(pf)) || hdr->rt != rtBOF || hdr->cb != cbWireBof ||
-        !(rtbof = FReadLibraryBof(pf)) || std::memcmp(rtbof->rgid, "J3J3", 4) ||
-        rtbof->verMajor != 2 || rtbof->verMinor != 85 || rtbof->dt != dt ||
-        rtbof->iPlayer != iplr || rtbof->lidGame == 0) goto LDone;
-    wGen = rtbof->wGen;
-    if (dt == dtXY) {
-        std::uint32_t cPlanets;
-        if (cbFile < 88 || (cbFile - 88) % 4 != 0 || (cPlanets = static_cast<std::uint32_t>(((cbFile - 88) / 4))) > 999 ||
-            LSeekNativeFile(pf, 18, NATIVESEEKORIGIN::begin) < 0 || !(hdr = FReadLibraryHdr(pf)) || hdr->rt != rtGame || hdr->cb != 64 ||
-            LSeekNativeFile(pf, -4, NATIVESEEKORIGIN::end) < 0 || !(hdr = FReadLibraryHdr(pf)) || hdr->rt != rtEOF || hdr->cb != 2) goto LDone;
-        result.fComplete = true;
-        result.info.lidGame = rtbof->lidGame;
-        if (request.fTurn) result.info.turn = rtbof->turn;
-        if (request.fGeneration) result.info.wGen = wGen;
-        result.info.fMulti = rtbof->fMulti;
-        goto LDone;
-    }
-    while ((hdr = FReadLibraryHdr(pf))) {
-        ib = LNativePosition(pf);
-        if (!ib || *ib < 0 || *ib + hdr->cb > cbFile) break;
-        if (hdr->rt == rtEOF) {
-            /* Orders and history writers use an empty EOF; host and turn
-             * files carry the two-byte trailer. Both must end at EOF. */
-            if (hdr->cb != 2 && !(hdr->cb == 0 && (dt == dtLog || dt == dtHist))) break;
-            if (*ib + hdr->cb != cbFile) break;
-            result.fComplete = true;
-            break;
-        }
-        if (LSeekNativeFile(pf, hdr->cb, NATIVESEEKORIGIN::current) < 0) break;
-    }
-    if (result.fComplete) {
-        result.info.lidGame = rtbof->lidGame;
-        if (request.fTurn) result.info.turn = rtbof->turn;
-        if (request.fGeneration) result.info.wGen = wGen;
-        result.info.fMulti = rtbof->fMulti;
-        if (rtbof->fMulti && request.fTurn) {
-            std::uint16_t turnFinal;
-            if (cbFile < 4 || LSeekNativeFile(pf, -2, NATIVESEEKORIGIN::end) < 0 || CReadNative(std::span{&turnFinal, 1}, pf) != 1) result.fComplete = false;
-            else result.info.turn = turnFinal;
-        }
-    }
-LDone:
-    ICloseNativeFile(pf);
-    return result;
-}
-
 struct LIBRARYFAMILYMEMBER {
     int iplr;
     DtFileType dt;
@@ -1506,48 +1360,6 @@ struct LIBRARYGAMECOPY {
     std::int16_t fBad;
 };
 
-static std::int16_t FReadLibraryMetadata(std::string_view pszDirectory, std::span<char> pszName,
-                                    int &iplr, long long &lPlayed, std::span<char> pszExchangeName) {
-    char szFile[512], szLine[256];
-    std::optional<std::size_t> cchLine;
-    std::size_t cchLineContent, ichLineEnd;
-    NATIVEFILE *pf;
-    int iVersion, cchText, cch;
-    std::int16_t fRead;
-    auto trimLine = [&](std::size_t cch) {
-        std::string_view szLineView{szLine, cch};
-        cchLineContent = szLineView.find('\0');
-        if (cchLineContent == std::string_view::npos) cchLineContent = szLineView.size();
-        ichLineEnd = szLineView.substr(0, cchLineContent).find_first_of("\r\n");
-        if (ichLineEnd != std::string_view::npos) cchLineContent = ichLineEnd;
-        szLine[cchLineContent] = 0;
-    };
-    if (pszName.empty() || pszExchangeName.empty()) return 0;
-    cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s.library", pszDirectory, szDirSep);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return 0;
-    pf = PfOpenNativeFile(szFile, NATIVEFILEMODE::read);
-    if (!pf) return 0;
-    fRead = CNativeScan(pf, "%d\n", &iVersion) == 1 && (cchLine = CchGetNativeLine(std::span{szLine}, pf)).has_value();
-    if (fRead) {
-        trimLine(*cchLine);
-        cchText = CchSnprintf(pszName, "%s", szLine);
-        fRead = cchText > 0 && static_cast<std::size_t>(cchText) < pszName.size() &&
-                CNativeScan(pf, "%d\n%lld\n", &iplr, &lPlayed) == 2;
-    }
-    if (fRead && iVersion == 2 && (cchLine = CchGetNativeLine(std::span{szLine}, pf)).has_value()) {
-        trimLine(*cchLine);
-        cchText = CchSnprintf(pszExchangeName, "%s", szLine);
-        fRead = cchText > 0 && static_cast<std::size_t>(cchText) < pszExchangeName.size();
-    } else if (fRead && iVersion == 1) {
-        cchText = CchSnprintf(pszExchangeName, "%s",
-                              std::string_view{pszName.data(), static_cast<std::size_t>(cchText)});
-        fRead = cchText > 0 && static_cast<std::size_t>(cchText) < pszExchangeName.size();
-    } else fRead = 0;
-    ICloseNativeFile(pf);
-    return fRead && (iVersion == 1 || iVersion == 2) && !pszName.empty() && pszName[0] &&
-           iplr >= -1 && iplr < 16 && lPlayed >= 0 && !pszExchangeName.empty() && pszExchangeName[0];
-}
-
 static std::int16_t FLibraryNameAvailableExcept(APPSESSION &app, std::string_view pszName,
                                                 std::optional<std::string_view> pszExcept) {
     LIBRARYNAMECHECK lnc;
@@ -1568,7 +1380,7 @@ static bool FCopyLibraryGameEntry(APPSESSION &app, LIBRARYGAMECOPY *plgc, std::s
     int cch;
     std::optional<LIBRARYFAMILYMEMBER> lfm;
 
-    if (pszName == "." || pszName == "..") return true;
+    if (pszName == "." || pszName == ".." || pszName == "save-transactions") return true;
     cch = CchSnprintf(std::span{szSource, sizeof(szSource)}, "%s%s%s", plgc->pszSource, szDirSep, pszName);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szSource)) { plgc->fBad = 1; return false; }
     if (!(npiPath = FNativePathInfo(szSource)) || npiPath->fLink) {
@@ -1654,7 +1466,7 @@ bool CopyImportEntry(APPSESSION &, LIBRARYIMPORT *pli, std::string_view pszName)
         if (!FCopyNativeFile(szSource, szTarget)) { pli->fBad = 1; return false; }
         return true;
     }
-    inspect = FInspectImportFile(szSource, dt, iplr < 0 ? iplrNone : iplr, {true, true});
+    inspect = FInspectSavedFile(szSource, dt, iplr < 0 ? iplrNone : iplr, {true, true});
     if (!inspect.fComplete) {
         pli->fBad = 1;
         return true;
@@ -1727,38 +1539,6 @@ bool CopyBackupDirectory(APPSESSION &app, LIBRARYIMPORT *pli, std::string_view p
     lb.fBad = 0;
     if (!FNativeEnumerateDirectory(app, szSource, CopyBackupEntry, &lb) || lb.fBad) { pli->fBad = 1; return false; }
     return true;
-}
-
-static bool RemoveImportChild(APPSESSION &, std::string_view pszRoot, std::string_view pszFile) {
-    char szFile[512];
-    const int cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s", pszRoot, szDirSep, pszFile);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return false;
-    RemoveNativePath(szFile);
-    return true;
-}
-
-bool RemoveImportFile(APPSESSION &app, std::string_view pszRoot, std::string_view pszFile) {
-    char szFile[512];
-    const int cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s", pszRoot, szDirSep, pszFile);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return false;
-    if (FNativeDirectoryExists(szFile)) {
-        FNativeEnumerateDirectory(app, szFile, RemoveImportChild, std::string_view{szFile});
-        RemoveNativePath(szFile);
-    } else RemoveNativePath(szFile);
-    return true;
-}
-
-static bool RemoveImportTreeEntry(APPSESSION &app, std::string_view pszRoot, std::string_view pszFile) {
-    std::optional<NATIVEPATHINFO> npiPath;
-    char szPath[512];
-
-    const int cchPath = CchSnprintf(std::span{szPath, sizeof(szPath)}, "%s%s%s", pszRoot, szDirSep, pszFile);
-    if (cchPath <= 0 || static_cast<std::size_t>(cchPath) >= sizeof(szPath) ||
-        !(npiPath = FNativePathInfo(szPath))) return false;
-    if (npiPath->fDirectory && !npiPath->fLink) {
-        if (!FNativeEnumerateDirectory(app, szPath, RemoveImportTreeEntry, std::string_view{szPath})) return false;
-    }
-    return RemoveNativePath(szPath) == 0;
 }
 
 static std::int16_t FPathIsZip(std::string_view pszPath) {
@@ -1886,6 +1666,8 @@ std::int16_t FExportLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szSource) || !FNativeDirectoryExists(szSource)) return 0;
     cchSource = static_cast<std::size_t>(cch);
     cchName = pszName.size();
+    NATIVEFAMILY family(std::string(szSource) + szDirSep + szName);
+    if (!family) return 0;
     if (FPathIsZip(szTarget)) {
         if (SDL_strncasecmp(szTarget, szSource, cchSource) == 0 &&
             (szTarget[cchSource] == 0 || szTarget[cchSource] == '/' || szTarget[cchSource] == '\\')) goto LFail;
@@ -1893,13 +1675,13 @@ std::int16_t FExportLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
         if (!fZipStage) goto LFail;
         if (!FExportLibraryGame(app, hwnd, pszName, std::string_view(szZipStage))) goto LZipFail;
         cch = CchSnprintf(std::span{szZipGame, sizeof(szZipGame)}, "%s%s%s", szZipStage, szDirSep, szName);
-        if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szZipGame) || !FZipLibraryDirectory(app, szZipGame, szTarget)) goto LZipFail;
-        FNativeEnumerateDirectory(app, szZipGame, RemoveImportTreeEntry, std::string_view{szZipGame});
+        if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szZipGame) || !FZipLibraryDirectory(szZipGame, szTarget)) goto LZipFail;
+        FNativeEnumerateDirectory(szZipGame, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipGame, pszName); });
         RemoveNativePath(szZipGame);
         RemoveNativePath(szZipStage);
         return 1;
 LZipFail:
-        FNativeEnumerateDirectory(app, szZipStage, RemoveImportTreeEntry, std::string_view{szZipStage});
+        FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
         RemoveNativePath(szZipStage);
         goto LFail;
     }
@@ -1933,7 +1715,7 @@ LZipFail:
     lem.pszTarget = szDestination;
     lem.fBad = 0;
     if (!FNativeEnumerateDirectory(app, szStage, MoveGameExportEntry, &lem) || lem.fBad) {
-        FNativeEnumerateDirectory(app, szDestination, RemoveImportFile, std::string_view{szDestination});
+        FNativeEnumerateDirectory(szDestination, [&](std::string_view pszName) { return RemoveImportFile(szDestination, pszName); });
         RemoveNativePath(szDestination);
         goto LStageFail;
     }
@@ -1941,7 +1723,7 @@ LZipFail:
     return 1;
 
 LStageFail:
-    FNativeEnumerateDirectory(app, szStage, RemoveImportFile, std::string_view{szStage});
+    FNativeEnumerateDirectory(szStage, [&](std::string_view pszName) { return RemoveImportFile(szStage, pszName); });
     RemoveNativePath(szStage);
 LFail:
     if (win32::IsWindow(hwnd)) AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryGameExportFailed).data(), win32::MB_ICONHAND);
@@ -2008,7 +1790,7 @@ static bool FindLibraryTurnMatch(APPSESSION &app, LIBRARYTURNMATCH *plm, std::st
     ICloseNativeFile(pf);
     cch = CchSnprintf(std::span{szUniverse, sizeof(szUniverse)}, "%s%s%s%s%s.xy", app.lpui->szLibraryRoot.data(), szDirSep, pszName, szDirSep, pszName);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szUniverse)) return true;
-    inspect = FInspectImportFile(szUniverse, dtXY, iplrNone, {false, false});
+    inspect = FInspectSavedFile(szUniverse, dtXY, iplrNone, {false, false});
     if (!inspect.fComplete || inspect.info.lidGame != plm->lidGame) return true;
     if (plm->cMatches < static_cast<int>(std::size(plm->rgszName))) {
         cch = CchSnprintf(std::span{plm->rgszName[plm->cMatches], sizeof(plm->rgszName[0])}, "%s", pszName);
@@ -2115,7 +1897,7 @@ static std::int16_t FImportSubsequentTurn(APPSESSION &app, HWND hwnd, std::strin
     if (szExt.size() == 4) iplr = iplr * 10 + szExt[3] - '0';
     iplr--;
     if (iplr < 0 || iplr >= 16) return 0;
-    inspect = FInspectImportFile(pszSource, dtTurn, iplr, {true, false});
+    inspect = FInspectSavedFile(pszSource, dtTurn, iplr, {true, false});
     if (!inspect.fComplete) {
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryTurnInvalid).data(), win32::MB_ICONEXCLAMATION);
         return 0;
@@ -2143,7 +1925,7 @@ static std::int16_t FImportSubsequentTurn(APPSESSION &app, HWND hwnd, std::strin
         return 0;
     }
     if (fHasTurn) {
-        inspectCurrent = FInspectImportFile(szTarget, dtTurn, iplr, {true, false});
+        inspectCurrent = FInspectSavedFile(szTarget, dtTurn, iplr, {true, false});
         if (!inspectCurrent.fComplete || inspectCurrent.info.lidGame != inspect.info.lidGame) {
             AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryTurnCurrentInvalid).data(), win32::MB_ICONEXCLAMATION);
             return 0;
@@ -2203,34 +1985,119 @@ static std::int16_t FChooseLibraryImportFile(APPSESSION &app, HWND hwnd, std::sp
     return FSelectLibraryFile(hwnd, std::move(request), pszChosen);
 }
 
-/* Choose the workflow from the BOF type, leaving complete validation and
- * source-preserving publication to the corresponding importer. */
-std::int16_t FImportDesktopFile(APPSESSION &app, HWND hwnd, std::optional<std::string_view> pszSource) {
-    char szChosen[512];
-    NATIVEFILE *pf;
-    std::optional<HDR> hdr;
-    std::optional<RTBOF> rtbof;
-    std::int16_t fRace;
+static std::int16_t FImportLocalGame(APPSESSION &app, HWND hwnd, std::string_view pszPath);
 
+static bool FImportIsRace(std::string_view pszSource) {
+    NATIVEFILEOWNER file(PfOpenSaveImage(pszSource), ICloseNativeFile);
+    if (!file) return false;
+    const auto hdr = FReadLibraryHdr(file.get());
+    if (!hdr || hdr->rt != rtBOF || hdr->cb != cbWireBof) return false;
+    const auto rtbof = FReadLibraryBof(file.get());
+    return rtbof && !std::memcmp(rtbof->rgid, "J3J3", 4) && rtbof->dt == dtRace;
+}
+
+// The writer creates a permanent lock before its first change. If a fresh
+// source acquires one during the copy, discard the snapshot and allow a retry.
+static bool FCopyImportSnapshot(APPSESSION &app, const std::string &szDir, const std::string &szStem,
+                                const std::string &szStage, std::string_view szSelected, bool fSingleFile) {
+    std::string szFolded = szStem;
+    for (char &ch : szFolded)
+        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+    if (szFolded.empty() || szFolded == "." || szFolded == "..") return false;
+    const std::string szControl = szDir + szDirSep + "save-transactions" + szDirSep + szFolded;
+    const std::string szLock = szControl + szDirSep + "lock";
+    auto lock = NfoNativeExistingLock(szLock);
+    if (!lock && errno != ENOENT) return false;
+    if (IGetNativeFileInfo(szControl + szDirSep + "transaction", NATIVELINKMODE::inspect) || errno != ENOENT) return false;
+
+    auto copyMember = [&](const std::string &szFrom, const std::string &szTo, std::string_view szName) {
+        if (szName != szSelected && !FImportFamilyMember(szName, szStem) && !FMalformedImportFamilyMember(szName, szStem)) return true;
+        const std::string szPath = szFrom + szDirSep + std::string(szName);
+        auto info = IGetNativeFileInfo(szPath, NATIVELINKMODE::inspect);
+        return info && info->fRegular && !info->fLink && FCopyNativeFileExclusive(szPath, szTo + szDirSep + std::string(szName));
+    };
+    auto visit = [&](const std::string &szPath, const auto &copy) {
+        // Enumeration treats an early callback stop as success.
+        bool fCopied = true;
+        return FNativeEnumerateDirectory(app, szPath, [&](APPSESSION &, std::string_view szName) {
+            fCopied = copy(szName);
+            return fCopied;
+        }) && fCopied;
+    };
+    if (fSingleFile) {
+        if (!copyMember(szDir, szStage, szSelected)) return false;
+    } else if (!visit(szDir, [&](std::string_view szName) {
+        if (!FBackupDirectoryName(szName)) return copyMember(szDir, szStage, szName);
+        const std::string szBackup = szDir + szDirSep + std::string(szName);
+        const std::string szTarget = szStage + szDirSep + std::string(szName);
+        auto info = IGetNativeFileInfo(szBackup, NATIVELINKMODE::inspect);
+        if (!info || info->fLink) return false;
+        if (!info->fDirectory) return true;
+        return CreateNativeDir(szTarget) == 0 && visit(szBackup,
+            [&](std::string_view szFile) { return copyMember(szBackup, szTarget, szFile); });
+    })) return false;
+    return lock || (!IGetNativeFileInfo(szLock, NATIVELINKMODE::inspect) && errno == ENOENT);
+}
+
+static std::int16_t FImportExternalFile(APPSESSION &app, HWND hwnd, std::optional<std::string_view> pszSource, bool fDetectRace) {
+    char szChosen[512], szStage[512], szUniverseStem[256]{};
+    std::string szDir, szFile, szStem;
+    std::optional<LIBRARYFAMILYMEMBER> member;
     if (!pszSource) {
         if (!FChooseLibraryImportFile(app, hwnd, std::span{szChosen})) return 0;
         pszSource = szChosen;
     }
-    fRace = 0;
-    pf = PfOpenNativeFile(*pszSource, NATIVEFILEMODE::read);
-    if (pf) {
-        hdr = FReadLibraryHdr(pf);
-        if (hdr && hdr->rt == rtBOF && hdr->cb == cbWireBof) {
-            rtbof = FReadLibraryBof(pf);
-            fRace = rtbof && !std::memcmp(rtbof->rgid, "J3J3", 4) && rtbof->dt == dtRace;
+    if (pszSource->size() >= sizeof(szChosen) || pszSource->find('\0') != std::string_view::npos) return 0;
+    if (FNativeDirectoryExists(*pszSource)) {
+        szDir = *pszSource;
+        if (!FNativeEnumerateDirectory(app, szDir, FindImportUniverse, szUniverseStem) || !szUniverseStem[0] || szUniverseStem[0] == '!') {
+            AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryUniverseRequired).data(), win32::MB_ICONEXCLAMATION);
+            return 0;
         }
-        ICloseNativeFile(pf);
+        szStem = szUniverseStem;
+    } else {
+        const auto slash = pszSource->find_last_of("/\\");
+        szFile = pszSource->substr(slash == std::string_view::npos ? 0 : slash + 1);
+        szDir = slash == std::string_view::npos ? "." : std::string(pszSource->substr(0, slash + 1));
+        szStem = szFile.substr(0, szFile.rfind('.'));
+        if (FPathIsZip(*pszSource)) return FImportLocalGame(app, hwnd, *pszSource);
+        member = FImportFamilyMember(szFile, szStem);
+        if (fDetectRace && !member && FImportIsRace(*pszSource))
+            return FImportLibraryRaceAndEdit(app, hwnd, *pszSource);
     }
-    return fRace ? FImportLibraryRaceAndEdit(app, hwnd, pszSource) : FImportLibraryGame(app, hwnd, pszSource);
+    if (!FInitLibrary(app) || !FCreateLibraryZipStage(app, szStage, "import-snapshot")) return 0;
+    struct SnapshotCleanup {
+        const char *pszPath;
+        ~SnapshotCleanup() { RemoveLibraryGameTree(pszPath); }
+    } cleanup{szStage};
+    const auto szInput = szFile.empty() ? std::string(szStage) : std::string(szStage) + szDirSep + szFile;
+    if (member && member->dt == dtTurn) {
+        // A subsequent turn can be supplied on its own, regardless of the
+        // contents of neighboring files. A new game needs the full family.
+        if (!FCopyImportSnapshot(app, szDir, szStem, szStage, szFile, true)) goto LCopyFailed;
+        if (fDetectRace && FImportIsRace(szInput)) return FImportLibraryRaceAndEdit(app, hwnd, szInput);
+        const auto fUpdated = FImportSubsequentTurn(app, hwnd, szInput);
+        if (fUpdated >= 0) return fUpdated;
+        if (RemoveNativeFile(szInput) != 0) goto LCopyFailed;
+    }
+    if (FCopyImportSnapshot(app, szDir, szStem, szStage, szFile, false)) {
+        if (fDetectRace && member && FImportIsRace(szInput)) return FImportLibraryRaceAndEdit(app, hwnd, szInput);
+        return FImportLocalGame(app, hwnd, szInput);
+    }
+LCopyFailed:
+    AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryGameImportFailed).data(), win32::MB_ICONEXCLAMATION);
+    return 0;
+}
+
+std::int16_t FImportDesktopFile(APPSESSION &app, HWND hwnd, std::optional<std::string_view> pszSource) {
+    return FImportExternalFile(app, hwnd, pszSource, true);
 }
 
 std::int16_t FImportLibraryGame(APPSESSION &app, HWND hwnd, std::optional<std::string_view> pszSource) {
-    char szChosen[512];
+    return FImportExternalFile(app, hwnd, pszSource, false);
+}
+
+static std::int16_t FImportLocalGame(APPSESSION &app, HWND hwnd, std::string_view pszPath) {
     char szSource[512], szDir[512], szStem[256], *pch, *pchSlash, *pchName;
     char szZipStage[512];
     LIBRARYIMPORT li;
@@ -2240,11 +2107,7 @@ std::int16_t FImportLibraryGame(APPSESSION &app, HWND hwnd, std::optional<std::s
     std::int16_t fImported, iZipResult;
     std::string_view pszSourceView;
 
-    if (!pszSource) {
-        if (!FChooseLibraryImportFile(app, hwnd, std::span{szChosen})) return 0;
-        pszSource.emplace(szChosen);
-    }
-    pszSourceView = *pszSource;
+    pszSourceView = pszPath;
     if (pszSourceView.size() >= sizeof(szSource) || pszSourceView.find('\0') != std::string_view::npos) return 0;
     std::ranges::copy(pszSourceView, std::span{szSource}.begin());
     szSource[pszSourceView.size()] = 0;
@@ -2256,7 +2119,7 @@ std::int16_t FImportLibraryGame(APPSESSION &app, HWND hwnd, std::optional<std::s
         if (!FCreateLibraryZipStage(app, std::span{szZipStage}, "zip-importing")) return 0;
         iZipResult = FUnzipLibraryArchive(szSource, szZipStage);
         if (iZipResult != ZIP_IMPORT_OK) {
-            FNativeEnumerateDirectory(app, szZipStage, RemoveImportTreeEntry, std::string_view{szZipStage});
+            FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
             RemoveNativePath(szZipStage);
             if (iZipResult == ZIP_IMPORT_UNSUPPORTED_NAME) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryZipNameEncoding).data(), win32::MB_ICONEXCLAMATION);
@@ -2265,8 +2128,8 @@ std::int16_t FImportLibraryGame(APPSESSION &app, HWND hwnd, std::optional<std::s
             AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryZipInvalid).data(), win32::MB_ICONEXCLAMATION);
             return 0;
         }
-        fImported = FImportLibraryGame(app, hwnd, szZipStage);
-        FNativeEnumerateDirectory(app, szZipStage, RemoveImportTreeEntry, std::string_view{szZipStage});
+        fImported = FImportLocalGame(app, hwnd, szZipStage);
+        FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
         RemoveNativePath(szZipStage);
         return fImported;
     }
@@ -2326,50 +2189,6 @@ LInvalidSource:
     return 0;
 }
 
-struct LIBRARYGAMEREMOVE {
-    std::string_view pszDirectory;
-    std::int16_t fFailed;
-};
-
-std::int16_t RemoveLibraryGameTree(APPSESSION &app, std::string_view pszDirectory);
-
-static bool RemoveLibraryGameEntry(APPSESSION &app, LIBRARYGAMEREMOVE *plgr, std::string_view pszName) {
-    std::optional<NATIVEPATHINFO> npiPath;
-    char szPath[512];
-
-    int cch = CchSnprintf(std::span{szPath, sizeof(szPath)}, "%s%s%s", plgr->pszDirectory, szDirSep, pszName);
-    if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szPath) || !(npiPath = FNativePathInfo(szPath))) {
-        plgr->fFailed = 1;
-        return false;
-    }
-    /* A link belongs to this tree; its target does not. */
-    if (npiPath->fDirectory && !npiPath->fLink) {
-        if (!RemoveLibraryGameTree(app, szPath)) {
-            plgr->fFailed = 1;
-            return false;
-        }
-        return true;
-    }
-    if ((npiPath->fDirectory || npiPath->fLink ? RemoveNativePath(szPath) : RemoveNativeFile(szPath)) != 0) {
-        plgr->fFailed = 1;
-        return false;
-    }
-    return true;
-}
-
-std::int16_t RemoveLibraryGameTree(APPSESSION &app, std::string_view pszDirectory) {
-    std::optional<NATIVEPATHINFO> npiPath;
-    LIBRARYGAMEREMOVE lgr;
-
-    if (!(npiPath = FNativePathInfo(pszDirectory))) return 0;
-    if (npiPath->fDirectory && !npiPath->fLink) {
-        lgr.pszDirectory = pszDirectory;
-        lgr.fFailed = 0;
-        if (!FNativeEnumerateDirectory(app, pszDirectory, RemoveLibraryGameEntry, &lgr) || lgr.fFailed) return 0;
-    }
-    return RemoveNativePath(pszDirectory) == 0;
-}
-
 std::int16_t FCreateLibraryGameStage(APPSESSION &app, std::string_view pszSource, std::string_view pszSourceName,
                                      std::string_view pszTargetName, std::string_view pszStage,
                                      int iplr, long long lPlayed, std::string_view pszExchangeName) {
@@ -2377,6 +2196,8 @@ std::int16_t FCreateLibraryGameStage(APPSESSION &app, std::string_view pszSource
     char szSourceUniverse[512];
     std::optional<std::int64_t> cbFile;
     int cch;
+    NATIVEFAMILY family(std::string(pszSource) + szDirSep + std::string(pszSourceName));
+    if (!family) return 0;
     lgc.pszSource = pszSource;
     lgc.pszTarget = pszStage;
     lgc.pszSourceName = pszSourceName;
@@ -2457,7 +2278,7 @@ std::int16_t FDuplicateLibraryGame(APPSESSION &app, HWND hwnd, std::string_view 
     if (FCreateLibraryGameStage(app, szSource, szSourceName, szCopyName, szStage, -1, 0, szExchangeName) &&
         RenameNativeFile(szStage, szTarget) == 0) fResult = 1;
     if (!fResult) {
-        RemoveLibraryGameTree(app, szStage);
+        RemoveLibraryGameTree(szStage);
         CchCopyUtf8Prefix(std::span{szMessage}, TextIO().pfnCompressed(app, idsLibraryStorageFailed).data());
         CompatChoiceIO().pfnMessageBoxA(win32::IsWindow(hwnd) ? hwnd : app.lpui->hwndFrame, szMessage, TextIO().pfnCompressed(app, idsLibraryGames).data(), win32::MB_OK | win32::MB_ICONHAND);
     }
@@ -2493,9 +2314,9 @@ std::int16_t FRenameLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
     }
     fHeld = 0;
     fResult = 1;
-    if (!RemoveLibraryGameTree(app, szHold)) fHoldCleanupFailed = 1;
+    if (!RemoveLibraryGameTree(szHold)) fHoldCleanupFailed = 1;
 LDone:
-    if (!fResult && FNativeDirectoryExists(szStage)) RemoveLibraryGameTree(app, szStage);
+    if (!fResult && FNativeDirectoryExists(szStage)) RemoveLibraryGameTree(szStage);
     if (fHeld) {
         if (RenameNativeFile(szHold, szSource) == 0) { fHeld = 0; fRestoreFailed = 0; }
         else fRestoreFailed = 1;
@@ -2579,7 +2400,7 @@ std::int16_t FDeleteLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
     if (CompatChoiceIO().pfnMessageBoxA(hwnd, szMessage, TextIO().pfnCompressed(app, idsLibraryGames).data(),
                    win32::MB_YESNO | win32::MB_ICONQUESTION | win32::MB_TASKMODAL) != win32::IDYES) return 0;
     fContinueTarget = FFindContinueLibraryGame(app) && std::string_view{continueLibrary.szName} == std::string_view{szName};
-    if (!RemoveLibraryGameTree(app, szDirectory)) {
+    if (!RemoveLibraryGameTree(szDirectory)) {
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryDeleteGameFailed).data(), win32::MB_ICONHAND);
         return 0;
     }
@@ -2606,7 +2427,7 @@ static std::int16_t FInspectImportPlayer(APPSESSION &app, std::string_view pszUn
     std::int32_t lSeed1, lSeed2;
     std::int16_t fRead;
 
-    pf = PfOpenNativeFile(pszUniverse, NATIVEFILEMODE::read);
+    pf = PfOpenSaveImage(pszUniverse);
     if (!pf) return 0;
     fRead = 0;
     hdr = FReadLibraryHdr(pf);
@@ -2679,7 +2500,7 @@ std::int16_t FImportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryOrdersInvalid).data(), win32::MB_ICONEXCLAMATION);
         return 0;
     }
-    inspectOrders = FInspectImportFile(*pszSource, dtLog, iplr, {true, true});
+    inspectOrders = FInspectSavedFile(*pszSource, dtLog, iplr, {true, true});
     if (!inspectOrders.fComplete) {
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryOrdersInvalid).data(), win32::MB_ICONEXCLAMATION);
         return 0;
@@ -2688,12 +2509,12 @@ std::int16_t FImportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szHost)) return 0;
     cch = CchSnprintf(std::span{szUniverse, sizeof(szUniverse)}, "%s%s%s%s%s.xy", app.lpui->szLibraryRoot.data(), szDirSep, szName, szDirSep, szName);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szUniverse)) return 0;
-    inspectHost = FInspectImportFile(szHost, dtHost, iplrNone, {true, true});
+    inspectHost = FInspectSavedFile(szHost, dtHost, iplrNone, {true, true});
     if (!inspectHost.fComplete) {
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryOrdersMismatch).data(), win32::MB_ICONEXCLAMATION);
         return 0;
     }
-    inspectUniverse = FInspectImportFile(szUniverse, dtXY, iplrNone, {false, false});
+    inspectUniverse = FInspectSavedFile(szUniverse, dtXY, iplrNone, {false, false});
     if (!inspectUniverse.fComplete || inspectHost.info.lidGame != inspectUniverse.info.lidGame ||
         inspectOrders.info.lidGame != inspectHost.info.lidGame ||
         inspectOrders.info.turn.value() != inspectHost.info.turn.value() || inspectOrders.info.wGen.value() != inspectHost.info.wGen.value() ||
@@ -2719,7 +2540,7 @@ std::int16_t FImportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryOrdersStageFailed).data(), win32::MB_ICONHAND);
         return 0;
     }
-    inspectStaged = FInspectImportFile(szStage, dtLog, iplr, {true, true});
+    inspectStaged = FInspectSavedFile(szStage, dtLog, iplr, {true, true});
     if (!inspectStaged.fComplete || inspectStaged.info.lidGame != inspectHost.info.lidGame ||
         inspectStaged.info.turn.value() != inspectHost.info.turn.value() || inspectStaged.info.wGen.value() != inspectHost.info.wGen.value()) {
         RemoveNativeFile(szStage);
@@ -2794,7 +2615,7 @@ std::int16_t FStageConflictingTurn(std::string_view pszStage, std::string_view p
         RemoveNativeFile(szIncoming);
         return 0;
     }
-    inspect = FInspectImportFile(szIncoming, dtTurn, iplr, {true, true});
+    inspect = FInspectSavedFile(szIncoming, dtTurn, iplr, {true, true});
     if (!inspect.fComplete || inspect.info.lidGame != lidGame || inspect.info.turn.value() != turn ||
         ReplaceNativeFile(szIncoming, szTarget) != 0) {
         RemoveNativeFile(szIncoming);
@@ -2840,7 +2661,7 @@ std::int16_t FReplaceConflictingLibraryTurn(APPSESSION &app, const LIBRARYPATHS 
         goto LDone;
     }
     fHeld = 0;
-    if (!LibraryPublicationIO().pfnRemoveLibraryGameTree(app, szHold)) fCleanupFailed = 1;
+    if (!LibraryPublicationIO().pfnRemoveLibraryGameTree(szHold)) fCleanupFailed = 1;
     if (fCleanupFailed) {
         cch = CchSprintf(std::span{szMessage, sizeof(szMessage)}, TextIO().pfnCompressed(app, idsLibraryTurnCleanupFailed).data(), szHold);
         if (cch <= 0) CchCopyUtf8Prefix(std::span{szMessage}, TextIO().pfnCompressed(app, idsLibraryStorageFailed).data());
@@ -2850,7 +2671,7 @@ std::int16_t FReplaceConflictingLibraryTurn(APPSESSION &app, const LIBRARYPATHS 
     static_cast<void>(pszTarget);
     return 1;
 LDone:
-    if (LibraryPublicationIO().pfnFNativeDirectoryExists(szStage)) LibraryPublicationIO().pfnRemoveLibraryGameTree(app, szStage);
+    if (LibraryPublicationIO().pfnFNativeDirectoryExists(szStage)) LibraryPublicationIO().pfnRemoveLibraryGameTree(szStage);
     if (fHeld) {
         if (RenameNativeFile(szHold, szDirectory) == 0) { fHeld = 0; fRestoreFailed = 0; }
         else fRestoreFailed = 1;
@@ -2887,7 +2708,7 @@ std::int16_t FImportConflictingTurnAsCopy(APPSESSION &app, const LIBRARYPATHS &p
                                  iplr, 0, szExchangeName) ||
         !LibraryPublicationIO().pfnFStageConflictingTurn(szStage, paths.szLibraryName.data(), pszSource, iplr, lidGame, turn) ||
         RenameNativeFile(szStage, szTarget) != 0) {
-        if (LibraryPublicationIO().pfnFNativeDirectoryExists(szStage)) LibraryPublicationIO().pfnRemoveLibraryGameTree(app, szStage);
+        if (LibraryPublicationIO().pfnFNativeDirectoryExists(szStage)) LibraryPublicationIO().pfnRemoveLibraryGameTree(szStage);
         AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibrarySeparateCopyFailed).data(), win32::MB_ICONHAND);
         return 0;
     }
@@ -2913,8 +2734,7 @@ std::int16_t FFinishLibraryGame(APPSESSION &app, HWND hwnd, std::int16_t fGenera
     }
     if (fGenerated) fGenerated = FWriteLibraryMetadata(app, app.lpui->szLibraryPending.data(), app.lpui->szLibraryName.data(), app.state.idPlayer);
     if (!fGenerated) {
-        FNativeEnumerateDirectory(app, app.lpui->szLibraryPending.data(), RemovePendingFile);
-        RemoveNativePath(app.lpui->szLibraryPending.data());
+        FDiscardNativeNewGame(app.lpui->szLibraryPending.data(), app.lpui->szLibraryName.data());
         CchCopyUtf8Prefix(std::span{szMessage}, TextIO().pfnCompressed(app, idsLibraryStorageFailed).data());
         CompatChoiceIO().pfnMessageBoxA(win32::IsWindow(hwnd) ? hwnd : app.lpui->hwndFrame, szMessage, TextIO().pfnCompressed(app, idsLibraryGames).data(), win32::MB_OK | win32::MB_ICONHAND);
     }
@@ -2972,7 +2792,7 @@ static bool ListLibraryGame(APPSESSION &app, HWND hwndList, std::string_view psz
         cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s%s%s.m%d", app.lpui->szLibraryRoot.data(), szDirSep, pszName, szDirSep, pszName, iplr + 1);
         if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) continue;
         if (!(cbFile = FNativeFileSize(szFile)) || (*cbFile) <= 0) continue;
-        inspect = FInspectImportFile(szFile, dtTurn, iplr, {true, false});
+        inspect = FInspectSavedFile(szFile, dtTurn, iplr, {true, false});
         if (!inspect.fComplete) continue;
         grfPlayers |= static_cast<std::uint16_t>((1u << iplr));
         rgturn[iplr] = inspect.info.turn.value();
@@ -3001,9 +2821,9 @@ static bool ListLibraryHostGame(APPSESSION &app, HWND hwndList, std::string_view
     cch = CchSnprintf(std::span{szUniverse, sizeof(szUniverse)}, "%s%s%s%s%s.xy", app.lpui->szLibraryRoot.data(), szDirSep, pszName, szDirSep, pszName);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szUniverse)) return true;
     if (!(cbFile = FNativeFileSize(szHost)) || (*cbFile) <= 0) return true;
-    inspectHost = FInspectImportFile(szHost, dtHost, iplrNone, {true, true});
+    inspectHost = FInspectSavedFile(szHost, dtHost, iplrNone, {true, true});
     if (!inspectHost.fComplete) return true;
-    inspectUniverse = FInspectImportFile(szUniverse, dtXY, iplrNone, {false, false});
+    inspectUniverse = FInspectSavedFile(szUniverse, dtXY, iplrNone, {false, false});
     if (!inspectUniverse.fComplete || inspectHost.info.lidGame != inspectUniverse.info.lidGame) return true;
     const std::string szName{pszName};
     i = ControlIO().pfnSendMessage(hwndList, win32::LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(szName.c_str()));
@@ -3051,7 +2871,7 @@ static bool FindContinueLibraryGame(APPSESSION &app, LIBRARYCONTINUE *plc, std::
     cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s%s%s.m%d", app.lpui->szLibraryRoot.data(), szDirSep, pszName, szDirSep,
                 pszName, iPlayer + 1);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return true;
-    inspect = FInspectImportFile(szFile, dtTurn, iPlayer, {true, false});
+    inspect = FInspectSavedFile(szFile, dtTurn, iPlayer, {true, false});
     if (inspect.fComplete) {
         iYear = inspect.info.turn.value() + 2400;
         fTurnAvailable = 1;
@@ -3328,7 +3148,7 @@ std::int16_t FContinueLibraryGame(APPSESSION &app, HWND hwnd) {
     cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s%s%s.m%d", app.lpui->szLibraryRoot.data(), szDirSep,
                 continueLibrary.szName, szDirSep, continueLibrary.szName, continueLibrary.iPlayer + 1);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return 0;
-    inspect = FInspectImportFile(szFile, dtTurn, continueLibrary.iPlayer, {true, false});
+    inspect = FInspectSavedFile(szFile, dtTurn, continueLibrary.iPlayer, {true, false});
     if (inspect.fComplete) {
         CchCopyUtf8(std::span{app.state.szBase}, szFile);
         app.state.ini.fStartupFile = 1;
@@ -3543,7 +3363,7 @@ std::int16_t FPublishImportedLibraryGame(APPSESSION &app, const LIBRARYPATHS &pa
                                li.grfPlayers ? static_cast<std::int16_t>(__builtin_ctz(li.grfPlayers)) : iplrNone) ||
         RemoveNativePath(paths.szLibraryPending.data()) != 0 || RenameNativeFile(szStage, paths.szLibraryPending.data()) != 0) {
         LibraryPublicationIO().pfnEnumerateDirectory(app, LIBRARYPUBLICATIONENUMERATION::removeFiles, szStage,
-            [szStage](APPSESSION &appEntry, std::string_view pszName) { return RemoveImportFile(appEntry, szStage, pszName); });
+            [szStage](APPSESSION &, std::string_view pszName) { return RemoveImportFile(szStage, pszName); });
         RemoveNativePath(szStage);
         RemoveNativePath(paths.szLibraryPending.data());
         paths.szLibraryPending[0] = 0;

@@ -2,10 +2,12 @@
 #define STARS_DECOMPILED_INIT_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
 #include <string_view>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern std::uint8_t rgPalGray[20];
 

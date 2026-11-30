@@ -28,8 +28,10 @@ struct UNKNOWNPLANETRESULT {
     std::int16_t idPlanet;
     THING *lpthWorm;
 };
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
+#endif
 
 struct AIENSURERESULT {
     std::int16_t iro;

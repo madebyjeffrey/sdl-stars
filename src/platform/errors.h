@@ -1,7 +1,9 @@
 #ifndef STARS_ERRORS_H
 #define STARS_ERRORS_H
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <type_traits>
+#endif
 int FStarsRecoveryActive(void);
 int FStarsErrorPending(void);
 

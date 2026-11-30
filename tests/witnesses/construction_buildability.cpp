@@ -1,9 +1,34 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "construction_buildability_fixture.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <limits>
 
 int main(int argc, char **argv) {
@@ -118,7 +143,7 @@ int main(int argc, char **argv) {
             planetExpected.isb = index;
             int      raw = (int16_t)(uint16_t)data[6];
             unsigned cargo = raw >= 32 ? rghuldefSB[raw - 32].hul.wtCargoMax : rghuldef[raw].hul.wtCargoMax;
-            CHECK(messageIds[0] == idmHasBuiltNew + (data[17] == 0 ? 0 : data[17] == 65535 ? 2 : 1));
+            CHECK(messageIds[0] == idmHasBuiltNew + (cargo == 0 ? 0 : cargo == 65535 ? 2 : 1));
             CHECK(messageArgs[0][2] == (int16_t)cargo);
             CHECK(warpCalls == 1 && !packetKills);
             CHECK(shipKills == (data[1] && (int16_t)baseExpected[data[21]].hul.ihuldef > (int16_t)(uint16_t)data[6]));
@@ -173,7 +198,7 @@ int main(int argc, char **argv) {
     cQueries = cGateLookups = mdCheckResult = fInCheck = 0;
     memset(rgQueries, -1, sizeof(rgQueries));
     memset(rgGateRequests, -1, sizeof(rgGateRequests));
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(1, 0, 2, 0);
     Produce(app);

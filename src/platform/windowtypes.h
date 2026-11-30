@@ -1,6 +1,8 @@
 #ifndef STARS_WINDOW_TYPES_H
 #define STARS_WINDOW_TYPES_H
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 // Game/UI records borrow SDL runtime handles, never native SDK handles.
 namespace win32 {

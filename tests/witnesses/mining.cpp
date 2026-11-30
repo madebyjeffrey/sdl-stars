@@ -1,18 +1,38 @@
-#include "colony_io.h"
-#include "appstate.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "common.h"
-#include "part_query_io.h"
-#include "random_io.h"
+import stars.errors;
 
 #include <assert.h>
 #include <inttypes.h>
 #include <stdlib.h>
-#include "common.h"
-#include "liststorage.h"
 static int32_t cfg[61];
 static PLANET  planet;
 static FLEET   fleets[4];

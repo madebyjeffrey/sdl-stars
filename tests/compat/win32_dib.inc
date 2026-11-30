@@ -1,7 +1,15 @@
 /* Shared native/SDK contracts for DIB conversion and the canonical bitmap resources. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 int TestInvalidDibs(void);
 #endif
 #include <stdint.h>

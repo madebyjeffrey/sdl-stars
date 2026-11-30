@@ -4,9 +4,11 @@
 
 struct COMPATCOCOAMODALSESSION {
     NSModalSession session;
-    NSModalSession sessionPrevious;
+    COMPATCOCOAMODALSESSION *lpsessionPrevious;
+    NSWindow *lpWindow;
+    NSInteger levelPrevious;
 };
-static NSModalSession sessionModal;
+static COMPATCOCOAMODALSESSION *lpsessionModal;
 
 void *PCompatBeginModalEventSession(SDL_Window *lpWindow) noexcept {
     NSWindow *lpNativeWindow;
@@ -17,24 +19,34 @@ void *PCompatBeginModalEventSession(SDL_Window *lpWindow) noexcept {
     if (!lpNativeWindow) return nullptr;
     lpsession = new (std::nothrow) COMPATCOCOAMODALSESSION{};
     if (!lpsession) return nullptr;
+    lpsession->lpWindow = lpNativeWindow;
+    lpsession->levelPrevious = lpNativeWindow.level;
     lpsession->session = [NSApp beginModalSessionForWindow:lpNativeWindow];
     if (!lpsession->session) {
         delete lpsession;
         return nullptr;
     }
-    lpsession->sessionPrevious = sessionModal;
-    sessionModal = lpsession->session;
+    // App-local modality must not turn an ordinary dialog into a floating
+    // window above other applications, such as the screenshot preview.
+    lpNativeWindow.level = lpsession->levelPrevious;
+    lpsession->lpsessionPrevious = lpsessionModal;
+    lpsessionModal = lpsession;
     return lpsession;
 }
 
 void CompatRunModalEventSession(void) noexcept {
-    if (SDL_IsMainThread() && sessionModal) static_cast<void>([NSApp runModalSession:sessionModal]);
+    if (SDL_IsMainThread() && lpsessionModal) {
+        static_cast<void>([NSApp runModalSession:lpsessionModal->session]);
+        if (lpsessionModal) lpsessionModal->lpWindow.level = lpsessionModal->levelPrevious;
+    }
 }
 
 void CompatEndModalEventSession(void *pSession) noexcept {
     COMPATCOCOAMODALSESSION *lpsession = static_cast<COMPATCOCOAMODALSESSION *>(pSession);
     if (!SDL_IsMainThread() || !lpsession) return;
     [NSApp endModalSession:lpsession->session];
-    sessionModal = lpsession->sessionPrevious;
+    lpsession->lpWindow.level = lpsession->levelPrevious;
+    lpsessionModal = lpsession->lpsessionPrevious;
+    if (lpsessionModal) lpsessionModal->lpWindow.level = lpsessionModal->levelPrevious;
     delete lpsession;
 }

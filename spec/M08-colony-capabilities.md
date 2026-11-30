@@ -71,9 +71,9 @@ add current-low if low is not -1, narrow the running total to int16, then add
 high-current if high is not -1 and narrow again. No nonnegative clamp or habitat
 test is applied. `SumProjection` proves agreement with the word-narrowed
 mathematical sum; `ScalarSteps` links a representable endpoint pair to existing
-M08 `TerraformSteps`. A raw current -23, original -23, ideal -50 with available
-technology can produce clamped low 1 and total -24. This is a defined raw-field
-case, not a claim of an admitted ordinary race design or a new supported UI state.
+M08 `TerraformSteps`. Supplying a raw current of -23 and a low endpoint of 1
+directly to the arithmetic model yields -24. The current Can rule discards
+that endpoint before aggregation because it exceeds the current value.
 
 For positive nonempty planetary item 12, `ValidateTerraform` calls that actual
 producer and passes its signed result into existing host `Validate`. A smaller

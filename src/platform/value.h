@@ -1,7 +1,9 @@
 #ifndef STARS_VALUE_H
 #define STARS_VALUE_H
+#ifndef STARS_MODULE_INTERFACE
 #include <type_traits>
 #include <cstdint>
+#endif
 
 // By-value scalar arguments also accept the original packed bit-field expressions.
 template<class T> constexpr std::uintptr_t UlpValueBits(T value) {

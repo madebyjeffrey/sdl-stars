@@ -25,6 +25,22 @@ is committed. Metadata is published by replacing a flushed temporary file throug
 `ReplaceNativeFile`; Windows uses `MoveFileExW` so failed replacement preserves
 previous metadata. The command-line host never resolves or requires this library.
 
+ZIP transport lives in `src/platform/libraryzip.cpp`, built as `stars_archive`
+without game or desktop headers. It uses the shared filesystem and encoding
+services; managed collection workflows remain in `libraryui.cpp`. Directory
+enumeration and native file convenience functions live in `filesystem.cpp`,
+with the session-aware enumeration adapter retained in `native.cpp`.
+Managed-library metadata and copying live in `library_storage.cpp`, built as
+`stars_library_storage`; its existing copy I/O providers also live in the
+platform directory. Tree deletion and import-stage cleanup also use this
+library without session arguments, while preserving their existing failure
+semantics. These operations require neither SDL nor a game session.
+Game-file framing inspection and its wire readers live in
+`src/core/libraryinspect.cpp`, built as `stars_file_inspection`. They use shared
+game record declarations and filesystem I/O without loading an active game;
+this does not add semantic validation of record payloads.
+See [library organization](LIBRARIES.md) for dependencies and qualification.
+
 The desktop client uses the SDL-backed Win32 wrapper on every supported platform.
 The shared game also builds as `stars-host`, independently of SDL. Owned production
 and ordinary test translation units compile as ISO C++20 with `.cpp` extensions
@@ -114,13 +130,16 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
   battle heap capacity, and two original uninitialized reads. Window
   procedures handle the Win32 `WM_CTLCOLORMSGBOX`…`WM_CTLCOLORSTATIC`
   messages directly where the original handled Win16 `WM_CTLCOLOR`.
-- **Struct sizes:** `structs.h` layouts and `WriteRt`/`ReadRt` record sizes are
-  the file format. 17 structs and `RECT` grow under Win64 (HB, MSGPLR, OBJ,
-  PART, PLANET, FLEET, BTN, BTNT, DRAWCIR, RPT, SBAR, SEL, TILE, WN, INI,
-  XFER, TUTOR). FLEET and PLANET records pack their fields explicitly, partial
-  copies stop before the pointers, and other records keep their Win16 sizes.
+- **Struct sizes:** file codecs define the fixed `WriteRt`/`ReadRt` sizes;
+  native runtime layout is separate. 246 bitfields in 27 runtime/UI structures
+  now use Boolean or ordinary unsigned fields. Their original ranges are checked
+  before encoding; file records retain the same widths and bit positions.
+  `PLANET` and `FLEET` prefix copies stop at their respective order pointers; production queues
+  allocate/copy `sizeof(PROD)` per item while their encoded stride stays four.
   Native pointer or handle sizes never reach a save file. UI-only `TILE` records
   use native callback alignment and array strides; no record I/O uses this type.
+  Storage-dependent record/allocator bitfields and existing packed accessors
+  remain; see [the migration checks](../tests/unit/README.md#bitfield-removal-checkpoint).
 - **Storage widths:** see
   [RECONSTRUCTION.md](RECONSTRUCTION.md#storage-widths-and-boolean-conventions).
   Don't widen `int16_t` to `BOOL`/`int` where storage, addresses or file I/O
@@ -160,7 +179,11 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
   through the legacy void close interface. Process logging and third-party
   libraries' internally owned files remain outside this service. The game's
   heaps (`memory.cpp`) retain their `calloc`/`realloc` allocation geometry under an
-  explicit chain owner and C++20 typed lifetime operations.
+  explicit chain owner and C++20 typed lifetime operations. Expanded planet arrays
+  above 65,000 bytes use dedicated aligned blocks in the same heap chain, with
+  a native `size_t` extent in `HB`. Checkpoints retain and restore those blocks
+  just like pooled heaps; ordinary pooled slot lengths stay 16-bit. This metadata
+  is never serialized.
 - **Tutorial resources:** module bytes are borrowed for replay/export, with no
   heap unlock or free. The resource result and session cursor carry readonly
   byte spans; an active exhausted source cannot fall through to file IO.

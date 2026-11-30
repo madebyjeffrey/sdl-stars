@@ -2,12 +2,24 @@
 #include "../../compat/win32/src/window_io.h"
 #endif
 /* Caption-state messaging and nonactivating attention requests. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #ifdef STARS_TEST_ATTENTION_X11
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>

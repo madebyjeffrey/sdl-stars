@@ -33,7 +33,8 @@ when a modal loop exits. Owner destruction and missing resources cannot leave
 a live modal loop behind.
 
 Basic dialog keyboard routing supports Tab/Shift-Tab and Return/Escape. Tab
-visits enabled, visible direct child tab stops; Return selects the template's
+visits enabled, visible tab stops, recursively entering `WS_EX_CONTROLPARENT`
+containers and skipping disabled/hidden subtrees; Return selects the template's
 default pushbutton. `WM_GETDLGCODE` requests for all keys or Tab are respected.
 
 ## Scope and remaining work

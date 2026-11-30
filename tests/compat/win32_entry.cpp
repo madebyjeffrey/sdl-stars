@@ -1,5 +1,15 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 /* Run entry.c against a fake WinMain to verify argument and exit contracts. */
-#include <windows.h>
+import stars.win32;
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>

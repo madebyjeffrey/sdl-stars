@@ -1,8 +1,22 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* The UI path uses Win32 APIs; SDL is only used for renderer observation and
  * native-event injection in the automated test.
  */
 #include <limits>
-#include <windows.h>
+import stars.win32;
 static const RECT rcTest1 = {4, 4, 8, 8};
 static const RECT rcTest2 = {-10, -10, 10, 10};
 static const RECT rcTest3 = {10, 10, 20, 20};
@@ -13,7 +27,6 @@ static const RECT rcTest7 = {0, 0, 100, 100};
 static const RECT rcTest8 = {0, 0, 0, 0};
 static const RECT rcTest9 = {0, 0, 100, 100};
 static const RECT rcTest10 = {0, 0, 0, 0};
-#include <stars_compat.h>
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>

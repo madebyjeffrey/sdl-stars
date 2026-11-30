@@ -1,5 +1,25 @@
-#include "common.h"
-#include "ownership.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.core;
+import stars.foundation;
 
 #include <algorithm>
 #include <cerrno>
@@ -159,6 +179,8 @@ std::int64_t LNativeTime(void) { return static_cast<std::int64_t>(std::time(null
 NATIVEFILEOPENRESULT HfOpenFile(std::string_view szFile, NATIVEFILEOPENOPTIONS nfo) {
     return HfNativeOpenLegacy(szFile, nfo);
 }
+NATIVEFILEOWNER NfoTakeFile(std::int16_t hf) { return NfoTakeNativeLegacy(hf); }
+std::int16_t HfTemporaryFile() { return HfNativeTemporaryLegacy(); }
 std::optional<std::size_t> CbReadFile(std::int16_t hf, std::span<std::byte> rg) { return CbNativeReadLegacy(hf, rg); }
 std::optional<std::size_t> CbWriteFile(std::int16_t hf, std::span<const std::byte> rg) { return CbNativeWriteLegacy(hf, rg); }
 std::int32_t LSeekFile(std::int16_t hf, std::int32_t l, NATIVESEEKORIGIN iOrigin) { return LNativeSeekLegacy(hf, l, iOrigin); }
@@ -167,33 +189,8 @@ void CloseFile(std::int16_t hf) { CloseNativeLegacy(hf); }
 bool FFileExists(std::string_view szFile) { return IAccessNativePath(szFile, 0) == 0; }
 bool FFileReadOnly(std::string_view szFile) { return IAccessNativePath(szFile, 2) != 0; }
 void MakeDir(std::string_view szDir) { ICreateNativeDirectory(szDir, 0777); }
-int CreateNativeDir(std::string_view pszDir) { return ICreateNativeDirectory(pszDir, 0777); }
 bool FEnsureNativeDir(std::string_view pszDir) { return FEnsureNativeDirectory(pszDir); }
 bool FNativeEnumerateDirectory(APPSESSION &app, std::string_view pszDir, const FNativeDirectoryEntryProc &pfnEntry) {
-    std::optional<std::string> szEntry;
     if (!pfnEntry) return false;
-    NATIVEDIROWNER directory = PdirNativeOpen(pszDir);
-    if (!directory) return false;
-    for (;;) {
-        errno = 0;
-        szEntry = SzNativeReadDir(directory.get());
-        if (!szEntry) return errno == 0;
-        if (!FUtf8Valid(*szEntry)) { errno = EILSEQ; return false; }
-        if (!pfnEntry(app, *szEntry)) return true;
-    }
+    return FNativeEnumerateDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
 }
-std::optional<std::int64_t> FNativeFileSize(std::string_view pszFile) {
-    const auto info = IGetNativeFileInfo(pszFile, NATIVELINKMODE::follow);
-    if (!info || !info->fRegular) return std::nullopt;
-    return info->cb;
-}
-bool FNativeDirectoryExists(std::string_view pszDir) {
-    const auto info = IGetNativeFileInfo(pszDir, NATIVELINKMODE::follow);
-    return info && info->fDirectory != 0;
-}
-std::optional<NATIVEPATHINFO> FNativePathInfo(std::string_view psz) {
-    const auto info = IGetNativeFileInfo(psz, NATIVELINKMODE::inspect);
-    if (!info) return std::nullopt;
-    return NATIVEPATHINFO{static_cast<bool>(info->fDirectory), static_cast<bool>(info->fLink)};
-}
-NATIVEFILE *PfOpenNativeFile(std::string_view psz, NATIVEFILEMODE mode) { return PfNativeOpen(psz, mode); }

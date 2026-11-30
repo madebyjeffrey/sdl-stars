@@ -1,6 +1,17 @@
-#include "display_io.h"
-#include "cleanup.h"
-#include "ownership.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.win32;
+import stars.foundation;
 #include <array>
 #include <limits>
 #include <new>
@@ -510,6 +521,38 @@ static bool OpenPopup(COMPATTRACK *lpt, HMENU hmenu, int x, int y, int iParent) 
 static bool FSelectable(HMENU lp, int i) {
     return lp && i >= 0 && i < lp->citem && !(lp->rgitem[i].flags & (win32::MF_SEPARATOR | win32::MF_DISABLED | win32::MF_GRAYED));
 }
+#ifdef STARS_TEST_UI_HARNESS
+// Use the menu's measured layout, including the currently tracked nested popup.
+std::optional<POINT> PtUiHarnessMenuItem(HWND hwnd, std::string_view szLabel) {
+    HMENU menu = win32::GetMenu(hwnd);
+    COMPATPOPUP *popup = nullptr;
+    std::optional<POINT> pt;
+    if (lptrack) {
+        for (int i = 0; i < lptrack->cLevel; ++i) {
+            if (lptrack->rgpopup[i].hwnd == hwnd) {
+                popup = &lptrack->rgpopup[i];
+                menu = LpMenu(popup->hmenu);
+                break;
+            }
+        }
+    }
+    for (int i = 0; menu && i < menu->citem; ++i) {
+        const auto &item = menu->rgitem[i];
+        if (!FSelectable(menu, i) || !item.psz) continue;
+        const std::string_view caption(item.psz.get(), item.cch);
+        if (caption.substr(0, caption.find('\t')) != szLabel) continue;
+        RECT rc;
+        if (pt) return std::nullopt;
+        if (popup) {
+            if (i >= popup->cItem) return std::nullopt;
+            rc = popup->rgrc[i];
+        } else if (!win32::GetMenuItemRect(hwnd, menu, static_cast<UINT>(i), &rc)) return std::nullopt;
+        pt = POINT{(rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2};
+        if (!popup && !win32::ScreenToClient(hwnd, &*pt)) return std::nullopt;
+    }
+    return pt;
+}
+#endif
 static void SelectPopup(COMPATTRACK *lpt, int iLevel, int i, BOOL fMouse) {
     COMPATPOPUP *lppop = &lpt->rgpopup[iLevel];
     HMENU lp = LpMenu(lppop->hmenu);
@@ -689,7 +732,8 @@ static bool FMenuTracked(HMENU hmenu) {
     }
     return 0;
 }
-static bool TrackMenu(HMENU hmenu, UINT flags, int x, int y, int reserved, HWND hwnd, const RECT *lprc, HMENU hbar, int iBar, bool fKeyboard) {
+// TPM_RETURNCMD returns the selected command ID, not a Boolean success flag.
+static BOOL TrackMenu(HMENU hmenu, UINT flags, int x, int y, int reserved, HWND hwnd, const RECT *lprc, HMENU hbar, int iBar, bool fKeyboard) {
     COMPATTRACK track = {};
     HWND hwndCapture;
     win32::MSG msg;

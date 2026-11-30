@@ -65,7 +65,7 @@ def reference(row, partial, cost, resources, limits, flags):
                 cap=0
         cap=max(0,cap)
         if row[0]>cap or item==3:
-            row[0]=cap%1024
+            row[0]=cap
     paid=[(i32(c*row[3]) % 2**32)//100 for c in cost]
     initial=row[3]; built=conversions=0; need=None; turns=0
     while row[0]>0:
@@ -104,7 +104,7 @@ def reference(row, partial, cost, resources, limits, flags):
             for i in range(4):
                 charge=i32(div(i32(cost[i]*pct),100)-paid[i])
                 resources[i]=i32(resources[i]-charge); paid[i]=i32(paid[i]+charge)
-            row[3]=pct%128
+            row[3]=pct%256
             if not alchemy or resource:
                 break
         if need is None:
@@ -121,7 +121,7 @@ def reference(row, partial, cost, resources, limits, flags):
             continue
         if resources[3]>0 and has_partial:
             pct=max(div(i32(resources[3]*100),price),div(i32(i32(resources[3]+1)*100),price)-1)
-            partial=[1,11,1,pct%128,0]
+            partial=[1,11,1,pct%256,0]
             resources[3]=i32(resources[3]-div(i32(pct*price),100))
         break
     if built>0 and row[2]==1 and row[1] in (3,11):
@@ -147,7 +147,7 @@ def reference(row, partial, cost, resources, limits, flags):
     call_word=0
     for call in calls:
         call_word=call_word*10+call
-    return [built,status if has_status else -123,word(output),word(partial),*resources,message,
+    return [built,status if has_status else -123,*output,*partial,*resources,message,
             conversions if message else 0,call_word]
 
 
@@ -215,7 +215,7 @@ def main():
                     excluded[str(why)]=excluded.get(str(why),0)+1
                     continue
                 values=[signed(word(row),32),signed(word(partial),32),*cost,*resources,*limits,*flags]
-                output.write(struct.pack('<23i11q',*values,*expected)); count+=1;statuses.add(expected[1])
+                output.write(struct.pack('<23i19q',*values,*expected)); count+=1;statuses.add(expected[1])
         assert set(range(8))<=statuses, statuses
         # Prove the fixture filter exercises both named undefined boundaries.
         assert excluded.get('signed overflow',0)>0 and excluded.get('uninitialized need',0)>0

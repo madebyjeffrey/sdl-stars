@@ -1,6 +1,16 @@
-#include "fileio.h"
-#include "filesession.h"
-#include "filesystem.h"
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.filesystem;
 #include <errno.h>
 #include <limits>
 #include <stdio.h>
@@ -21,6 +31,28 @@ int main(void) {
     errno=0;CHECK(!LNativePosition(nullptr) && errno==EBADF);
     CHECK((szTempDir = SzFilesystemTempDir()));
     dir = szTempDir->c_str();
+    {
+        int cEntries = 0;
+        bool fCaught = false;
+        const std::string szEntry = *szTempDir + "/entry";
+        NATIVEFILE *pfEntry = PfNativeOpen(szEntry, NATIVEFILEMODE::writeExclusive);
+        CHECK(pfEntry && ICloseNativeFile(pfEntry) == 0);
+        CHECK(FNativeEnumerateDirectory(*szTempDir, [&](std::string_view) { ++cEntries; return false; }));
+        CHECK(cEntries == 1);
+        cEntries = 0;
+        CHECK(FNativeEnumerateDirectory(*szTempDir, [&](std::string_view szName) {
+            if (szName == "entry") ++cEntries;
+            return true;
+        }));
+        CHECK(cEntries == 1);
+        try {
+            FNativeEnumerateDirectory(*szTempDir, [](std::string_view) -> bool { throw 7; });
+        } catch (int iFailure) { fCaught = iFailure == 7; }
+        CHECK(fCaught && IUnlinkNativePath(szEntry) == 0);
+        CHECK(!FNativeEnumerateDirectory(*szTempDir, FNativePathEntryProc{}));
+        errno = 0;
+        CHECK(!FNativeEnumerateDirectory("\xff", [](std::string_view) { return true; }) && errno == EILSEQ);
+    }
     {
         char szBadTemplate[]="bad-template", szInvalidTemplate[]="\xffXXXXXX", szMissingTemplate[8192];
         errno=0;CHECK(!NftNativeCreateTemp(szBadTemplate).lpfile && errno==EINVAL && !strcmp(szBadTemplate,"bad-template"));

@@ -1,6 +1,8 @@
 #ifndef STARS_COMPATMESSAGEALLOCIO_H
 #define STARS_COMPATMESSAGEALLOCIO_H
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdlib>
+#endif
 
 // Effects belong to this module. Defaults delegate to the original functions;
 // scoped bindings own a snapshot and restore the enclosing thread's binding.

@@ -1,10 +1,12 @@
 #ifndef STARS_COMPAT_PROFILE_IO_H
 #define STARS_COMPAT_PROFILE_IO_H
-#include <windows.h>
+#include "windows.h"
 #include "fileio.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <optional>
 #include <string>
 #include <string_view>
+#endif
 
 struct COMPATPROFILE {
     std::string szRaw, szParsed;

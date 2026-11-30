@@ -6,6 +6,7 @@
 #pragma pack(push)
 #pragma pack()
 
+#ifndef STARS_MODULE_INTERFACE
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -15,6 +16,7 @@
 #include <string_view>
 #include <type_traits>
 #include <variant>
+#endif
 
 // Values and text are borrowed only for the synchronous formatting call.
 // Character pointers stay pointers until the conversion is known: %p must
@@ -85,6 +87,12 @@ struct NATIVEFORMATTER {
     }
     int operator()(std::span<char> rgch, std::nullptr_t) const { return CchFormatNativeArgs(pfnFormat, rgch, nullptr); }
 };
+
+// Bounded native formatting uses standard C widths and reports truncation.
+template<class... ARGS>
+int CchSnprintf(std::span<char> psz, std::string_view szFormat, ARGS... args) {
+    return CchFormatNativeArgs(CchFormatNative, psz, szFormat, args...);
+}
 
 #pragma pack(pop)
 #endif

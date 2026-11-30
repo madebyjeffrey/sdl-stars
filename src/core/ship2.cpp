@@ -1,11 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "turn_io.h"
-#include "colony_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
 
 std::int16_t FStargateJump(APPSESSION &app, FLEET *lpfl, std::int16_t isbsSrc, std::int16_t isbsDst, std::int16_t dDist) {
     std::int16_t   dpPerShdefNew;
@@ -594,7 +613,7 @@ std::int32_t CLayMinesFromLpfl(APPSESSION &app, FLEET *lpfl, MineFieldType iType
 }
 
 std::int32_t CMineSweepFromLpfl(APPSESSION &app, FLEET *lpfl) {
-    std::int32_t lPowTot;
+    std::int64_t lPowTot;
     std::int16_t i;
     HUL    *lphul;
     std::int32_t lPow;
@@ -604,13 +623,13 @@ std::int32_t CMineSweepFromLpfl(APPSESSION &app, FLEET *lpfl) {
         if (lpfl->rgcsh[i] > 0) {
             lphul = &app.state.rglpshdef[lpfl->iPlayer][i].hul;
             lPow = CMineSweepFromLphul(app, lphul);
-            lPowTot += static_cast<std::uint32_t>((lPow * lpfl->rgcsh[i]));
+            lPowTot += static_cast<std::int64_t>(lPow) * lpfl->rgcsh[i];
         }
     }
     if (lPowTot <= 0) {
         return 0;
     }
-    return lPowTot;
+    return static_cast<std::int32_t>((std::min<std::int64_t>)(lPowTot, std::numeric_limits<std::int32_t>::max()));
 }
 
 std::int32_t CMineSweepFromLphul(APPSESSION &app, HUL *lphul) {

@@ -1,12 +1,20 @@
 /* The same assertions compile against MinGW and the native compatibility headers. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <assert.h>
 #ifdef STARS_UI_SDL
 #include <type_traits>
+#ifdef STARS_UI_SDL
+import stars.core;
+#else
 #include "common.h"
+#endif
 #else
 #include "../reference/cpp-a/common.h"
 #endif

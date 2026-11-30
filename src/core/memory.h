@@ -2,19 +2,23 @@
 #define STARS_DECOMPILED_MEMORY_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <cassert>
 #include <cstring>
 #include <new>
 #include <span>
 #include <type_traits>
+#endif
 
 // Own the chains indexed by the legacy roots without moving any block. Reset
 // retains the storage; Close releases it. The root array is the single index.
+class NATIVEGAMECHECKPOINT;
 class NATIVEGAMEHEAPS {
     APPSESSION &app;
     HB *(&rglphb)[12];
 public:
+    NATIVEGAMECHECKPOINT *lpCheckpoint = nullptr;
     explicit NATIVEGAMEHEAPS(APPSESSION &app) noexcept;
     ~NATIVEGAMEHEAPS() noexcept;
     NATIVEGAMEHEAPS(const NATIVEGAMEHEAPS &) = delete;
@@ -29,6 +33,8 @@ void  ResetHb(APPSESSION &app, HeapType ht);
 void *LpAlloc(APPSESSION &app, std::uint16_t cb, HeapType ht);
 HB   *LphbFromLpHt(APPSESSION &app, void *lp, HeapType ht);
 void *LpReAlloc(APPSESSION &app, void *lp, std::uint16_t cb, HeapType ht);
+void *LpAllocNativeArray(APPSESSION &app, std::size_t cb, HeapType ht);
+void *LpReAllocNativeArray(APPSESSION &app, void *lp, std::size_t cb, HeapType ht);
 void  FreeLp(APPSESSION &app, void *lp, HeapType ht);
 PL   *LpplReAlloc(APPSESSION &app, PL *lppl, std::uint16_t cAlloc);
 PL   *LpplAlloc(APPSESSION &app, std::uint16_t cbItem, std::uint16_t cAlloc, HeapType ht);
@@ -89,11 +95,17 @@ template<class T> T *LpStartHeapArray(std::span<std::byte> rgb) noexcept {
     assert(reinterpret_cast<std::uintptr_t>(rgb.data()) % alignof(T) == 0);
     return std::launder(static_cast<T *>(std::memmove(rgb.data(), rgb.data(), rgb.size())));
 }
-template<class T> T *LpAlloc(APPSESSION &app, std::uint16_t cb, HeapType ht) {
+template<class T> T *LpAlloc(APPSESSION &app, std::size_t cb, HeapType ht) {
+    if (cb > 65000 && ht == htPlanets)
+        return LpStartHeapArray<T>(std::span<std::byte>{static_cast<std::byte *>(LpAllocNativeArray(app, cb, ht)), cb});
+    if (cb > 65535) StarsThrowError(starsErrorMemory, idsMemory);
     void *lp = HeapIO().pfnAllocate(app, cb, ht);
     return LpStartHeapArray<T>(std::span<std::byte>{static_cast<std::byte *>(lp), HeapIO().pfnExtent(app, lp)});
 }
-template<class T> T *LpReAlloc(APPSESSION &app, T *lp, std::uint16_t cb, HeapType ht) {
+template<class T> T *LpReAlloc(APPSESSION &app, T *lp, std::size_t cb, HeapType ht) {
+    if (ht == htPlanets && (cb > 65000 || LphbFromLpHt(app, lp, ht)->cbNativeArray != 0))
+        return LpStartHeapArray<T>(std::span<std::byte>{static_cast<std::byte *>(LpReAllocNativeArray(app, lp, cb, ht)), cb});
+    if (cb > 65535) StarsThrowError(starsErrorMemory, idsMemory);
     void *lpNew = HeapIO().pfnResize(app, static_cast<void *>(lp), cb, ht);
     return LpStartHeapArray<T>(std::span<std::byte>{static_cast<std::byte *>(lpNew), HeapIO().pfnExtent(app, lpNew)});
 }

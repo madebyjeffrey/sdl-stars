@@ -2,10 +2,12 @@
 #define STARS_DECOMPILED_TUTOR2_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern std::uint8_t acTUT[];
 extern char    aTUTCmpr[];

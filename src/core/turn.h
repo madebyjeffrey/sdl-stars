@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_TURN_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#endif
 
 extern std::int16_t rgpctMineHit[3];
 extern std::int16_t rgiWarpSafe[3];

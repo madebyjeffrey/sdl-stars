@@ -1,18 +1,31 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <new>
 #include <utility>
-#include "appstate.h"
-#include "text_io.h"
-#include "colony_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "heap_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "random_io.h"
-#include "record_io.h"
 
 std::int16_t rgpctMineHit[3] = {3, 10, 35};
 std::int16_t rgiWarpSafe[3] = {4, 6, 5};
@@ -62,6 +75,9 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
     PLANET  *lpplMac;
     SCANNERRANGERESULT scannerRange;
 
+    NATIVEGAMECHECKPOINT checkpoint(app);
+    NATIVEFAMILY family(app.state.szBase, true);
+    if (!family) { FileError(app, idsCantOpenFile); return 0; }
     idCur = app.state.idPlayer;
     fSuccess = 0;
     DestroyCurGame(app);
@@ -89,7 +105,7 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
     }
     StarsRecoveryScope scopeRecovery;
     try {
-        app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
+        app.state.lpcd.clear();
         app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
         app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
         std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
@@ -97,7 +113,6 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
         app.state.vrgiplrPopScore = LpAlloc<std::int16_t>(app, app.state.game.cPlanMax * sizeof(std::int16_t), htMisc);
         std::fill_n(app.state.vrgiplrPopScore, app.state.game.cPlanMax, std::int16_t{-1});
         UpdateProgressGauge(app, static_cast<ProgressStep>(370));
-        app.state.cColDrop = 0;
         app.state.cXferFull = 0;
         app.state.gd.fGeneratingTurn = 1;
         app.state.gd.fRetryOpens = 1;
@@ -117,7 +132,7 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
             j = mpiplr2[i];
             CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, j + 1);
             app.state.idPlayer = j;
-            if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+            if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsPlayerLogFileAppearsCorruptUnableLoad, {}).data(), win32::MB_ICONHAND);
                 goto FreeStuffUp;
             }
@@ -152,37 +167,36 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
             }
         }
         ValidateWaypoints(app);
-        if (fFollow) {
-            fFollow = 1;
-            for (i = 0; i < 8 && fFollow != 0; i++) {
-                fFollow = 0;
-                for (ifl = 0; ifl < app.state.cFleet; ifl++) {
-                    lpfl = app.state.rglpfl[ifl];
-                    if (!app.state.rglpfl[ifl])
-                        break;
-                    if (lpfl->fMark && lpfl->cord == 1) {
-                        ord = lpfl->lpplord->rgord()[0];
-                        if (ord.grobj != grobjFleet) {
-                        LUnmark:
-                            lpfl->fMark = 0;
-                            continue;
-                        }
-                        lpflTarget = LpflFromId(app, ord.id);
-                        if (!lpflTarget || (lpflTarget->cord == 1 && lpflTarget->lpplord->rgord()[0].grobj != grobjFleet)) {
-                            TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
-                            goto LUnmark;
-                        }
-                        if (lpflTarget->cord == 1)
-                            continue;
-                        fFollow = 1;
-                        if (lpfl->lpplord->iordMax <= 1) {
-                            lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
-                        }
-                        lpfl->lpplord->rgord()[1] = lpflTarget->lpplord->rgord()[1];
-                        lpfl->lpplord->rgord()[1].txp = lpfl->lpplord->rgord()[0].txp;
-                        lpfl->cord = 2;
-                        lpfl->lpplord->iordMac = 2;
+        // Each successful pass gives at least one follower a second waypoint.
+        // Unresolved cycles cannot keep the scan running.
+        while (fFollow) {
+            fFollow = 0;
+            for (ifl = 0; ifl < app.state.cFleet; ifl++) {
+                lpfl = app.state.rglpfl[ifl];
+                if (!app.state.rglpfl[ifl])
+                    break;
+                if (lpfl->fMark && lpfl->cord == 1) {
+                    ord = lpfl->lpplord->rgord()[0];
+                    if (ord.grobj != grobjFleet) {
+                    LUnmark:
+                        lpfl->fMark = 0;
+                        continue;
                     }
+                    lpflTarget = LpflFromId(app, ord.id);
+                    if (!lpflTarget || (lpflTarget->cord == 1 && lpflTarget->lpplord->rgord()[0].grobj != grobjFleet)) {
+                        TurnIO().pfnMessage(app, lpfl->iPlayer, idmHadOrdersFollowFleetWhichDidntMove, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0, 0, 0, 0, 0, 0);
+                        goto LUnmark;
+                    }
+                    if (lpflTarget->cord == 1)
+                        continue;
+                    fFollow = 1;
+                    if (lpfl->lpplord->iordMax <= 1) {
+                        lpfl->lpplord = LpplReAlloc(app, lpfl->lpplord, 2);
+                    }
+                    lpfl->lpplord->rgord()[1] = lpflTarget->lpplord->rgord()[1];
+                    lpfl->lpplord->rgord()[1].txp = lpfl->lpplord->rgord()[0].txp;
+                    lpfl->cord = 2;
+                    lpfl->lpplord->iordMac = 2;
                 }
             }
         }
@@ -270,7 +284,7 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
         UpdateProgressGauge(app, static_cast<ProgressStep>(852));
         FMarkFile(app, dtHost, iplrNone, mdMarkInUse, 0);
         try {
-            szT = CreateBackupDir(app);
+            szT = TurnIO().pfnCreateBackupDir(app);
             szCur = app.state.szBase;
             cchCur = szCur.size();
             ich = szCur.rfind(chDirSep);
@@ -323,11 +337,11 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
                 szCur += szExt;
                 szT.resize(cchBak);
                 szT += szExt;
-                RemoveNativeFile(szT);
+                if (FFileExists(szT) && RemoveNativeFile(szT) != 0) StarsThrowError(starsErrorFile, idsErrorWritingFile);
                 if (!FFileExists(szCur)) {
                     rgfNoXFile[i] = 1;
                 } else {
-                    RenameNativeFile(szCur, szT);
+                    if (RenameNativeFile(szCur, szT) != 0) StarsThrowError(starsErrorFile, idsErrorWritingFile);
                 }
                 szT[cchBak + 1] = 'm';
                 szCur[cchCur + 1] = 'm';
@@ -337,11 +351,11 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
                 szT.resize(cchBak);
                 szT += ".hst";
             }
-            RemoveNativeFile(szT);
+            if (FFileExists(szT) && RemoveNativeFile(szT) != 0) StarsThrowError(starsErrorFile, idsErrorWritingFile);
             if (i >= 0 && rgfNoXFile[i]) {
-                StarsCopyFile(app, szCur, szT);
+                if (FFileExists(szCur) && !FCopyNativeFileDurable(szCur, szT)) StarsThrowError(starsErrorFile, idsErrorWritingFile);
             } else {
-                RenameNativeFile(szCur, szT);
+                if (FFileExists(szCur) && RenameNativeFile(szCur, szT) != 0) StarsThrowError(starsErrorFile, idsErrorWritingFile);
             }
             i++;
         }
@@ -356,13 +370,18 @@ std::int16_t FGenerateTurn(APPSESSION &app) {
                 i = -1;
                 fDone = 1;
             }
-            FWriteDataFile(app, app.state.szBase, i, i != -1 && rgfNoXFile[i]);
+            if (!FWriteDataFile(app, app.state.szBase, i, i != -1 && rgfNoXFile[i]))
+                StarsThrowError(starsErrorFile, idsErrorWritingFile);
             i++;
         }
         UpdateProgressGauge(app, static_cast<ProgressStep>(998));
         app.state.imemLogCur = 0;
+        if (!family.Commit()) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+        checkpoint.Commit();
         fSuccess = 1;
     } catch (const StarsError &) {
+    } catch (const std::bad_alloc &) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
     }
 FreeStuffUp:
     UpdateProgressGauge(app, static_cast<ProgressStep>(1000));
@@ -372,8 +391,7 @@ FreeStuffUp:
     app.state.vrgwtPopScore = nullptr;
     HeapIO().pfnFree(app, app.state.vrgiplrPopScore, htMisc);
     app.state.vrgiplrPopScore = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
+    app.state.lpcd.clear();
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.gd.fGeneratingTurn = 0;
@@ -448,11 +466,9 @@ void VerifyTurns(APPSESSION &app) {
     idCur = app.state.idPlayer;
     cOut = 0;
     cAi = 0;
-    app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
     app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
     app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
     std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
-    app.state.cColDrop = 0;
     app.state.cXferFull = 0;
     app.state.imemMsgCur = 0;
     for (i = 0; i < app.state.game.cPlayer; i++) {
@@ -466,7 +482,7 @@ void VerifyTurns(APPSESSION &app) {
             } else {
                 CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, i + 1);
                 app.state.idPlayer = i;
-                if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+                if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                     app.state.rgOut[i] = 3;
                 } else {
                     app.state.rgOut[i] = 0;
@@ -500,8 +516,6 @@ void VerifyTurns(APPSESSION &app) {
     }
     HeapIO().pfnFree(app, app.state.vrgPlanResExtra, htMisc);
     app.state.vrgPlanResExtra = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.idPlayer = idCur;
@@ -626,7 +640,7 @@ std::int16_t FSetUpBatchProcessing(APPSESSION &app) {
     StarsRecoveryScope scopeRecovery;
     try {
         RecordIO().pfnStreamOpen(app, app.state.szBase, mdRead);
-        cb = CbFileSize(app.state.hf);
+        cb = RecordIO().pfnFileSize(app.state.hf);
         if (!cb) {
             FileError(app, idsGameFileAppearsCorruptUnableLoadFile);
             StarsThrowError(starsErrorFile, app.state.idsFileError);
@@ -670,6 +684,16 @@ CMDLINERESULT ParseCmdLine(APPSESSION &app, std::string_view szCmdLine) {
     while (iPos < szCmdLine.size() && szCmdLine[iPos] != 0) {
         while (iPos < szCmdLine.size() && szCmdLine[iPos] == ' ') iPos++;
         if (iPos == szCmdLine.size() || szCmdLine[iPos] == 0) break;
+        if (szCmdLine.substr(iPos).starts_with("--save-format=")) {
+            iStart = iPos;
+            while (iPos < szCmdLine.size() && szCmdLine[iPos] != ' ') iPos++;
+            const auto format = szCmdLine.substr(iStart + 14, iPos - iStart - 14);
+            if (format == "cbor") app.state.saveFormat = SAVEFORMAT::cbor;
+            else if (format == "json") app.state.saveFormat = SAVEFORMAT::json;
+            else if (format == "binary") app.state.saveFormat = SAVEFORMAT::binary;
+            else return {false, std::nullopt};
+            continue;
+        }
         /* Windows switches may start with '/'; where '/' separates
            directories, only '-' does. */
         if (szCmdLine[iPos] == '-' || (szCmdLine[iPos] == '/' && chDirSep != '/')) {
@@ -802,6 +826,7 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
     char    szTemp[80];
     std::int16_t ich;
     std::int16_t i;
+    bool fConditional;
 
     if (app.state.ini.fValidate) {
         app.state.fFileErrSilent = 1;
@@ -827,42 +852,60 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
                 }
                 OutputSz(app, 7, szTemp);
             }
+        } else {
+            app.state.vretExitValue = 2;
         }
         return 1;
     }
     if (app.state.ini.fNewGame) {
-        GenNewGameFromFile(app, app.state.szBase);
+        if (!GenNewGameFromFile(app, app.state.szBase)) app.state.vretExitValue = 2;
         return 1;
     }
     if (!app.state.ini.fGen) {
         return 0;
     }
-LBatchNext:
-    if ((!app.state.ini.fWait && !app.state.ini.fTry) || CTurnsOutSafe(app) == 0) {
-        EnsureAis(app);
-        FGenerateTurn(app);
-        if (app.state.ini.fBatch && app.state.lpchBatch < app.state.lpchBatchMac) {
-        LTryNextBatch:
-            DestroyCurGame(app);
-            if (!FNextBatchPath(app)) {
-                app.state.ini.fBatch = 0;
-                app.state.ini.fGen = 0;
+    fConditional = app.state.ini.fWait || app.state.ini.fTry;
+    if (fConditional)
+        DestroyCurGame(app);
+    for (;;) {
+        const bool fNextBatch = app.state.ini.fBatch && app.state.lpchBatch < app.state.lpchBatchMac;
+        std::optional<NATIVEFAMILY> family;
+        if (fConditional) {
+            // Readiness must use this game's roster and year. Keep the family
+            // locked between loading, checking orders and generating the turn.
+            family.emplace(SzNativeFamilyBase(app.state.szBase).value_or(app.state.szBase));
+            if (!*family)
+                FileError(app, idsCantOpenFile);
+            if (!*family || !FLoadGame(app, app.state.szBase, "hst")) {
+                app.state.vretExitValue = 2;
                 return 1;
             }
-            app.state.ini.fStartupFile = 1;
-            goto LBatchNext;
         }
-        if (app.state.ini.cTurnGen == 0)
+        for (;;) {
+            if (fConditional && CTurnsOutSafe(app) != 0) {
+                if (!app.state.ini.fTry)
+                    return 0;
+                break;
+            }
+            EnsureAis(app);
+            if (!FGenerateTurn(app)) { app.state.vretExitValue = 2; return 1; }
+            if (fNextBatch)
+                break;
+            if (app.state.ini.cTurnGen == 0)
+                return 1;
+            app.state.ini.cTurnGen--;
+        }
+        if (!fNextBatch)
             return 1;
-        app.state.ini.cTurnGen--;
-        goto LBatchNext;
+        DestroyCurGame(app);
+        if (!FNextBatchPath(app)) {
+            app.state.ini.fBatch = 0;
+            app.state.ini.fGen = 0;
+            app.state.vretExitValue = 2;
+            return 1;
+        }
+        app.state.ini.fStartupFile = 1;
     }
-    if (app.state.ini.fTry) {
-        if (app.state.ini.fBatch && app.state.lpchBatch < app.state.lpchBatchMac)
-            goto LTryNextBatch;
-        return 1;
-    }
-    return 0;
 }
 
 void DoOrders(APPSESSION &app, std::int16_t fPostMovement) {
@@ -927,7 +970,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
     std::int16_t   pctMinKeep;
     std::int16_t   fTwoMAs;
     std::int32_t   lDefKilled;
-    std::int32_t   lColKilled;
+    std::int64_t   lColKilled;
     std::int16_t   i;
     std::int16_t   pctCaught;
     float     pct;
@@ -1137,7 +1180,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                             if (cTerraPerm != 0) {
                                 TurnIO().pfnMessage(app, iplr, idmMineralPacketHasPermanentlyDefault, static_cast<MsgGoto>(lppl->id), cTerraPerm > 0, i, lppl->id, std::abs(cTerraPerm), 0, 0, 0);
                                 if (lppl->iPlayer != iplrNone && lppl->iPlayer != iplr) {
-                                    TurnIO().pfnMessage(app, iplr, idmMineralPacketHasPermanentlyDefault2, static_cast<MsgGoto>(lppl->id), cTerraPerm > 0, i, lppl->id, std::abs(cTerraPerm), 0, 0, 0);
+                                    TurnIO().pfnMessage(app, lppl->iPlayer, idmMineralPacketHasPermanentlyDefault2, static_cast<MsgGoto>(lppl->id), cTerraPerm > 0, i, lppl->id, std::abs(cTerraPerm), 0, 0, 0);
                                 }
                                 lppl->rgEnvVarOrig[i] += cTerraPerm;
                             }
@@ -1170,7 +1213,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                                     lppl->rgEnvVar[i] += cTerraTemp;
                                     TurnIO().pfnMessage(app, iplr, idmMineralPacketHas, static_cast<MsgGoto>(lppl->id), cTerraTemp > 0, i, lppl->id, i << 8 | lppl->rgEnvVar[i], 0, 0, 0);
                                     if (lppl->iPlayer != iplrNone && lppl->iPlayer != iplr) {
-                                        TurnIO().pfnMessage(app, iplr, idmMineralPacketHas2, static_cast<MsgGoto>(lppl->id), cTerraTemp > 0, i, lppl->id, i << 8 | lppl->rgEnvVar[i], 0, 0, 0);
+                                        TurnIO().pfnMessage(app, lppl->iPlayer, idmMineralPacketHas2, static_cast<MsgGoto>(lppl->id), cTerraTemp > 0, i, lppl->id, i << 8 | lppl->rgEnvVar[i], 0, 0, 0);
                                     }
                                 }
                             }
@@ -1190,7 +1233,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                 }
                 lColKilled = lppl->rgwtMin[3];
                 if (lColKilled != 0) {
-                    lColKilled = static_cast<std::int32_t>((lColKilled * dmgRaw)) / 1000;
+                    lColKilled = (lColKilled * dmgRaw) / 1000;
                     if (lColKilled < dmgRaw) {
                         lColKilled = dmgRaw;
                     }
@@ -1223,7 +1266,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                     lDefKilled = lppl->cDefenses;
                     lColKilled = 0;
                 }
-                lppl->rgwtMin[3] -= lColKilled;
+                lppl->rgwtMin[3] -= static_cast<std::int32_t>(lColKilled);
             LFreeThePacket:
                 FreeLpth(app, lpth);
             LPacketAlreadyFreed:
@@ -1352,6 +1395,15 @@ void MoveFleets(APPSESSION &app) {
     THING  *lpthDest;
     THING  *lpth;
     std::int16_t grbitPlr;
+
+    const auto UpdateFuelBudget = [&] {
+        dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
+        wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
+        fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+        if (fGotEnufFuel) {
+            dRange = dRange <= static_cast<std::int32_t>(static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp))) ? static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp)) : dRange;
+        }
+    };
 
     cPass = 0;
     if (app.state.cFleet > 0) {
@@ -1487,13 +1539,8 @@ void MoveFleets(APPSESSION &app) {
                                 lpord[1].pt = lpfl->lpflNext->pt;
                             }
                             ptEnd = lpord[1].pt;
-                            dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
-                            wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
-                            fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+                            UpdateFuelBudget();
                             fRanOutOfFuel = 0;
-                            if (fGotEnufFuel) {
-                                dRange = dRange <= static_cast<std::int32_t>(static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp))) ? static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp)) : dRange;
-                            }
                             if (cPass == 0) {
                                 if (lpfl->rgwtMin[3] > 10 && RaceQueryIO().pfnStat(&app.state.rgplr[lpfl->iPlayer], rsMajorAdv) == raMacintosh) {
                                     cDie = static_cast<std::int32_t>((static_cast<std::uint32_t>((lpfl->rgwtMin[3] * 3)) + 33)) / 100;
@@ -1545,6 +1592,8 @@ void MoveFleets(APPSESSION &app) {
                                         flDead.det = detAll;
                                         FleetTransferCargoBalance(app, &flSrc, &flDead);
                                         *lpfl = flSrc;
+                                        // The survivors have different engines and may have lost fuel.
+                                        UpdateFuelBudget();
                                         if (cKillTot == 1) {
                                             TurnIO().pfnMessage2(app, lpfl->iPlayer, idmOneShipsDestroyedWhenEnginesReactedTrying, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
                                         } else {

@@ -1,5 +1,14 @@
-#include "nativeformat.h"
-#include "encoding.h"
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.format;
+import stars.encoding;
 
 #include <cerrno>
 #include <cstdio>

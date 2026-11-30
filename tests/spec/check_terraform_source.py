@@ -22,8 +22,8 @@ def base():
 
 def bounds(current,original,ideal,immune,ability,helpful):
     if not ability or immune:return -1,-1
-    low=signed(original-ability,16);high=signed(original+ability,16)
-    low=max(1,low) if low<current else -1;high=min(99,high) if high>current else -1
+    low=max(1,signed(original-ability,16));high=min(99,signed(original+ability,16))
+    low=low if low<current else -1;high=high if high>current else -1
     if helpful:
         if current==ideal:return -1,-1
         if current>ideal:return max(low,ideal) if low!=-1 else -1,-1
@@ -156,6 +156,9 @@ def cases():
         for field in range(9):
             for helpful in (0,1):
                 c=base();c[6]=helpful;c[14+field]=value;yield c
+    for mode in (0,1,2,3):
+        for current,ideal in ((1,0),(2,0),(98,100),(99,100)):
+            c=base();c[0]=mode;c[8]=c[11]=current;c[14]=ideal;c[49]=1;yield c
     # Ranking provider cases exercise pre-division I16 narrowing independently.
     for delta in range(-32768,32768):
         c=base();c[49]=1;c[50:54]=[0,delta,0,0];yield c

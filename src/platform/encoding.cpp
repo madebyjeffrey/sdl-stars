@@ -1,4 +1,9 @@
-#include "encoding.h"
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+import stars.encoding;
 #include <algorithm>
 #include <cstring>
 

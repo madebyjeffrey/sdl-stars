@@ -39,6 +39,7 @@ inline bool FDecodeProd(std::span<const std::byte> rgb, PROD &prod) noexcept {
 }
 
 inline bool FEncodeProd(PROD prod, std::span<std::byte> rgb) noexcept {
+    if (!prod.FValidFields()) return false;
     NATIVEBYTEWRITER output(rgb);
     return output.FWriteU32Le(std::uint32_t(prod.cItem) | (std::uint32_t(prod.iItem) << 10) | (std::uint32_t(prod.grobj) << 17) |
                              (std::uint32_t(prod.pct) << 20) | (std::uint32_t(prod.unused) << 27));
@@ -46,6 +47,7 @@ inline bool FEncodeProd(PROD prod, std::span<std::byte> rgb) noexcept {
 
 inline bool FEncodeProdQueue(std::span<const PROD> rgprod, std::span<std::byte> rgb) noexcept {
     if (rgprod.size() > rgb.size() / cbWireProd) return false;
+    for (const auto &prod : rgprod) if (!prod.FValidFields()) return false;
     for (std::size_t i = 0; i < rgprod.size(); i++) FEncodeProd(rgprod[i], rgb.subspan(i * cbWireProd, cbWireProd));
     return true;
 }
@@ -60,7 +62,7 @@ inline bool FDecodeProdBytes(std::span<const std::byte> rgb, std::span<PROD> rgp
     if (cProd > rgprod.size() || (cbExtra != 0 && cProd == rgprod.size())) return false;
     for (std::size_t i = 0; i < cProd; i++) FDecodeProd(rgb.subspan(i * cbWireProd, cbWireProd), rgprod[i]);
     if (cbExtra != 0) {
-        FEncodeProd(rgprod[cProd], rgbLast);
+        if (!FEncodeProd(rgprod[cProd], rgbLast)) return false;
         std::memcpy(rgbLast, rgb.data() + cProd * cbWireProd, cbExtra);
         FDecodeProd(rgbLast, rgprod[cProd]);
     }
@@ -245,6 +247,7 @@ inline bool FDecodeShDefFixed(std::span<const std::byte> rgb, SHDEF &shdef, std:
 // Stage only the fields present at this detail level. Native packing, inactive
 // aliases and pointer size never define output bytes, including overlapping output.
 inline bool FEncodeShDefFixed(const SHDEF &shdef, std::span<std::byte> rgb, std::size_t &ibName) noexcept {
+    if (!shdef.FValidFields()) return false;
     std::byte rgbFixed[cbWireShDefFull + 16 * cbWireHs];
     NATIVEBYTEWRITER output(rgbFixed);
     std::size_t cb = shdef.det == detAll ? cbWireShDefFull + shdef.hul.chs * cbWireHs : cbWireShDefPartial;
@@ -299,6 +302,7 @@ inline bool FEncodeFleetIds(std::span<const std::uint16_t> rgid, std::span<std::
 }
 
 inline bool FEncodeRtFleetHeader(const FLEET &fl, bool fByte, std::uint16_t grbitCsh, std::span<std::byte> rgb) noexcept {
+    if (!fl.FValidFields()) return false;
     std::byte rgbHeader[cbWireFleetHeader];
     NATIVEBYTEWRITER output(rgbHeader);
     std::uint16_t w;
@@ -422,7 +426,7 @@ inline bool FEncodeRtFleet(const FLEET &fl, std::int32_t wtPartial, std::span<st
             if (fl.rgcsh[i] > 255) fByte = false;
         }
     }
-    FEncodeRtFleetHeader(fl, fByte, mask, rgbFleet);
+    if (!FEncodeRtFleetHeader(fl, fByte, mask, rgbFleet)) return false;
     NATIVEBYTEWRITER output{std::span(rgbFleet).subspan(cbWireFleetHeader)};
     for (unsigned i = 0; i < 16; i++) {
         if (fl.rgcsh[i] > 0) {
@@ -506,6 +510,7 @@ inline bool FDecodeGame(std::span<const std::byte> rgb, GAME &game) noexcept {
     return true;
 }
 inline bool FEncodeGame(const GAME &game, std::span<std::byte> rgb) noexcept {
+    if (!game.FValidFields()) return false;
     if (rgb.size() < cbWireGame) return false;
     NATIVEBYTEWRITER output(rgb);
     return output.FWriteI32Le(game.lid) && output.FWriteU16Le(game.mdSize) && output.FWriteU16Le(game.mdDensity) &&
@@ -543,6 +548,7 @@ inline bool FDecodeScoreX(std::span<const std::byte> rgb, SCOREX &sx) noexcept {
     return true;
 }
 inline bool FEncodeScoreX(const SCOREX &sx, std::span<std::byte> rgb) noexcept {
+    if (!sx.FValidFields()) return false;
     if (rgb.size() < cbWireScoreX) return false;
     NATIVEBYTEWRITER output(rgb);
     return output.FWriteU16Le(sx.wWord()) && output.FWriteU16Le(sx.turn) && output.FWriteI32Le(sx.score.lScore) &&
@@ -607,6 +613,7 @@ inline bool FEncodeZipProdQ(const ZIPPRODQ &zpq, std::span<std::byte> rgb) noexc
 // Fixed physical image, including relation/name spare bytes. Framed player
 // records replace its relation/name tail at their original compression points.
 inline bool FEncodePlayer(PLAYER plr, std::span<std::byte> rgb) noexcept {
+    if (!plr.FValidFields()) return false;
     if (rgb.size() < cbWirePlayer) return false;
     NATIVEBYTEWRITER output(rgb);
     output.FWriteU8(static_cast<std::uint8_t>(plr.iPlayer)); output.FWriteU8(static_cast<std::uint8_t>(plr.cShDef));
