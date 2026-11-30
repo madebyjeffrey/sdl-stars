@@ -94,8 +94,9 @@ returns restore the saved global identity.
 ## Endpoints and habitat evaluation
 
 `NativeBounds` first narrows original environment minus/plus signed ability to
-signed-word storage, tests those raw endpoints against the current byte value,
-then clamps surviving low/high to 1/99. A zero ability or minimum marker
+signed-word storage, clamps the low endpoint to at least 1 and the high
+endpoint to at most 99, then discards candidates on the wrong side of the
+current value or equal to it (#159). A zero ability or minimum marker
 `envImmune == -1` disables that axis. Helpful movement keeps the preferred side
 and stops at the preferred value. Harmful movement chooses the farther endpoint;
 ties prefer the low one, while no farther endpoint disables both. Sentinels are
@@ -131,8 +132,9 @@ by the absolute difference between the saved byte and the original signed-word
 endpoint, adds one and stores a signed-word score. For a supplied helper delta
 400 and distance ten, this yields -2552 rather than 4001. Such provider cases
 test controller arithmetic; they are not claimed outputs of ordinary habitat.
-A zero distance is a native division boundary after the temporary environment
-assignment and helper call. Ordinary per-axis completion restores that byte.
+Calculated bounds provide a nonzero distance for each candidate. The
+standalone score model still treats a supplied zero distance as undefined.
+Ordinary per-axis completion restores the environment byte.
 
 `Winner` uses strict greater-than updates, preserving the first axis on ties.
 The selected low endpoint returns -(axis+1); otherwise return axis+1. An
