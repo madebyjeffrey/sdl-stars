@@ -67,9 +67,9 @@ static unsigned credited(unsigned left, unsigned before, unsigned now, unsigned 
     unsigned credit = word16(b - signed16(retain));
     return left - (credit < left ? credit : left);
 }
-static uint32_t oracle(APPSESSION &app, unsigned dimension, uint32_t prior, int player, int one) {
+static uint32_t oracle(APPSESSION &app, unsigned dimension, int player, int one) {
     unsigned item = prod.iItem, count = prod.cItem;
-    uint32_t value = prior;
+    uint32_t value = 0;
     int      colony = app.state.rgplr[planet.iPlayer].rgAttr[rsMajorAdv], race = app.state.rgplr[player].rgAttr[rsMajorAdv];
     uint32_t traits = app.state.rgplr[player].grbitAttr;
     if (prod.grobj == grobjFleet) {
@@ -135,7 +135,7 @@ static int compare(APPSESSION &app, int player, int one) {
     cursor = lookups = 0;
     lastHull = -1;
     for (unsigned d = 0; d < 4; d++)
-        expected[d] = oracle(app, d, static_cast<std::uint32_t>(actual[d]), player, one);
+        expected[d] = oracle(app, d, player, one);
     GetProductionCosts(app, &planet, &prod, std::span<std::int32_t, 4>{actual}, player, one);
     if (prod.grobj == grobjFleet) {
         int    base = prod.iItem >= 16;

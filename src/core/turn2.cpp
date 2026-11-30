@@ -409,6 +409,9 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
     PART          part;
 
     if (grobj == grobjFleet) {
+        if (static_cast<std::uint16_t>(iItem) >= 16 + 10) {
+            return 0;
+        }
         if (iItem >= 16) {
             iItem -= 16;
             lpshdef = app.state.rglpshdefSB[lppl->iPlayer] + iItem;
@@ -560,8 +563,6 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
                 goto SendMsgFactMine;
             }
             return 0;
-        case 10:
-            break;
         case iobjAlchemy:
         case mdIdleAlchemy:
             break;
@@ -701,6 +702,8 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             TurnIO().pfnMessage(app, lppl->iPlayer, idmHasBuiltNewPlanetaryScanner, static_cast<MsgGoto>(lppl->id), lppl->id, -32768, iItem - 18, 0, 0, 0, 0);
             lppl->iScanner = iItem - 18;
             break;
+        default:
+            return 0;
         }
     }
     return 1;

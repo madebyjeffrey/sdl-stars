@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Reserved production rows are canceled without consuming
+  minerals or blocking the next valid construction order (#162).
+
 - **Host results:** Ship construction canceled for a missing starbase or an
   unavailable design leaves this year's minerals and resources available
   for other production (#150).

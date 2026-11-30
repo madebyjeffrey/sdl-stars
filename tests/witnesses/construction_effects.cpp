@@ -84,7 +84,7 @@ int main(void) {
         reset(app);
         unsigned ids[] = {3, 10, 11};
         PLANET   before = planet;
-        CHECK(call(app, 1, ids[item], -1));
+        CHECK(call(app, 1, ids[item], -1) == (ids[item] != 10));
         CHECK(memcmp(&before, &planet, sizeof(planet)) == 0 && !messages);
     }
     for (int choice = -3; choice <= 3; choice++)

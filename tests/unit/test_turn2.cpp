@@ -474,6 +474,56 @@ static void test_rejected_ship_order_preserves_minerals(void) {
     }
 }
 
+static void test_unsupported_production_order_does_not_block_or_charge(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int32_t rgwtControl[3];
+    std::uint16_t cDefenses;
+
+    const PROD rgprodInvalid[] = {{1, 7, grobjOther, 0, 0},
+                                 {1, 10, grobjPlanet, 0, 0},
+                                 {1, 28, grobjPlanet, 0, 0},
+                                 {1, 26, grobjFleet, 0, 0}};
+    const PROD prodDefense{1, mdIdleDefense, grobjPlanet, 0, 0};
+    TEST_ASSERT(FStarsTestInit(app));
+    for (std::size_t i = 0; i <= std::size(rgprodInvalid); i++) {
+        TEST_ASSERT(FStarsTestDir("unsupported_production_order", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        PLANET *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        cDefenses = lppl->cDefenses;
+        std::fill_n(lppl->rgwtMin, 3, 6000);
+        if (i == 0) {
+            SetProductionTestQueue(app, lppl, std::span{&prodDefense, 1U});
+        } else {
+            const PROD rgprod[] = {rgprodInvalid[i - 1], prodDefense};
+            SetProductionTestQueue(app, lppl, rgprod);
+        }
+
+        TEST_ASSERT(FStarsTestSaveHost(app));
+        Randomize2(app, 12345);
+        TEST_ASSERT(FStarsTestGenerate(app));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        TEST_CHECK(!lppl->lpplprod && lppl->cDefenses == cDefenses + 1);
+        if (i == 0) {
+            std::copy_n(lppl->rgwtMin, 3, rgwtControl);
+        } else {
+            TEST_CHECK_(std::equal(rgwtControl, rgwtControl + 3, lppl->rgwtMin),
+                        "invalid queue case %zu stock %d/%d/%d against %d/%d/%d", i,
+                        lppl->rgwtMin[0], lppl->rgwtMin[1], lppl->rgwtMin[2], rgwtControl[0], rgwtControl[1], rgwtControl[2]);
+        }
+    }
+}
+
 TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
@@ -482,4 +532,5 @@ TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonatio
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
              {"paid terraforming skips clamped endpoints", test_paid_terraform_skips_a_clamped_endpoint},
              {"rejected ship construction preserves minerals", test_rejected_ship_order_preserves_minerals},
+             {"unsupported production orders leave the next order and stock intact", test_unsupported_production_order_does_not_block_or_charge},
              {NULL, NULL}};

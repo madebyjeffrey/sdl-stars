@@ -418,6 +418,12 @@ headers differ and no resize occurs. Those fixtures use controlled builder/objec
 outcomes; full real-helper/host/UI reachability and any separate repair remain
 open. No queue limit or runtime validation is newly enforced.
 
+## Unsupported production orders can spend minerals or stall the queue — fixed
+
+`GetProductionCosts` supplies zero costs for unsupported order kinds and
+reserved planetary items during hosting. `FBuildObject` rejects them and
+out-of-range design slots, so the next valid entry can run (#162).
+
 ## Rejected ship orders can charge the colony — fixed
 
 `GetProductionCosts` quotes no new costs during hosting for a ship order

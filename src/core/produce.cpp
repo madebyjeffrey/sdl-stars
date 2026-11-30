@@ -264,7 +264,11 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
     iItem = lpprod->iItem;
     cItem = lpprod->cItem;
     if (lpprod->grobj == grobjFleet) {
-        if (iItem >= iobjPacketGerm) {
+        if (iItem >= 16 + 10) {
+            std::ranges::fill(rgCost, 0);
+            return;
+        }
+        if (iItem >= 16) {
             lpshdef = app.state.rglpshdefSB[iplr];
             iItem -= 16;
             fStarbase = 1;
@@ -354,7 +358,7 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
         }
-    } else {
+    } else if (lpprod->grobj == grobjPlanet || !app.state.gd.fGeneratingTurn) {
         switch (iItem) {
         case iobjFactory:
         case mdIdleFactory:
@@ -459,7 +463,14 @@ void GetProductionCosts(APPSESSION &app, PLANET *lppl, PROD *lpprod, std::span<s
             for (i = 0; i < 4; i++) {
                 rgCost[i] = static_cast<std::uint32_t>(rgCosts[i]);
             }
+            break;
+        default:
+            std::ranges::fill(rgCost, 0);
+            return;
         }
+    } else {
+        std::ranges::fill(rgCost, 0);
+        return;
     }
     if (!fOnlyOne) {
         for (i = 0; i < 4; i++) {
