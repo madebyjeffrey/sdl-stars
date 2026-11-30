@@ -154,6 +154,9 @@ foreach(world IN ITEMS accelerated alliances dense contested frontier league)
     set_tests_properties(seeded_world_${world} PROPERTIES LABELS "seeded-world" TIMEOUT 900)
 endforeach()
 
+# The league runs six paired checkpoints for 16 players, up to turn 200.
+set_tests_properties(seeded_world_league PROPERTIES TIMEOUT 1800)
+
 function(add_endurance name)
     add_test(NAME endurance_${name} COMMAND "${Python3_EXECUTABLE}"
         "${STARS_ROOT}/tests/scaffold/endurance.py" "${STARS_HOST}" "${STARS_DESKTOP}"
