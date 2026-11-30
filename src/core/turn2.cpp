@@ -660,6 +660,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             }
             for (i = 0; i < 3; i++) {
                 lppl->rgwtMin[i] = 0;
+                rgMinerals[i] = 0;
                 lppl->rgEnvVar[i] = lppl->rgEnvVarOrig[i] = RandomIO().pfnRandom(app, 50) + RandomIO().pfnRandom(app, 50) + 1;
                 lppl->rgMinConc[i] = RandomIO().pfnRandom(app, 40) + RandomIO().pfnRandom(app, 40) + 25;
             }

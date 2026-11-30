@@ -836,6 +836,7 @@ and order helpers as fixes need them.
 | Race file corruption | `RaceWizardDlg1` reads the names without clearing their buffers, `IRaceChecksum` covers the stale bytes after the terminator, and `ReadRtPlr` zeroes them on load | function | fixed (`test_race.c`) |
 | Turn-file knowledge leaks | `FWriteDataFile` writes whole `THING` records, so a player's file carries other players' bits in the Mystery Trader, minefield and wormhole masks and the trader's part (see [TOTALHOST.md](TOTALHOST.md)) | function | fixed (`test_save.c`) |
 | False public scores | `CalcPlayerScore` reads populations after waypoint 1 cargo moves, not as they produced | turn | fixed (`test_turn2.c`) |
+| Genesis stock write-back | `FBuildObject` clears the planet and the working production minerals at rebirth | production | [fixed](KNOWN-BUGS.md#genesis-stock-write-back--fixed) (#157) |
 
 ### 5.3 Needs reproduction first
 
@@ -851,7 +852,6 @@ other the serial-unlocked shareware), which can point at causes.
 | Race habitat growth hit test | Growth arrows now bypass the three-axis immunity lookup in `IrcRaceDlgHitTest`. | [Fixed and covered by the SDL race dialog test](KNOWN-BUGS.md#race-habitat-growth-hit-test--fixed). |
 | Production editor queue sanitization | `InitProduction` overlapping `memcpy` and diverging logical/physical row cursors; [mechanism and evidence](KNOWN-BUGS.md#production-editor-queue-sanitization--located-on-main) | current source fixtures confirm the defined cursor case and flag overlap before executing it; full UI trigger, original comparison and repair open |
 | Planet queue capacity wrap | `FLookupPlanet` count+2 growth narrows the maximum header, then `FDupPlanet` can allocate too little for active rows; [mechanism and evidence](KNOWN-BUGS.md#planet-queue-capacity-wrap--located-on-main) | guarded source write/read chain confirms counts 254/255 and undersized requests; actual host partial prepend also confirms 255-row header wrapping/missing spare; full allocator/UI reachability, original comparison and separately scoped repair open |
-| Genesis stock write-back | `FBuildObject` clears planet fields but Produce later republishes its separate working mineral stocks; [mechanism](KNOWN-BUGS.md#genesis-stock-write-back--located-on-main) | actual Produce/builder/application/RNG fixtures confirm the two stages; full game/original comparison and intended preserve/erase behavior remain open; no runtime repair |
 | Forecast helper side effects | `EstimateItemProdSched` inherits generating/RNG context and apply=true mining touches live AR remote miners; actual builder can emit alchemy messages; [mechanisms](KNOWN-BUGS.md#forecast-helper-side-effects--located-on-main) | source fixtures confirm native RNG/fleet/message effects; full UI/AI contexts, original comparison and separately scoped behavior decision open |
 | East/West speed bump immunity | `FTravelThroughMineFields`, `FIntersectCircleLine` horizontal case | not reproduced (`test_turn.c`) |
 | Cheap starbase (UltraStation variant) | `PROD.pct` against edited designs | fixed (`test_log.c`): a design change or deletion clears queued progress |

@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** A completed Genesis Device clears the surface stock for
+  the rest of the production queue and the saved turn (#157).
+
 - **Host results:** Terraforming skips climate endpoints that clamp to the
   current value, so a paid order can improve another axis (#159).
 

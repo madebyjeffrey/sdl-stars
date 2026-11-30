@@ -425,24 +425,14 @@ they move the climate. `IBestTerraform` can score the remaining candidates
 without dividing by zero. Paid terraforming can improve another axis when
 the preferred value on one axis is beyond the climate limit (#159).
 
-## Genesis stock write-back — located on main
+<a id="genesis-stock-write-back--located-on-main"></a>
 
-`turn2.c`: `FBuildObject` item 13 clears the planet's mineral fields and changes
-its environment/concentration, but does not use its `rgMinerals` parameter to
-clear the caller's separate working stock. `Produce` later writes that working
-stock back over the planet fields. Direct application therefore reports zero
-mineral stocks while the ordinary host path can finish with the previous stocks
-less construction charges.
+## Genesis stock write-back — fixed
 
-The [construction-effects contract](../spec/M19-construction-effects.md#terraforming-genesis-and-scanners),
-M19 `Rebirth`, M09 `FinalStock` and [actual source fixtures](../tests/spec/check_construction_effects_source.py)
-record both stages. The fixture executes actual Produce, builder, application
-and RNG bodies with explicit cost/economy/message/heap providers and native
-structs; stocks 10/20/30 survive the ordinary host publication in that case.
-This locates the current mechanism, not original-binary parity or an approved
-change to mineral-erasure semantics. Full saved-game/UI qualification, historical
-comparison and the intended preserve/erase behavior remain open. No runtime
-repair or baseline change was made by this specification work.
+`FBuildObject` now clears both the planet's minerals and the working balances
+that `Produce` uses for subsequent construction. The Genesis Device's reset
+survives to the published turn, and the following production order can spend
+only the new stock (#157).
 
 ## Forecast helper side effects — located on main
 
