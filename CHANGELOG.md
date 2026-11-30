@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — Under-engined ships use the full fuel penalty even
+  when the mass and distance exceed the old integer calculation (#156).
+
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
   regardless of player seat order (#119).

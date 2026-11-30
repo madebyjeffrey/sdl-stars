@@ -1,5 +1,6 @@
 #include "common.h"
 #include <algorithm>
+#include <limits>
 #include "appstate.h"
 #include "fleet_query_io.h"
 #include "presentation_io.h"
@@ -380,18 +381,18 @@ void DeleteWpFar(FLEET *lpfl, std::int16_t iDel, std::int16_t fRecycle) {
 
 std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::int16_t iWarp, std::int32_t dTravel, std::int16_t fRangeOnly) {
     std::int32_t iEffNext;
-    std::int32_t lT;
+    std::int64_t lT;
     std::int16_t fEfficient;
     double  d;
     std::int32_t iEffCur;
-    std::int32_t wtCargoT;
-    std::int32_t lFuel;
+    std::int64_t wtCargoT;
+    std::int64_t lFuel;
     ORDER  *lpord;
     std::int16_t i;
     SHDEF  *lpshdef;
-    std::int32_t wtCargo;
+    std::int64_t wtCargo;
     std::int16_t j;
-    std::int32_t wtMass;
+    std::int64_t wtMass;
     std::int32_t rgieff[16];
 
     iEffCur = 0;
@@ -436,20 +437,15 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
         for (i = 0; i < 16; i++) {
             if (lpfl->rgcsh[i] > 0) {
                 if (rgieff[i] == iEffCur) {
-                    if (wtCargo < static_cast<std::int32_t>(static_cast<std::uint32_t>((lpfl->rgcsh[i] * WtMaxShdefStat(app.state.rglpshdef[lpfl->iPlayer] + i, 2))))) {
-                        wtCargoT = wtCargo;
-                    } else {
-                        wtCargoT = static_cast<std::uint32_t>((lpfl->rgcsh[i] * static_cast<std::int16_t>(WtMaxShdefStat(app.state.rglpshdef[lpfl->iPlayer] + i, 2))));
-                    }
+                    wtCargoT = std::min(wtCargo, static_cast<std::int64_t>(lpfl->rgcsh[i] * WtMaxShdefStat(app.state.rglpshdef[lpfl->iPlayer] + i, 2)));
                     wtCargo -= wtCargoT;
                     if (rgieff[i] > 0) {
-                        wtMass = static_cast<std::uint32_t>((lpfl->rgcsh[i] * static_cast<std::uint32_t>(app.state.rglpshdef[lpfl->iPlayer][i].hul.wtEmpty))) + wtCargoT;
-                        lT = static_cast<std::uint32_t>((iEffCur * dTravel));
-                        if (wtMass < 200 || (lT < 500000 && wtMass < 4000) || (lT < 100000 && wtMass < 20000)) {
-                            lFuel += static_cast<std::int32_t>((wtMass * lT)) / 2000;
-                        } else {
-                            lFuel = static_cast<std::int32_t>((static_cast<double>(lT) * wtMass / 2000.0)) + lFuel;
-                        }
+                        wtMass = static_cast<std::int64_t>(lpfl->rgcsh[i]) * app.state.rglpshdef[lpfl->iPlayer][i].hul.wtEmpty + wtCargoT;
+                        lT = wtMass * iEffCur;
+                        // Even a light fleet can overflow the old product at the under-engine penalty.
+                        if (dTravel > 0 && lT > std::numeric_limits<std::int64_t>::max() / dTravel)
+                            return fRangeOnly ? 0 : std::numeric_limits<std::int32_t>::max();
+                        lFuel += lT * dTravel / 2000;
                     }
                 } else if (rgieff[i] > iEffCur && rgieff[i] < iEffNext) {
                     iEffNext = rgieff[i];
@@ -463,17 +459,17 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
     if (!fRangeOnly) {
         lFuel += 9;
     }
-    lFuel = static_cast<std::int32_t>((lFuel / 10));
+    lFuel /= 10;
     if (fRangeOnly) {
         if (lFuel == 0) {
             lFuel = 1000000000;
         } else if (lFuel > 100000) {
-            lFuel = static_cast<std::int32_t>((lpfl->rgwtMin[4] / static_cast<std::int32_t>((lFuel / 1000))));
+            lFuel = lpfl->rgwtMin[4] / (lFuel / 1000);
         } else {
-            lFuel = static_cast<std::int32_t>((static_cast<std::int32_t>((lpfl->rgwtMin[4] * 1000)) / lFuel));
+            lFuel = static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 1000 / lFuel;
         }
     }
-    return lFuel;
+    return static_cast<std::int32_t>(std::min<std::int64_t>(lFuel, std::numeric_limits<std::int32_t>::max()));
 }
 
 std::int16_t IFindIdealWarp(APPSESSION &app, FLEET *lpfl, std::int16_t fIgnoreScoops) {

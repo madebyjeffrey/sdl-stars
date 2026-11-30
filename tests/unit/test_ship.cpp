@@ -342,7 +342,30 @@ static void test_jettison_log_bytes(void) {
     TEST_CHECK(pl.rgwtMin[0] == 33768 && pl.rgwtMin[2] == -32267);
 }
 
+static void test_EstFuelUse_under_engined_freighter(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    FLEET *lpfl, *lpflOther;
+    std::int16_t ish;
+
+    TEST_ASSERT(FAddScoutPair(app, "fuel-under-engined", &lpfl, &lpflOther, &ish));
+    auto &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefLargeFreighter)->hul;
+    hul.rghs[0].cItem = 1;
+    hul.rghs[0].iItem = iengineLongHump6;
+    hul.wtEmpty += LpengineFromId(iengineLongHump6)->cMass;
+
+    TEST_CHECK(EstFuelUse(app, lpfl, 0, 6, 333, 0) == 223108);
+    lpfl->rgcsh[ish] = 2;
+    TEST_CHECK(EstFuelUse(app, lpfl, 0, 6, 333, 0) == 446216);
+}
+
 TEST_LIST = {{"jettison preserves signed log quantities and lookup read paths", test_jettison_log_bytes},
+             {"EstFuelUse applies the under-engine penalty to a single light ship", test_EstFuelUse_under_engined_freighter},
              {"fleet ID log bytes preserve order, duplicates and prefix length", test_fleet_id_log_bytes},
              {"ship-transfer log bytes retain signed quantities and lookup order", test_ship_transfer_log_bytes},
              {"Merge2Fleets keeps no-heal", test_Merge2Fleets_keeps_no_heal},
