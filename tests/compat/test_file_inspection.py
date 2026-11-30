@@ -10,8 +10,8 @@ root = Path(__file__).resolve().parents[2]
 
 
 def inspect(path, kind, fields='tg'):
-    result = subprocess.run([str(exe), str(path), kind, fields], capture_output=True,
-                            text=True, check=True, timeout=10)
+    result = subprocess.run([str(exe), path.name, kind, fields], cwd=path.parent,
+                            capture_output=True, text=True, check=True, timeout=10)
     return [int(value) for value in result.stdout.split()]
 
 

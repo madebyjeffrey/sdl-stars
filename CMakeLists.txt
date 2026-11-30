@@ -377,7 +377,10 @@ endif()
 
 if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS)
     add_library(stars_file_inspection STATIC src/core/libraryinspect.cpp)
-    target_include_directories(stars_file_inspection PUBLIC "${PROJECT_SOURCE_DIR}/src/core" "${STARS_GENERATED_DIR}")
+    # Keep the game's strings.h out of libc's angle-bracket header search.
+    target_compile_options(stars_file_inspection PUBLIC
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${PROJECT_SOURCE_DIR}/src/core\">"
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-iquote \"${STARS_GENERATED_DIR}\">")
     add_dependencies(stars_file_inspection stars_data stars_text)
     target_link_libraries(stars_file_inspection PUBLIC stars_filesystem PRIVATE stars_sanitizers)
     target_compile_options(stars_file_inspection PRIVATE -Wall -Wextra -Werror -fsigned-char)
