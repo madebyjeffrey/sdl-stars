@@ -17,6 +17,35 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## The colonization queue could drop landings after 1,000 entries — fixed
+
+`FQueueColonistDrop` rejected additional landings even as their fleets
+were removed. The host now grows the same queue for colonization orders
+and replayed cargo transfers. Matching entries still accumulate by fleet
+and destination, and landings resolve in their original order (#151).
+
+## Large ground landings could overflow the casualty calculation — fixed
+
+`DropColonists` multiplied population and troop strength in 32-bit
+arithmetic before division. A large uncontested landing could leave
+just 100 colonists. Wider intermediate products retain the existing
+rounding order. Combined landing counts and strengths also use 64-bit
+totals through the winner, runner-up, and casualty calculations (#152).
+
+## Mineral packet damage could overflow at large colonies — fixed
+
+`MoveThings` multiplied the population by packet damage in 32-bit
+arithmetic. An impact that annihilated a smaller colony could leave a larger
+colony alive. The casualty calculation and annihilation check now use wider
+arithmetic (#153).
+
+## A newly eliminated empire could outrank the survivor — fixed
+
+`UpdatePlayerScores` published technology points before marking the
+empire eliminated. A newly eliminated empire now scores as one already
+marked dead. Game-over notices identify the sole survivor even if its
+score is zero, and mutual extinction sends defeat notices to both seats
+(#154).
 ## A zero-slot ship design skips engine repair — fixed
 
 `FReadShDef` repaired a missing engine while walking the saved slots. A

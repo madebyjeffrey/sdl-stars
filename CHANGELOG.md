@@ -6,6 +6,28 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results**
+  Resolve simultaneous ground landings with 64-bit combat totals and preserve
+  integer casualty rounding when the combined strength exceeds 32 bits (#152).
+
+- **Host results**
+  Exclude technology points from newly eliminated empires and send the
+  elimination victory notice to the surviving player even if scores tie (#154). The
+  first changed scores are in smallai4 at turn 80, oneai1 at 84, oneai5 at 107,
+  oneai6 at 110, and smallai6 at 129. The native baseline includes these scores.
+
+- **Host results**
+  Correct mineral packet casualties on large colonies whose population
+  made the intermediate damage product overflow (#153).
+
+- **Host results**
+  Preserve the correct surviving population after large ground landings
+  by widening the intermediate casualty calculations (#152).
+
+- **Host results**
+  Count all queued colony landings during turn generation. More than
+  1,000 landings previously discarded the excess colonists and could alter
+  the winner of a contested planet (#151).
 - **Host results** — A complete mobile ship design saved with zero slots
   regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
 - A failed final turn publication reports the host save write error after

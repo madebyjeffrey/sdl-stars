@@ -91,7 +91,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
     }
     StarsRecoveryScope scopeRecovery;
     try {
-        app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
+        app.state.lpcd.clear();
         app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
         app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
         std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
@@ -99,7 +99,6 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
         app.state.vrgiplrPopScore = LpAlloc<std::int16_t>(app, app.state.game.cPlanMax * sizeof(std::int16_t), htMisc);
         std::fill_n(app.state.vrgiplrPopScore, app.state.game.cPlanMax, std::int16_t{-1});
         UpdateProgressGauge(app, static_cast<ProgressStep>(370));
-        app.state.cColDrop = 0;
         app.state.cXferFull = 0;
         app.state.gd.fGeneratingTurn = 1;
         app.state.gd.fRetryOpens = 1;
@@ -364,6 +363,8 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
         app.state.imemLogCur = 0;
         fSuccess = 1;
     } catch (const StarsError &) {
+    } catch (const std::bad_alloc &) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
     }
 FreeStuffUp:
     UpdateProgressGauge(app, static_cast<ProgressStep>(1000));
@@ -373,8 +374,7 @@ FreeStuffUp:
     app.state.vrgwtPopScore = nullptr;
     HeapIO().pfnFree(app, app.state.vrgiplrPopScore, htMisc);
     app.state.vrgiplrPopScore = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
+    app.state.lpcd.clear();
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.gd.fGeneratingTurn = 0;
@@ -511,11 +511,9 @@ void VerifyTurns(APPSESSION &app) {
     idCur = app.state.idPlayer;
     cOut = 0;
     cAi = 0;
-    app.state.lpcd = LpAlloc<COLDROP>(app, 1000 * sizeof(COLDROP), htMisc);
     app.state.lpxf = LpAlloc<XFERFULL>(app, 1000 * sizeof(XFERFULL), htMisc);
     app.state.vrgPlanResExtra = LpAlloc<std::uint16_t>(app, app.state.game.cPlanMax * 2, htMisc);
     std::fill_n(app.state.vrgPlanResExtra, app.state.game.cPlanMax, 0);
-    app.state.cColDrop = 0;
     app.state.cXferFull = 0;
     app.state.imemMsgCur = 0;
     for (i = 0; i < app.state.game.cPlayer; i++) {
@@ -563,8 +561,6 @@ void VerifyTurns(APPSESSION &app) {
     }
     HeapIO().pfnFree(app, app.state.vrgPlanResExtra, htMisc);
     app.state.vrgPlanResExtra = nullptr;
-    HeapIO().pfnFree(app, app.state.lpcd, htMisc);
-    app.state.lpcd = nullptr;
     HeapIO().pfnFree(app, app.state.lpxf, htMisc);
     app.state.lpxf = nullptr;
     app.state.idPlayer = idCur;
@@ -988,7 +984,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
     std::int16_t   pctMinKeep;
     std::int16_t   fTwoMAs;
     std::int32_t   lDefKilled;
-    std::int32_t   lColKilled;
+    std::int64_t   lColKilled;
     std::int16_t   i;
     std::int16_t   pctCaught;
     float     pct;
@@ -1251,7 +1247,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                 }
                 lColKilled = lppl->rgwtMin[3];
                 if (lColKilled != 0) {
-                    lColKilled = static_cast<std::int32_t>((lColKilled * dmgRaw)) / 1000;
+                    lColKilled = (lColKilled * dmgRaw) / 1000;
                     if (lColKilled < dmgRaw) {
                         lColKilled = dmgRaw;
                     }
@@ -1284,7 +1280,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                     lDefKilled = lppl->cDefenses;
                     lColKilled = 0;
                 }
-                lppl->rgwtMin[3] -= lColKilled;
+                lppl->rgwtMin[3] -= static_cast<std::int32_t>(lColKilled);
             LFreeThePacket:
                 FreeLpth(app, lpth);
             LPacketAlreadyFreed:

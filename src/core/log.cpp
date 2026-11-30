@@ -672,8 +672,6 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
     char      szT[33];
     THING    *lpth;
     std::int16_t   id;
-    std::int16_t   iColDrop;
-    COLDROP  *lpcdT;
     XFERFULL *lpxfMax;
     MessageId idm;
     RTCHGPRODQ rtcpq{};
@@ -882,30 +880,24 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
                     if (((iPass == 0 && cXfer >= 0) || (iPass == 1 && cXfer < 0)) && CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj2() != grobjOther) {
                         if (i == 3 && cXfer != 0 && app.state.gd.fGeneratingTurn && CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj2() == grobjPlanet && CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj1() == grobjFleet &&
                             rgxf[0].iPlayerObj() != rgxf[1].iPlayerObj()) {
-                            lpcdT = app.state.lpcd;
-                            iColDrop = 0;
                             if (cXfer > 0) {
-                                for (; iColDrop < app.state.cColDrop && cXfer > 0; iColDrop++) {
+                                for (auto lpcdT = app.state.lpcd.begin(); lpcdT != app.state.lpcd.end() && cXfer > 0; ++lpcdT) {
                                     if (lpcdT->idPlanetDst == rgxf[1].pl().id && lpcdT->idPlr == rgxf[0].iPlayerObj()) {
                                         l = cXfer < lpcdT->cColonist ? cXfer : lpcdT->cColonist;
                                         cXfer -= l;
                                         lpcdT->cColonist -= l;
                                     }
-                                    lpcdT++;
                                 }
                             } else {
-                                for (; iColDrop < app.state.cColDrop && (lpcdT->idFleetSrc != rgxf[0].idObj() || lpcdT->idPlanetDst != rgxf[1].pl().id); iColDrop++) {
-                                    lpcdT++;
+                                const auto iColDrop = std::ranges::find_if(app.state.lpcd, [&](const COLDROP &cd) {
+                                    return cd.idFleetSrc == rgxf[0].idObj() && cd.idPlanetDst == rgxf[1].pl().id;
+                                });
+                                if (iColDrop == app.state.lpcd.end()) {
+                                    app.state.lpcd.push_back(COLDROP{rgxf[0].idObj(), rgxf[0].iPlayerObj(), rgxf[1].idObj(),
+                                                                    rgxf[1].iPlayerObj() != iplrNone, 0, -cXfer});
+                                } else {
+                                    iColDrop->cColonist -= cXfer;
                                 }
-                                if (iColDrop == app.state.cColDrop) {
-                                    lpcdT->idFleetSrc = rgxf[0].idObj();
-                                    lpcdT->idPlr = rgxf[0].iPlayerObj();
-                                    lpcdT->idPlanetDst = rgxf[1].idObj();
-                                    lpcdT->cColonist = 0;
-                                    lpcdT->fCanColonize = rgxf[1].iPlayerObj() != iplrNone;
-                                    app.state.cColDrop++;
-                                }
-                                lpcdT->cColonist -= cXfer;
                             }
                         } else {
                             if (cXfer != 0 && app.state.gd.fGeneratingTurn && rgxf[1].iPlayerObj() != rgxf[0].iPlayerObj() && CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj2() != grobjThing) {
