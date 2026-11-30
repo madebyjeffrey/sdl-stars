@@ -38,6 +38,14 @@ arithmetic. An impact that annihilated a smaller colony could leave a larger
 colony alive. The casualty calculation and annihilation check now use wider
 arithmetic (#153).
 
+## A newly eliminated empire could outrank the survivor — fixed
+
+`UpdatePlayerScores` published technology points before marking the
+empire eliminated. A newly eliminated empire now scores as one already
+marked dead. Game-over notices identify the sole survivor even if its
+score is zero, and mutual extinction sends defeat notices to both seats
+(#154).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the

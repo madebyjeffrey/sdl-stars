@@ -7,6 +7,12 @@ produce different results from a 2.6j host for the same turn.
 ## Unreleased
 
 - **Host results**
+  Exclude technology points from newly eliminated empires and send the
+  elimination victory notice to the surviving player even if scores tie (#154). The
+  first changed scores are in smallai4 at turn 80, oneai1 at 84, oneai5 at 107,
+  oneai6 at 110, and smallai6 at 129. The native baseline includes these scores.
+
+- **Host results**
   Correct mineral packet casualties on large colonies whose population
   made the intermediate damage product overflow (#153).
 

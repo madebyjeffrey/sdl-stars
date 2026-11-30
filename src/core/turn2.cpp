@@ -1591,6 +1591,7 @@ void UpdatePlayerScores(APPSESSION &app) {
     std::int16_t  imsg;
     std::int32_t  lScore2nd;
     std::int32_t  lScoreMax;
+    std::int16_t  iSurvivor;
 
     cDead = 0;
     cFirst = 0;
@@ -1601,20 +1602,22 @@ void UpdatePlayerScores(APPSESSION &app) {
     std::ranges::fill(rgcCond, 0);
     for (i = 0; i < app.state.game.cPlayer; i++) {
         score = CalcPlayerScore(app, i);
-        rglScore[i] = score.lScore;
-        app.state.vlprgScoreX[i].score = score;
-        app.state.vlprgScoreX[i].iPlayer = i;
-        app.state.vlprgScoreX[i].fValid = 1;
-        app.state.vlprgScoreX[i].grbitVC = 0;
-        lScoreTot += rglScore[i];
         if (score.cPlanet == 0 && score.rgcsh[0] == 0 && score.rgcsh[1] == 0 && score.rgcsh[2] == 0 && !app.state.rgplr[i].fDead) {
             app.state.rgplr[i].fDead = 1;
+            // With no worlds or ships, only technology contributed to this score.
+            score = {};
             for (j = 0; j < app.state.game.cPlayer; j++) {
                 if (j != i) {
                     FSendPrependedPlrMsg(app, j, idmTracesHaveEliminatedGalaxyMayRestPeace, gotoScore, i | 0x30, 0, 0, 0, 0, 0, 0);
                 }
             }
         }
+        rglScore[i] = score.lScore;
+        app.state.vlprgScoreX[i].score = score;
+        app.state.vlprgScoreX[i].iPlayer = i;
+        app.state.vlprgScoreX[i].fValid = 1;
+        app.state.vlprgScoreX[i].grbitVC = 0;
+        lScoreTot += rglScore[i];
         if (score.cPlanet >= LMulDiv(app.state.cPlanet, GetVCVal(app, &app.state.game, vcOwnsPercentPlanets, 0), 100)) {
             app.state.vlprgScoreX[i].grbitVC |= 1;
             if (GetVCCheck(&app.state.game, vcOwnsPercentPlanets) != 0) {
@@ -1655,9 +1658,12 @@ void UpdatePlayerScores(APPSESSION &app) {
     if (app.state.game.cPlayer == 1) {
         app.state.vlprgScoreX->SetIRank(1);
     } else {
+        iSurvivor = iplrNone;
         for (i = 0; i < app.state.game.cPlayer; i++) {
             if (app.state.rgplr[i].fDead) {
                 cDead++;
+            } else {
+                iSurvivor = i;
             }
             app.state.rgplr[i].wScore = 1;
             for (j = 0; j < app.state.game.cPlayer; j++) {
@@ -1687,11 +1693,12 @@ void UpdatePlayerScores(APPSESSION &app) {
         }
         if (cDead + 1 >= app.state.game.cPlayer) {
             app.state.gd.fGameOverMan = 1;
-            if (!app.state.rgplr[iScoreMax].fDead) {
-                FSendPrependedPlrMsg(app, iScoreMax, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore, 0, 0, 0, 0, 0, 0, 0);
+            // A seat with surviving ships can still have a score of zero.
+            if (iSurvivor != iplrNone) {
+                FSendPrependedPlrMsg(app, iSurvivor, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore, 0, 0, 0, 0, 0, 0, 0);
             }
             for (i = 0; i < app.state.game.cPlayer; i++) {
-                if (i != iScoreMax) {
+                if (i != iSurvivor) {
                     FSendPrependedPlrMsg(app, i, idmDeadPlanetsHaveOverrunSpaceshipsDefeated, gotoScore, 0, 0, 0, 0, 0, 0, 0);
                 }
             }
