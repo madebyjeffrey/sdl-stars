@@ -21,7 +21,7 @@ ctest --test-dir dist/campaigns --output-on-failure --parallel 4
 
 The runner resolves the executables in the build's `bin` directory. Set `STARS_HOST`, `STARS_DESKTOP`, `STARS_BATTLE_LAB`, `STARS_TUTORIAL` or `STARS_SAVE_CLI` to an absolute executable path when using another layout. Use a fresh CTest build directory when changing products. The desktop tests use SDL's dummy video and audio drivers.
 
-Use `-L '^player-campaign$'` for the numbered host and player campaigns, `-L ui-harness` for desktop-driver coverage, `-L seeded-world` for the six alternate universes and `-L endurance` for the four 2,000-turn scenarios and two frozen replays. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the four fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
+Use `-L '^player-campaign$'` for the numbered host and player campaigns, `-L ui-harness` for desktop-driver coverage, `-L seeded-world` for the six alternate universes and `-L endurance` for three 2,000-turn scenarios, the 250-turn Easy Packet Physics variant and two frozen replays. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
 
 The host permission and file-size failure cases can return CTest's skip status on platforms that cannot impose those faults. CTest reports the skips separately. The full tutorial's completion is outside the native tutorial checkpoints in this runner.
 
