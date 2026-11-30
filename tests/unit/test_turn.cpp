@@ -911,6 +911,70 @@ static void test_MoveThings_packet_terraform_notices(void) {
     TEST_CHECK(rgPacketNotices == rgExpected);
 }
 
+static std::int16_t iMineRoll;
+static int cMineRolls;
+
+static std::int16_t RollMineEncounter(APPSESSION &, std::int16_t cMax) {
+    TEST_CHECK(cMax == 1000);
+    cMineRolls++;
+    return iMineRoll;
+}
+
+static void test_minefield_intervals_follow_route_order(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("minefield-intervals", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+    auto *lpfl = LpflFromId(app, 0);
+    TEST_ASSERT(lpfl && lpfl->rgcsh[0] == 1);
+    POINT16 pt = lpfl->pt;
+    SetFleetDest(app, lpfl, nullptr, 0);
+    auto &ord = lpfl->lpplord->rgord()[1];
+    ord.pt = pt;
+    ord.pt.x += 81;
+    app.state.rgplr[1].rgmdRelation[0] = 2;
+
+    RANDOMIO io = RandomIO();
+    io.pfnRandom = RollMineEncounter;
+    RANDOMIOSCOPE scope(io);
+    for (bool fReverse : {false, true}) {
+        TEST_CASE_("%s field IDs", fReverse ? "descending" : "ascending");
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        for (std::int16_t i = 0; i < 9; i++) {
+            auto *lpth = LpthNew(app, 1, ithMinefield);
+            TEST_ASSERT(lpth);
+            const auto dx = 5 + 8 * (fReverse ? 8 - i : i);
+            lpth->pt().SetX(pt.x + dx);
+            lpth->pt().SetY(pt.y);
+            lpth->thm().SetCMines(4);
+            lpth->thm().SetIType(mineSpeedBump);
+        }
+        iMineRoll = 999;
+        cMineRolls = 0;
+        const auto clear = FTravelThroughMineFields(app, lpfl, 81, nullptr);
+        TEST_CHECK(clear.fSafe && clear.dTravel == 81);
+        TEST_CHECK_(cMineRolls == 36, "rolled for %d of 36 covered light-years", cMineRolls);
+
+        iMineRoll = 0;
+        const auto hit = FTravelThroughMineFields(app, lpfl, 81, nullptr);
+        TEST_CHECK(!hit.fSafe && hit.dTravel == 3);
+        TEST_CHECK(app.state.cThing == 8);
+        for (const auto &th : std::span(app.state.lpThings, app.state.cThing)) {
+            TEST_CHECK(th.pt().x() != pt.x + 5);
+        }
+    }
+}
+
 TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
@@ -926,4 +990,5 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
+             {"nine minefield intervals are checked in route order", test_minefield_intervals_follow_route_order},
              {NULL, NULL}};

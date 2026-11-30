@@ -2,8 +2,10 @@
 #include "filefamily.h"
 #include <cerrno>
 #include <algorithm>
+#include <array>
 #include <new>
 #include <utility>
+#include <vector>
 #include "appstate.h"
 #include "text_io.h"
 #include "colony_io.h"
@@ -1815,26 +1817,24 @@ MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std
     FLEET         flDead;
     THING        *lpthMac;
     std::int32_t       csh;
-    std::int16_t       rgi[3];
+    std::size_t        rgi[3];
     std::int16_t       pct;
     std::int32_t       dmgTot;
     std::int16_t       cshDead;
-    std::int16_t       rgcField[3];
     RaceAttribute raMajor;
     std::int16_t       dx;
     std::int32_t       dpShield;
     MineFieldType iType;
-    std::int16_t       rgFieldE[3][8];
     THING        *lpthClosest;
     std::int16_t       cishInc;
     THING        *lpthSalvage;
     std::int16_t       fHasRamScoop;
     std::int16_t       dmgPer;
-    std::int16_t       rgFieldS[3][8];
     std::int16_t       cEngines;
     std::int32_t       dmgPerShip;
     std::uint16_t      ibit;
     std::optional<LINEINTERVALRESULT> interval;
+    std::array<std::vector<LINEINTERVALRESULT>, 3> rgrgField;
 
     lpthSalvage = nullptr;
     cshDead = 0;
@@ -1857,58 +1857,32 @@ MINEFIELDTRAVELRESULT FTravelThroughMineFields(APPSESSION &app, FLEET *lpfl, std
     if (iWarp <= fMineExpert + 3 || (ptSrc.x == ptDst.x && ptSrc.y == ptDst.y)) {
         return {true, dTravelInput};
     }
-    for (i = 0; i < 3; i++) {
-        rgcField[i] = 0;
-    }
     lpth = app.state.lpThings;
     lpthMac = app.state.lpThings + app.state.cThing;
     for (; lpth < lpthMac; lpth++) {
         if (lpth->iplr() != iPlayer && lpth->ith() == ithMinefield && app.state.rgplr[lpth->iplr()].rgmdRelation[iPlayer] != 1 &&
             (interval = FIntersectCircleLine(ptSrc, ptDst, lpth->pt(), lpth->thm().cMines(), dTravel)).has_value()) {
-            dStart = interval->dStart;
-            dEnd = interval->dEnd;
-            iType = static_cast<MineFieldType>(lpth->thm().iType());
-            for (i = 0; i < rgcField[iType] && rgFieldE[iType][i] < dStart; i++) {
-            }
-            if (i == rgcField[iType]) {
-                if (i < 8) {
-                    rgFieldS[iType][i] = dStart;
-                    rgFieldE[iType][i] = dEnd;
-                    rgcField[iType]++;
-                }
-            } else if (dEnd < rgFieldS[iType][i] - 1) {
-                if (rgcField[iType] < 8) {
-                    for (j = rgcField[iType]; j > i; j--) {
-                        rgFieldS[iType][j] = rgFieldS[iType][j - 1];
-                        rgFieldE[iType][j] = rgFieldE[iType][j - 1];
-                    }
-                    rgFieldS[iType][i] = dStart;
-                    rgFieldE[iType][i] = dEnd;
-                    rgcField[iType]++;
-                }
-            } else {
-                if (dStart < rgFieldS[iType][i]) {
-                    rgFieldS[iType][i] = dStart;
-                }
-                if (dEnd > rgFieldE[iType][i]) {
-                    rgFieldE[iType][i] = dEnd;
-                    for (j = i + 1; j < rgcField[iType] && rgFieldS[iType][j] <= dEnd; j++) {
-                    }
-                    if (rgFieldE[iType][j - 1] > dEnd) {
-                        rgFieldE[iType][i] = rgFieldE[iType][j - 1];
-                    }
-                    i++;
-                    for (; j < rgcField[iType]; j++) {
-                        rgFieldS[iType][i] = rgFieldS[iType][j];
-                        rgFieldE[iType][i] = rgFieldE[iType][j];
-                        i++;
-                    }
-                    rgcField[iType] -= j - i;
-                }
-            }
+            rgrgField[lpth->thm().iType()].push_back(*interval);
         }
     }
-    cFields = rgcField[0] + rgcField[1] + rgcField[2];
+
+    // Merge overlaps in route order so minefield IDs cannot change which
+    // light-years get a roll, including when the route crosses many fields.
+    cFields = 0;
+    for (auto &rgField : rgrgField) {
+        std::ranges::sort(rgField, {}, &LINEINTERVALRESULT::dStart);
+        std::size_t cField = 0;
+        for (const auto &field : rgField) {
+            if (cField != 0 && rgField[cField - 1].dEnd >= field.dStart) {
+                auto &fieldPrevious = rgField[cField - 1];
+                fieldPrevious.dEnd = std::max(fieldPrevious.dEnd, field.dEnd);
+            } else {
+                rgField[cField++] = field;
+            }
+        }
+        rgField.resize(cField);
+        cFields += static_cast<std::int16_t>(cField);
+    }
     if (cFields == 0) {
         return {true, dTravelInput};
     }
@@ -1935,12 +1909,12 @@ LHitSkip1:
         dStart = 10000;
         iType = mineNone;
         for (i = 0; i < 3; i++) {
-            if (rgi[i] < rgcField[i] && dStart > rgFieldS[i][rgi[i]]) {
-                dStart = rgFieldS[i][rgi[i]];
+            if (rgi[i] < rgrgField[i].size() && dStart > rgrgField[i][rgi[i]].dStart) {
+                dStart = rgrgField[i][rgi[i]].dStart;
                 iType = static_cast<MineFieldType>(i);
             }
         }
-        dEnd = rgFieldE[iType][rgi[iType]] - rgFieldS[iType][rgi[iType]];
+        dEnd = rgrgField[iType][rgi[iType]].dEnd - dStart;
         if (iWarp <= rgiWarpSafe[iType] + fMineExpert)
             goto LDoNext;
         pct = (iWarp - rgiWarpSafe[iType] - fMineExpert) * rgpctMineHit[iType];

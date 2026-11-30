@@ -6,6 +6,11 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Minefield crossings check every covered light-year in
+  route order, even when more than eight separate intervals overlap the leg
+  (#147). The smallai4 native regression first changes at turn 135 (2535),
+  with its first affected checkpoint at turn 150.
+
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
   regardless of player seat order (#119).

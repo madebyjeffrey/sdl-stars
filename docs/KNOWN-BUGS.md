@@ -17,6 +17,12 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## Minefield IDs can change which interval stops a fleet — fixed
+
+`FTravelThroughMineFields` kept a maximum of eight separate intervals for
+each mine type and silently dropped later entries. It now merges same-type
+overlaps in route order and retains every interval (#147).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the
