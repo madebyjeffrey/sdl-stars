@@ -7,6 +7,10 @@ produce different results from a 2.6j host for the same turn.
 ## Unreleased
 
 - **Host results**
+  Correct mineral packet casualties on large colonies whose population
+  made the intermediate damage product overflow (#153).
+
+- **Host results**
   Preserve the correct surviving population after large ground landings
   by widening the intermediate casualty calculations (#152).
 

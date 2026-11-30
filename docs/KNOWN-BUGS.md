@@ -31,6 +31,13 @@ arithmetic before division. A large uncontested landing could leave
 just 100 colonists. Wider intermediate products retain the existing
 rounding order (#152).
 
+## Mineral packet damage could overflow at large colonies — fixed
+
+`MoveThings` multiplied the population by packet damage in 32-bit
+arithmetic. An impact that annihilated a smaller colony could leave a larger
+colony alive. The casualty calculation and annihilation check now use wider
+arithmetic (#153).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the

@@ -971,7 +971,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
     std::int16_t   pctMinKeep;
     std::int16_t   fTwoMAs;
     std::int32_t   lDefKilled;
-    std::int32_t   lColKilled;
+    std::int64_t   lColKilled;
     std::int16_t   i;
     std::int16_t   pctCaught;
     float     pct;
@@ -1234,7 +1234,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                 }
                 lColKilled = lppl->rgwtMin[3];
                 if (lColKilled != 0) {
-                    lColKilled = static_cast<std::int32_t>((lColKilled * dmgRaw)) / 1000;
+                    lColKilled = (lColKilled * dmgRaw) / 1000;
                     if (lColKilled < dmgRaw) {
                         lColKilled = dmgRaw;
                     }
@@ -1267,7 +1267,7 @@ void MoveThings(APPSESSION &app, std::int16_t fPostProd) {
                     lDefKilled = lppl->cDefenses;
                     lColKilled = 0;
                 }
-                lppl->rgwtMin[3] -= lColKilled;
+                lppl->rgwtMin[3] -= static_cast<std::int32_t>(lColKilled);
             LFreeThePacket:
                 FreeLpth(app, lpth);
             LPacketAlreadyFreed:

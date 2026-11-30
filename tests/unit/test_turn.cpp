@@ -911,7 +911,52 @@ static void test_MoveThings_packet_terraform_notices(void) {
     TEST_CHECK(rgPacketNotices == rgExpected);
 }
 
-TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
+static void test_MoveThings_large_packet_annihilates_large_colony(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("large-packet-impact", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+
+    for (const std::int32_t cColonists : {8'000, 50'000}) {
+        TEST_CASE_("%d units of colonists", cColonists);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        PLANET *lppl = LpplStarsTestHomeworld(app, 1);
+        TEST_ASSERT(lppl);
+        lppl->fStarbase = 0;
+        lppl->cDefenses = 0;
+        lppl->rgwtMin[3] = cColonists;
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        THING *lpth = LpthNew(app, 0, ithMineralPacket);
+        TEST_ASSERT(lpth);
+        POINT16 pt = app.state.rgptPlan[lppl->id];
+        pt.x += 4;
+        lpth->pt().Set(pt);
+        lpth->thp().SetIdPlanet(lppl->id);
+        lpth->thp().SetIWarp(8);
+        lpth->thp().SetIDecayRate(decayNone);
+        lpth->thp().SetRgwtMin(0, 25'000);
+        lpth->thp().SetRgwtMin(1, 25'000);
+        lpth->thp().SetWtMax(5'000);
+
+        MoveThings(app, 0);
+
+        TEST_CHECK(app.state.cThing == 0);
+        TEST_CHECK(lppl->iPlayer == iplrNone && lppl->rgwtMin[3] == 0);
+        TEST_CHECK(FFindPlayerMessage(app, 1, idmAnnihilatedMineralPacketColonistsKilled, static_cast<MsgGoto>(lppl->id)));
+    }
+}
+
+TEST_LIST = {{"large mineral packets annihilate large undefended colonies", test_MoveThings_large_packet_annihilates_large_colony},
+             {"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
              {"conditional hosting waits for a current submission after stale redelivery", test_ConditionalHost_stale_orders},
