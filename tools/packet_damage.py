@@ -32,14 +32,14 @@ def load_size(sender, mixed):
 
 def cargo_at_launch(args, sender):
     if args.loads is not None:
-        if args.loads < 1:
-            raise ValueError("enter at least one production load")
+        if not 1 <= args.loads <= MAX_QUEUE_LOADS:
+            raise ValueError(f"enter 1-{MAX_QUEUE_LOADS} production loads for one queue entry")
         # FBuildObject caps each mineral independently for one production entry.
         return mineral_cargo(min(32760, args.loads * load_size(sender, args.mixed)), args.mixed)
     if args.mixed:
         raise ValueError("use --mixed with --loads, or enter the three mineral masses with --mass")
     if len(args.mass) not in (1, 3) or any(w < 0 or w > 32767 for w in args.mass) or not sum(args.mass):
-        raise ValueError("enter one positive mass or three mineral masses, each 0–32767 kT")
+        raise ValueError("enter one positive mass or three mineral masses, each 0-32767 kT")
     return args.mass if len(args.mass) == 3 else [args.mass[0], 0, 0]
 
 
@@ -86,9 +86,12 @@ def describe(args):
     if args.population < 0 or args.population % 100:
         raise ValueError("enter target colonists in multiples of 100 (as shown by Stars!)")
     if not 0 <= args.defenses <= 100 or not -100 <= args.hab <= 100:
-        raise ValueError("defenses must be 0–100 and habitability must be −100 to 100")
+        raise ValueError("defenses must be 0-100 and habitability must be -100 to 100")
     # Only Packet Physics can build drivers other than the 7 and 10.
-    sender = args.sender or ("pp" if any(slot not in (7, 10) for slot in args.drivers) else "standard")
+    exclusive_driver = any(slot not in (7, 10) for slot in args.drivers)
+    if args.sender in ("standard", "it") and exclusive_driver:
+        raise ValueError("launching drivers outside ratings 7 and 10 require Packet Physics")
+    sender = args.sender or ("pp" if exclusive_driver else "standard")
     if args.wipeout:
         return minimum_packet(args, sender)
     return describe_shot(args, sender, warp, cargo_at_launch(args, sender))
@@ -280,7 +283,7 @@ def parser():
 
 def guided(wipeout=False):
     print("Stars! mineral packet calculator. Press Enter to use a value in brackets.")
-    print("Count one rating per occupied driver slot. Mass Drivers are 5–7, Super Drivers 8–9, Ultra Drivers 10–13.")
+    print("Count one rating per occupied driver slot. Mass Drivers are 5-7, Super Drivers 8-9, Ultra Drivers 10-13.")
     slots = input("Launching driver ratings, e.g. 7 7 [7]: ").split() or ["7"]
     args = ["--drivers", *slots]
     for flag, prompt in [

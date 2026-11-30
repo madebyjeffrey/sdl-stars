@@ -1,6 +1,7 @@
 """Exercise the player-facing CLI, including outcomes checked against MoveThings."""
 
 from pathlib import Path
+import os
 import subprocess
 import sys
 import unittest
@@ -73,6 +74,19 @@ class PacketDamageTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("warp 5 through 10", result.stderr)
 
+    def test_launch_obeys_queue_and_driver_limits(self):
+        args = ["--drivers", "5", "--warp", "5", "--mixed", "--distance", "1", "--population", "500000"]
+        maximum = run(*args, "--sender", "pp", "--loads", "1020")
+        self.assertEqual(maximum.returncode, 0, maximum.stderr)
+        self.assertIn("76,500 kT at warp 5", maximum.stdout)
+        overflow = run(*args, "--sender", "pp", "--loads", "1021")
+        self.assertNotEqual(overflow.returncode, 0)
+        self.assertIn("1-1020 production loads", overflow.stderr)
+        for sender in ("standard", "it"):
+            forbidden = run(*args, "--sender", sender, "--loads", "1")
+            self.assertNotEqual(forbidden.returncode, 0)
+            self.assertIn("require Packet Physics", forbidden.stderr)
+
     def test_wipeout_mass_and_whole_load_minima(self):
         args = "--drivers 7 7 --distance 100 --target-drivers 7 --population 250000 --defenses 20 --defense-type laser"
         report = self.shot(args + " --wipeout")
@@ -103,9 +117,15 @@ class PacketDamageTest(unittest.TestCase):
         self.assertIn("9 equal-mixed loads (675 kT)", report)
 
     def test_guided_wipeout(self):
-        result = run("--wipeout", inputs="7 7\n\n\n7\n\n100\n250,000\n20\nlaser\n\n")
+        inputs = "7 7\n\n\n7\n\n100\n250,000\n20\nlaser\n\n"
+        result = run("--wipeout", inputs=inputs)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("67 single-mineral loads (6,700 kT) at warp 10", result.stdout)
+        redirected = subprocess.run([sys.executable, str(SCRIPT), "--wipeout"], input=inputs,
+                                    capture_output=True, encoding="cp932",
+                                    env={**os.environ, "PYTHONIOENCODING": "cp932"})
+        self.assertEqual(redirected.returncode, 0, redirected.stderr)
+        self.assertIn("67 single-mineral loads (6,700 kT) at warp 10", redirected.stdout)
 
 
 if __name__ == "__main__":
