@@ -911,6 +911,83 @@ static void test_MoveThings_packet_terraform_notices(void) {
     TEST_CHECK(rgPacketNotices == rgExpected);
 }
 
+static std::int16_t RollMineCollision(APPSESSION &, std::int16_t cMax) {
+    return cMax == 1000 ? 0 : 1;
+}
+
+static void test_mine_collision_salvages_only_destroyed_cargo(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    for (const auto ihul : {ihuldefFuelTransport, ihuldefSmallFreighter, ihuldefMediumFreighter}) {
+        const bool fTotalLoss = ihul == ihuldefMediumFreighter;
+        TEST_CASE_("casualty hull %d", static_cast<int>(ihul));
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("mine-collision-cargo", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+        app.state.rgplr[1].rgmdRelation[0] = 2;
+
+        constexpr std::int16_t ishSurvivor = 14;
+        constexpr std::int16_t ishCasualty = 15;
+        auto &survivor = app.state.rglpshdef[0][ishSurvivor];
+        auto &casualty = app.state.rglpshdef[0][ishCasualty];
+        TEST_ASSERT(survivor.fFree && casualty.fFree);
+        survivor = {};
+        survivor.ishdef = ishSurvivor;
+        survivor.det = detAll;
+        survivor.hul = LphuldefFromId(ihuldefMediumFreighter)->hul;
+        survivor.hul.dp = 1000;
+        casualty = survivor;
+        casualty.ishdef = ishCasualty;
+        casualty.hul = LphuldefFromId(ihul)->hul;
+        casualty.hul.dp = 1;
+        for (auto *lpshdef : {&survivor, &casualty}) {
+            lpshdef->hul.rghs[0].iItem = iengineInterspace10;
+            for (auto &hs : std::span(lpshdef->hul.rghs, lpshdef->hul.chs).subspan(1)) {
+                hs.cItem = 0;
+            }
+        }
+
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, ishCasualty, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[ishSurvivor] = fTotalLoss ? 0 : 1;
+        lpfl->pt = {1460, 1400};
+        lpfl->rgwtMin[0] = 210;
+        SetFleetDest(app, lpfl, nullptr, 0);
+        lpfl->lpplord->rgord()[1].pt = {2040, 1400};
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        lpth->pt().Set(POINT16{1510, 1400});
+        lpth->thm().SetCMines(9000);
+        lpth->thm().SetIType(mineStandard);
+
+        RANDOMIO io = RandomIO();
+        io.pfnRandom = RollMineCollision;
+        RANDOMIOSCOPE scope(io);
+        const auto hit = FTravelThroughMineFields(app, lpfl, 100, nullptr);
+        TEST_CHECK(!hit.fSafe && hit.dTravel == 0);
+        TEST_CHECK(fTotalLoss ? lpfl->fDead : !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[ishCasualty] == 0);
+        const auto wtLost = fTotalLoss ? 210 : 210 * casualty.hul.wtCargoMax / (210 + casualty.hul.wtCargoMax);
+        TEST_CHECK(lpfl->rgwtMin[0] == 210 - wtLost);
+        TEST_ASSERT(app.state.cThing == 2);
+        for (const auto &th : std::span(app.state.lpThings, app.state.cThing)) {
+            if (th.ith() == ithMineralPacket) {
+                TEST_CHECK(th.pt().x() == 1460 && th.pt().y() == 1400);
+                TEST_CHECK(th.thp().rgwtMin(0) == (wtLost == 0 ? 1 : wtLost));
+            }
+        }
+    }
+}
+
 TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names", test_BatchRun_games}, {"batch input preserves names and full file sizes", test_BatchInput_contract}, {"MoveThings trader without retargeting moves", test_MoveThings_trader_without_retargeting_moves},
              {"packet terraforming notifies the sender and the colony owner", test_MoveThings_packet_terraform_notices},
              {"conditional batch advances only the game with submitted orders", test_BatchRun_conditional_orders},
@@ -926,4 +1003,5 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
+             {"mine collision salvages only destroyed cargo", test_mine_collision_salvages_only_destroyed_cargo},
              {NULL, NULL}};

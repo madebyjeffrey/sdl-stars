@@ -17,6 +17,13 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## Minefield collision salvage can consume the surviving fleet's cargo — fixed
+
+`FTravelThroughMineFields` balanced cargo between survivors and casualties,
+then salvaged the survivors' minerals. Moving collisions now salvage the
+casualties' share. When every ship is destroyed, all cargo still goes
+into salvage (#163).
+
 ## A large fleet can stop sweeping mines — fixed
 
 `CMineSweepFromLpfl` multiplied ship count by per-ship sweep power in

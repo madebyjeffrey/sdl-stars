@@ -2028,7 +2028,9 @@ LHitSkip1:
                 if (lpthSalvage == lpthMac) {
                     lpthSalvage = nullptr;
                 }
-                DropSalvage(app, lpthSalvage, std::span{lpfl->rgwtMin}.first<3>(), flSrc.iplr(), &ptAct);
+                // A total loss skips the cargo split and still holds all the minerals in lpfl.
+                FLEET &flSalvage = cshDead == csh ? *lpfl : flDead;
+                DropSalvage(app, lpthSalvage, std::span{flSalvage.rgwtMin}.first<3>(), flSrc.iplr(), &ptAct);
             }
             d2Closest = 100000000;
             lpth = app.state.lpThings;
