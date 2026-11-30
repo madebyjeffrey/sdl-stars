@@ -364,7 +364,34 @@ static void test_EstFuelUse_under_engined_freighter(void) {
     TEST_CHECK(EstFuelUse(app, lpfl, 0, 6, 333, 0) == 446216);
 }
 
+static void test_EstFuelUse_large_fleet_range_matches_cost(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    FLEET *lpfl, *lpflOther;
+    std::int16_t ish;
+
+    TEST_ASSERT(FAddScoutPair(app, "fuel-affordable-range", &lpfl, &lpflOther, &ish));
+    SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+    auto &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefMediumFreighter)->hul;
+    hul.rghs[0].iItem = iengineLongHump6;
+    hul.wtEmpty += LpengineFromId(iengineLongHump6)->cMass;
+    lpfl->rgcsh[ish] = 100;
+    lpfl->rgwtMin[0] = 1;
+
+    TEST_CHECK(EstFuelUse(app, lpfl, 0, 8, 20, 0) == 5176);
+    lpfl->rgwtMin[4] = 5175;
+    TEST_CHECK(EstFuelUse(app, lpfl, 0, 8, -1, 1) == 19);
+    lpfl->rgwtMin[4] = 5176;
+    TEST_CHECK(EstFuelUse(app, lpfl, 0, 8, -1, 1) == 20);
+}
+
 TEST_LIST = {{"jettison preserves signed log quantities and lookup read paths", test_jettison_log_bytes},
+             {"EstFuelUse uses the actual fuel quote when finding range", test_EstFuelUse_large_fleet_range_matches_cost},
              {"EstFuelUse applies the under-engine penalty to a single light ship", test_EstFuelUse_under_engined_freighter},
              {"fleet ID log bytes preserve order, duplicates and prefix length", test_fleet_id_log_bytes},
              {"ship-transfer log bytes retain signed quantities and lookup order", test_ship_transfer_log_bytes},

@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — Fleet range is capped at a distance the fuel tank
+  can cover after applying the rounded travel cost (#160).
+
 - **Host results** — Under-engined ships use the full fuel penalty even
   when the mass and distance exceed the old integer calculation (#156).
 

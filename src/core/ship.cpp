@@ -380,13 +380,12 @@ void DeleteWpFar(FLEET *lpfl, std::int16_t iDel, std::int16_t fRecycle) {
 }
 
 std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::int16_t iWarp, std::int32_t dTravel, std::int16_t fRangeOnly) {
+    constexpr auto dRangeMax = std::numeric_limits<std::int32_t>::max();
     std::int32_t iEffNext;
-    std::int64_t lT;
     std::int16_t fEfficient;
     double  d;
     std::int32_t iEffCur;
     std::int64_t wtCargoT;
-    std::int64_t lFuel;
     ORDER  *lpord;
     std::int16_t i;
     SHDEF  *lpshdef;
@@ -394,6 +393,9 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
     std::int16_t j;
     std::int64_t wtMass;
     std::int32_t rgieff[16];
+    std::int64_t rglRate[16] = {};
+    std::int64_t lRateTot = 0;
+    std::int16_t cRate = 0;
 
     iEffCur = 0;
     app.state.gd.fRadiatingEngine = 0;
@@ -422,16 +424,11 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
     for (i = 0; i <= 3; i++) {
         wtCargo += lpfl->rgwtMin[i];
     }
-    if (dTravel == -1) {
-        if (fRangeOnly) {
-            dTravel = 1000;
-        } else {
-            lpord = &lpfl->lpplord->rgord()[iOrd];
-            d = DGetDistance(lpord->pt.x, lpord->pt.y, lpord[1].pt.x, lpord[1].pt.y);
-            dTravel = static_cast<std::int16_t>(LOWORD(static_cast<std::int32_t>((static_cast<double>(d) + 0.9999))));
-        }
+    if (dTravel == -1 && !fRangeOnly) {
+        lpord = &lpfl->lpplord->rgord()[iOrd];
+        d = DGetDistance(lpord->pt.x, lpord->pt.y, lpord[1].pt.x, lpord[1].pt.y);
+        dTravel = static_cast<std::int16_t>(LOWORD(static_cast<std::int32_t>((static_cast<double>(d) + 0.9999))));
     }
-    lFuel = 0;
     while (1) {
         iEffNext = 999999;
         for (i = 0; i < 16; i++) {
@@ -441,11 +438,11 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
                     wtCargo -= wtCargoT;
                     if (rgieff[i] > 0) {
                         wtMass = static_cast<std::int64_t>(lpfl->rgcsh[i]) * app.state.rglpshdef[lpfl->iPlayer][i].hul.wtEmpty + wtCargoT;
-                        lT = wtMass * iEffCur;
-                        // Even a light fleet can overflow the old product at the under-engine penalty.
-                        if (dTravel > 0 && lT > std::numeric_limits<std::int64_t>::max() / dTravel)
-                            return fRangeOnly ? 0 : std::numeric_limits<std::int32_t>::max();
-                        lFuel += lT * dTravel / 2000;
+                        rglRate[i] = wtMass * iEffCur;
+                        if (rglRate[i] > 0) {
+                            lRateTot += rglRate[i];
+                            cRate++;
+                        }
                     }
                 } else if (rgieff[i] > iEffCur && rgieff[i] < iEffNext) {
                     iEffNext = rgieff[i];
@@ -456,20 +453,42 @@ std::int32_t EstFuelUse(APPSESSION &app, FLEET *lpfl, std::int16_t iOrd, std::in
             break;
         iEffCur = iEffNext;
     }
-    if (!fRangeOnly) {
-        lFuel += 9;
-    }
-    lFuel /= 10;
-    if (fRangeOnly) {
-        if (lFuel == 0) {
-            lFuel = 1000000000;
-        } else if (lFuel > 100000) {
-            lFuel = lpfl->rgwtMin[4] / (lFuel / 1000);
+    const auto FuelTenthsForDistance = [&](std::int32_t dLeg) -> std::int64_t {
+        std::int64_t lFuel = 0;
+
+        for (const auto lRate : rglRate) {
+            if (dLeg > 0 && lRate > std::numeric_limits<std::int64_t>::max() / dLeg)
+                return std::numeric_limits<std::int64_t>::max() - 9;
+            lFuel += lRate * dLeg / 2000;
+        }
+        return lFuel;
+    };
+    if (!fRangeOnly)
+        return static_cast<std::int32_t>(std::min<std::int64_t>((FuelTenthsForDistance(dTravel) + 9) / 10, dRangeMax));
+    if (lRateTot == 0)
+        return 1000000000;
+
+    // Keep the historical range when it is affordable, including cases where
+    // rounding would let the fleet travel farther.
+    const auto lEstimate = FuelTenthsForDistance(dTravel == -1 ? 1000 : dTravel) / 10;
+    const auto dEstimated = lEstimate == 0 ? 1000000000 :
+        lEstimate > 100000 ? lpfl->rgwtMin[4] / (lEstimate / 1000) :
+        static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 1000 / lEstimate;
+
+    // Each design's fuel use is truncated to tenths before the total is
+    // rounded up. Search only the distances where those fractions can matter.
+    const auto lFuel = static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 10;
+    auto dHigh = std::min<std::int64_t>({((lFuel + cRate) * 2000 - 1) / lRateTot, dEstimated, dRangeMax});
+    auto dLow = std::min(lFuel * 2000 / lRateTot, dHigh);
+    while (dLow < dHigh) {
+        const auto dMid = (dLow + dHigh + 1) / 2;
+        if (FuelTenthsForDistance(static_cast<std::int32_t>(dMid)) <= lFuel) {
+            dLow = dMid;
         } else {
-            lFuel = static_cast<std::int64_t>(lpfl->rgwtMin[4]) * 1000 / lFuel;
+            dHigh = dMid - 1;
         }
     }
-    return static_cast<std::int32_t>(std::min<std::int64_t>(lFuel, std::numeric_limits<std::int32_t>::max()));
+    return static_cast<std::int32_t>(dLow);
 }
 
 std::int16_t IFindIdealWarp(APPSESSION &app, FLEET *lpfl, std::int16_t fIgnoreScoops) {
