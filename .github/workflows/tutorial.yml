@@ -39,6 +39,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tutorial-results-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/sdl-debug/test-client/tutorial-dummy/
+          path: |
+            dist/sdl-debug/test-client/tutorial-dummy/
+            dist/sdl-debug/test-client/tutorial-*-dummy/
           if-no-files-found: warn
           retention-days: 30
