@@ -771,6 +771,52 @@ static void test_planet_transport_requires_orbit(void) {
     TEST_CHECK(lpflDeep->lpplord->rgord()[0].grTask == grTaskNone);
 }
 
+static void test_scrap_when_salvage_roster_is_full(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    std::int16_t ihs;
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("scrap-full-salvage-roster", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+
+    const auto ish = IshColonyDesign(app, 0, &ihs);
+    TEST_ASSERT(ish >= 0);
+    auto *lpfl = LpflStarsTestAddFleet(app, 0, idPlanetDeepSpace, ish, 1);
+    TEST_ASSERT(lpfl);
+    lpfl->pt = {1, 1};
+    lpfl->rgwtMin[0] = 10;
+    auto &ord = lpfl->lpplord->rgord()[0];
+    ord.pt = lpfl->pt;
+    ord.grTask = grTaskScrap;
+    ord.fValidTask = 1;
+    for (std::int16_t i = 0; i < 512; i++) {
+        TEST_ASSERT(LpthNew(app, 0, ithMineralPacket));
+    }
+
+    ResetMessages(app);
+    SatisfyOrders(app, 1);
+    TEST_CHECK(FFindPlayerMessage(app, 0, idmCouldntDismantleNoSalvageSlot, static_cast<MsgGoto>(lpfl->id | 0x8000)));
+    TEST_CHECK(!lpfl->fDead && lpfl->rgcsh[ish] == 1 && lpfl->rgwtMin[0] == 10);
+    TEST_CHECK(ord.grTask == grTaskNone && app.state.cThing == 512);
+    TEST_CHECK(app.state.idPlayer == iplrNone && !app.state.gd.fDontCalcBleed);
+
+    // Free a slot and retry the same order as a control.
+    FreeLpth(app, app.state.lpThings + 511);
+    ord.grTask = grTaskScrap;
+    SatisfyOrders(app, 1);
+    TEST_CHECK(lpfl->fDead && app.state.cThing == 512);
+    const auto &th = app.state.lpThings[511];
+    TEST_CHECK(th.pt().x() == 1 && th.pt().y() == 1 && th.thp().rgwtMin(0) >= 10);
+}
+
 TEST_LIST = {{"colonize", test_colonize}, {"colonize needs a colonization module", test_colonize_needs_module},
              {"simultaneous colonization uses the runner-up's combat strength", test_DropColonists_uses_runner_up},
              {"steal minerals", test_steal_minerals},
@@ -782,4 +828,5 @@ TEST_LIST = {{"colonize", test_colonize}, {"colonize needs a colonization module
              {"set amount after deliveries", test_set_amount_after_deliveries},
              {"mining supplier loads from its fleet and the surface", test_mining_supplier_loads_fleet_and_surface},
              {"bulk transport uses full capacity for percentage", test_bulk_transport_uses_full_capacity_for_percentage},
+             {"deep-space scrap keeps the fleet when salvage IDs are full", test_scrap_when_salvage_roster_is_full},
              {NULL, NULL}};

@@ -17,6 +17,14 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## Deep-space scrapping can exhaust salvage IDs — fixed
+
+`SatisfyOrdersPass` dereferenced a missing salvage object when the owner's
+salvage IDs were full. It now reports the canceled order, and the fleet and
+cargo remain available. `DropSalvage` reports the last deposited packet if
+a later allocation fails, so canceling a scrap order cannot duplicate
+minerals already deposited (#146).
+
 ## Fleet battle-plan dropdown ignores keyboard navigation — fixed
 
 `FHandleKey` sent Home, End, Up and Down to the message pane when the
