@@ -1,6 +1,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/dependencies/sdl3.cmake")
 if(APPLE)
     enable_language(OBJCXX)
+    stars_require_clang(OBJCXX)
 endif()
 add_subdirectory(compat/win32)
 include("${CMAKE_CURRENT_LIST_DIR}/help-guide.cmake")

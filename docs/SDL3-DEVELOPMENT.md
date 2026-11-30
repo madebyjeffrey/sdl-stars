@@ -56,8 +56,8 @@ cmake --build --preset sdl-sanitize
 xvfb-run -a ctest --test-dir dist/sdl-sanitize --output-on-failure
 ```
 
-GCC supplies the sanitizer runtimes with the existing build dependencies; no
-extra desktop service is needed. The initial run exposed signed bit-31 masks
+Install the Clang sanitizer runtimes with `sudo apt install libclang-rt-dev` on
+Ubuntu 24.04. The initial run exposed signed bit-31 masks
 in `GetRaceGrbit`/`SetRaceGrbit`, now unsigned. Further sanitizer qualification
 is open: pointer arrays from the legacy two-byte-aligned heap trigger an
 alignment report at `LpflNew` (`util.c`). No sanitizer finding is suppressed.
@@ -70,7 +70,7 @@ For Pop!_OS/Ubuntu 24.04, install the desktop build dependencies:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake ninja-build git pkg-config \
+sudo apt install -y build-essential clang cmake ninja-build git pkg-config \
   python3 python3-pip python3-venv gdb libfreetype-dev libfontconfig1-dev libcairo2-dev zlib1g-dev poppler-utils cups-client libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
   libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -157,7 +157,7 @@ The self-test injects queued SDL key/close events; it is not a substitute for ph
 
 ## CLion
 
-1. Open the repository as a CMake project and use the native Linux GCC/GDB toolchain.
+1. Open the repository as a CMake project and use the native Linux Clang/GDB toolchain.
 2. Press `Ctrl+Shift+A`, run **Load CMake Presets**, select `sdl-ide` and press Enter. Open **Settings → Build, Execution, Deployment → CMake**, select the imported SDL IDE profile and tick **Enable profile**. CLion imports new presets disabled by default; they do not appear in the build/run switcher until enabled. The configure preset's display name is **Linux SDL3 development (IDE targets)**. Apply the settings and reload CMake. This preset disables the standalone test targets to keep the IDE target list focused. Select `sdl-debug` when you need those targets and CTest registrations.
 3. Select the `stars-sdl` CMake Application target and `sdl-ide` profile. Use the repository root as the working directory.
 4. Run or debug the client. For smoke and compatibility checks, switch to the test-enabled `sdl-debug` profile and select the corresponding `stars-compat-*` target.

@@ -25,6 +25,8 @@ jobs:
         # (tests/scaffold/fixtures/regression/native/run.json).
         scenario: [noai, oneai1, oneai2, oneai3, oneai4, oneai5, oneai6, smallai4, smallai6]
     env:
+      CC: clang
+      CXX: clang++
       SCENARIO: ${{ matrix.scenario }}
       SDL_VIDEODRIVER: dummy
       SDL_AUDIODRIVER: dummy
@@ -46,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update
           # Keep SDL's optional desktop backends buildable; see docs/SDL3-DEVELOPMENT.md.
-          sudo apt-get install -y cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
+          sudo apt-get install -y clang cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
             libfreetype-dev libfontconfig-dev libcairo2-dev zlib1g-dev libwmf-bin \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
             libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -101,10 +103,13 @@ jobs:
           retention-days: 30
 
   # The same scenarios and baseline through stars-host built natively with
-  # gcc on x86-64 Linux, without Wine.
+  # Clang on x86-64 Linux, without Wine.
   host-linux:
     name: Regression (stars-host, Linux)
     runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
     timeout-minutes: 20
     steps:
       - name: Check out repository
@@ -121,8 +126,8 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build \
-            python3-pip python3-venv python3-yaml
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build \
+            python3-pip python3-venv python3-yaml zlib1g-dev
 
       - name: Generate and compare all scenarios through turn 150
         run: make regression-host

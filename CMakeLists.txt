@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.23)
+include(cmake/clang-policy.cmake)
 # The version this line is building toward. Tags (vX.Y.Z) and build numbers
 # come from git; see cmake/version.cmake and docs/VERSIONING.md.
 project(stars VERSION 2.9.0 LANGUAGES CXX)
+stars_require_clang(CXX)
 
 # SDL is the only desktop backend. Host-only builds do not require SDL.
 if(WIN32 AND NOT MINGW)
@@ -10,9 +12,11 @@ endif()
 
 option(STARS_BUILD_TESTS "Build game and wrapper tests" ON)
 option(STARS_BUILD_WIN32_REFERENCE_TESTS "Build independent Windows SDK contract tests" OFF)
-# Only independent reference targets and dependencies need the C compiler.
-if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
+option(STARS_BUILD_SDL_CLIENT "Build the SDL3 desktop client and wrapper" ON)
+# SDL may build its C sources from a fetched dependency in release builds.
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     enable_language(C)
+    stars_require_clang(C)
 endif()
 
 set(CMAKE_C_STANDARD 11)
@@ -26,7 +30,6 @@ set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 set(CMAKE_OBJCXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(STARS_BUILD_SDL_CLIENT "Build the SDL3 desktop client and wrapper" ON)
 if(STARS_BUILD_SDL_CLIENT AND NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$")
     message(FATAL_ERROR "The SDL compatibility targets require Linux, macOS or Windows")
 endif()
@@ -34,8 +37,8 @@ endif()
 option(STARS_ENABLE_SANITIZERS "Instrument native Linux/macOS code with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 add_library(stars_sanitizers INTERFACE)
 if(STARS_ENABLE_SANITIZERS)
-    if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        message(FATAL_ERROR "STARS_ENABLE_SANITIZERS requires a native Linux/macOS GCC or Clang compiler")
+    if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+        message(FATAL_ERROR "STARS_ENABLE_SANITIZERS requires a native Linux or macOS build")
     endif()
     target_compile_options(stars_sanitizers INTERFACE
         -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
@@ -344,6 +347,8 @@ if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     set_tests_properties(test_fileio_contract PROPERTIES TIMEOUT 30)
 endif()
 if(STARS_BUILD_TESTS)
+    add_test(NAME test_clang_compiler_policy
+        COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tests/cmake/test_clang_policy.cmake")
     add_executable(stars-test-archive tests/compat/archive.cpp)
     target_link_libraries(stars-test-archive PRIVATE stars_archive)
     target_compile_options(stars-test-archive PRIVATE -Wall -Wextra -Wpedantic -Werror)
