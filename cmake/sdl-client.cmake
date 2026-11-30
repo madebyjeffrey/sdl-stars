@@ -36,7 +36,7 @@ endif()
 add_library(stars-ui-compat-check OBJECT EXCLUDE_FROM_ALL ${STARS_UI_SOURCES}
     "${STARS_GENERATED_DIR}/text_tutorial.cpp")
 target_include_directories(stars-ui-compat-check PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
-target_link_libraries(stars-ui-compat-check PRIVATE stars_options stars_win32_headers SDL3::SDL3 ZLIB::ZLIB)
+target_link_libraries(stars-ui-compat-check PUBLIC stars_archive PRIVATE stars_options stars_win32_headers SDL3::SDL3 ZLIB::ZLIB)
 add_dependencies(stars-ui-compat-check stars_version)
 add_executable(stars-sdl compat/win32/src/entry.cpp)
 if(WIN32)

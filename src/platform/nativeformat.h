@@ -86,5 +86,11 @@ struct NATIVEFORMATTER {
     int operator()(std::span<char> rgch, std::nullptr_t) const { return CchFormatNativeArgs(pfnFormat, rgch, nullptr); }
 };
 
+// Bounded native formatting uses standard C widths and reports truncation.
+template<class... ARGS>
+int CchSnprintf(std::span<char> psz, std::string_view szFormat, ARGS... args) {
+    return CchFormatNativeArgs(CchFormatNative, psz, szFormat, args...);
+}
+
 #pragma pack(pop)
 #endif

@@ -411,6 +411,7 @@ and require one visible library window with the gameplay frame hidden.
 Managed-library labels, prompts, errors and chooser filters use the generated
 text catalog, including shared Games, Duplicate and Delete labels. Lookup
 callers retain dialog bodies before decoding captions into the shared buffer.
+A failed ZIP export preserves occupied temporary names and existing archives.
 Game ZIP transfers stage complete families through the shared importer and
 exporter, reject malformed or escaping archives, and preserve saved orders and
 backups. ZIP export resolves pending orders through the same prompt as folders. The suspended

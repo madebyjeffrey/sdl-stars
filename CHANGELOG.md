@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- ZIP export preserves existing files when it cannot reserve a temporary
+  archive or fit the temporary filename. A failed export removes only its own
+  temporary file.
+
 - Large fleet fuel estimates remain positive when a route’s fuel demand exceeds
   the largest representable quote, including routes with fuel generation.
 

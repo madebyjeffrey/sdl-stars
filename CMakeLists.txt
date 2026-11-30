@@ -54,7 +54,7 @@ set(STARS_CORE_SOURCES
 
 # The shared desktop UI, implemented through the SDL Win32 wrapper.
 set(STARS_UI_SOURCES
-    src/ui/battleui.cpp src/ui/buildui.cpp src/ui/createui.cpp src/ui/fileui.cpp src/ui/globalsui.cpp src/ui/init.cpp src/ui/logui.cpp src/ui/libraryui.cpp src/ui/libraryzip.cpp src/ui/mdi.cpp
+    src/ui/battleui.cpp src/ui/buildui.cpp src/ui/createui.cpp src/ui/fileui.cpp src/ui/globalsui.cpp src/ui/init.cpp src/ui/logui.cpp src/ui/libraryui.cpp src/ui/mdi.cpp
     src/ui/mineui.cpp src/ui/msgui.cpp src/ui/nativeui.cpp src/ui/planetui.cpp src/ui/planetpaneui.cpp src/ui/popup.cpp src/ui/produceui.cpp src/ui/raceui.cpp
     src/ui/reportui.cpp src/ui/researchui.cpp src/ui/scan.cpp src/ui/scaninspect.cpp src/ui/ship2ui.cpp src/ui/shipui.cpp src/ui/stars.cpp src/ui/tb.cpp src/ui/thingui.cpp
     src/ui/tutor.cpp src/ui/tutor2.cpp src/ui/utilgenui.cpp src/ui/utilui.cpp src/ui/vcr.cpp
@@ -110,6 +110,15 @@ target_link_libraries(stars_filesystem PRIVATE stars_encoding stars_sanitizers)
 target_link_libraries(stars_filesystem PUBLIC stars_format)
 target_compile_options(stars_filesystem PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_link_libraries(stars_filesystem PRIVATE "$<$<PLATFORM_ID:Windows>:bcrypt>")
+
+# Archive transport also builds and runs without the game core or SDL.
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS)
+    find_package(ZLIB REQUIRED)
+    add_library(stars_archive STATIC src/platform/libraryzip.cpp)
+    target_include_directories(stars_archive PUBLIC "${PROJECT_SOURCE_DIR}/src/platform")
+    target_link_libraries(stars_archive PRIVATE stars_filesystem stars_encoding ZLIB::ZLIB stars_sanitizers)
+    target_compile_options(stars_archive PRIVATE -Wall -Wextra -Werror)
+endif()
 
 # The core is shared by the SDL client, host and unit tests.
 add_library(stars_core OBJECT ${STARS_CORE_SOURCES}
@@ -335,6 +344,12 @@ if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     set_tests_properties(test_fileio_contract PROPERTIES TIMEOUT 30)
 endif()
 if(STARS_BUILD_TESTS)
+    add_executable(stars-test-archive tests/compat/archive.cpp)
+    target_link_libraries(stars-test-archive PRIVATE stars_archive)
+    target_compile_options(stars-test-archive PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME test_archive_contract COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/compat/test_archive.py" "$<TARGET_FILE:stars-test-archive>")
+    set_tests_properties(test_archive_contract PROPERTIES LABELS "archive" TIMEOUT 60)
     add_executable(stars-test-native-publication tests/compat/native_publication.cpp)
     target_link_libraries(stars-test-native-publication PRIVATE stars_filesystem)
     target_compile_options(stars-test-native-publication PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)

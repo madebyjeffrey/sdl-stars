@@ -1928,7 +1928,7 @@ std::int16_t FExportLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
         if (!fZipStage) goto LFail;
         if (!FExportLibraryGame(app, hwnd, pszName, std::string_view(szZipStage))) goto LZipFail;
         cch = CchSnprintf(std::span{szZipGame, sizeof(szZipGame)}, "%s%s%s", szZipStage, szDirSep, szName);
-        if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szZipGame) || !FZipLibraryDirectory(app, szZipGame, szTarget)) goto LZipFail;
+        if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szZipGame) || !FZipLibraryDirectory(szZipGame, szTarget)) goto LZipFail;
         FNativeEnumerateDirectory(app, szZipGame, RemoveImportTreeEntry, std::string_view{szZipGame});
         RemoveNativePath(szZipGame);
         RemoveNativePath(szZipStage);

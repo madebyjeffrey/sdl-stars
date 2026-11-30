@@ -107,7 +107,7 @@ questions: where code runs, and which behavior it owns.
 
 | ID | Module | Responsibility | Initial source pointers |
 | --- | --- | --- | --- |
-| M01 | [Game Library](M01-game-library.md) | Find, organize, import, export, duplicate, rename, and delete managed games; choose a player turn or resume a session. | [libraryui.cpp](../src/ui/libraryui.cpp), [libraryzip.cpp](../src/ui/libraryzip.cpp), [library ADR](../docs/adr/0001-desktop-managed-libraries.md) |
+| M01 | [Game Library](M01-game-library.md) | Find, organize, import, export, duplicate, rename, and delete managed games; choose a player turn or resume a session. | [libraryui.cpp](../src/ui/libraryui.cpp), [libraryzip.cpp](../src/platform/libraryzip.cpp), [library ADR](../docs/adr/0001-desktop-managed-libraries.md) |
 | M02 | [Race Library](M02-race-library.md) | Manage reusable race designs, saved versions, imports, exports, and protected designs. | [libraryui.cpp](../src/ui/libraryui.cpp), [raceui.cpp](../src/ui/raceui.cpp), [library ADR](../docs/adr/0001-desktop-managed-libraries.md) |
 | M03 | [New Game Wizard](M03-new-game-wizard.md) | Assemble game settings, player roster, race selections, and victory conditions into a valid game-creation request. | [createui.cpp](../src/ui/createui.cpp): `NewGameWizard`; [create.h](../src/core/create.h) |
 | M04 | [Race Design Wizard](M04-race-design.md) | Build a valid race through identity, traits, habitability, economy, research choices, and advantage-point accounting. | [raceui.cpp](../src/ui/raceui.cpp): `RaceCreationWizard`; [race.cpp](../src/core/race.cpp), [calculation notes](../docs/RACE-WIZARD-CALCULATIONS.md) |

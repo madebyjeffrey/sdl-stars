@@ -48,12 +48,11 @@ add_custom_command(
     VERBATIM)
 
 find_package(Freetype REQUIRED)
-find_package(ZLIB REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(STARS_FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
 pkg_check_modules(STARS_CAIRO REQUIRED IMPORTED_TARGET cairo>=1.16 cairo-pdf)
 # Linked runtime fixtures in the parent directory consume these dependencies.
-foreach(STARS_DEPENDENCY Freetype::Freetype ZLIB::ZLIB PkgConfig::STARS_FONTCONFIG PkgConfig::STARS_CAIRO)
+foreach(STARS_DEPENDENCY Freetype::Freetype PkgConfig::STARS_FONTCONFIG PkgConfig::STARS_CAIRO)
     set_property(TARGET ${STARS_DEPENDENCY} PROPERTY IMPORTED_GLOBAL TRUE)
 endforeach()
 

@@ -514,7 +514,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 272,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, tailOffset, SEEK_SET)",
@@ -525,7 +525,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 276,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, eocd + 4, SEEK_SET)",
@@ -536,7 +536,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 284,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, centralOffset, SEEK_SET)",
@@ -547,7 +547,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 304,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, zc.dwLocalOffset, SEEK_SET)",
@@ -558,7 +558,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 313,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, wLocalExtraLength, SEEK_CUR)",
@@ -569,7 +569,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 320,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, lNext, SEEK_SET)",
@@ -580,7 +580,7 @@
         ]
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "line": 349,
         "function": "ISeekNativeFile",
         "call": "ISeekNativeFile(pf, lNext, SEEK_SET)",
@@ -2576,7 +2576,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbData, 1, static_cast<std::size_t>(cb), pf)",
         "parent_line": 159,
@@ -2586,7 +2586,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CWriteNative",
         "original_call": "CWriteNative(pze->pszName, 1, cbName, pfZip)",
         "parent_line": 168,
@@ -2596,7 +2596,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CWriteNative",
         "original_call": "CWriteNative(rgbData, 1, static_cast<std::size_t>(cb), pfZip)",
         "parent_line": 168,
@@ -2606,7 +2606,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CWriteNative",
         "original_call": "CWriteNative(rgzentry[i].pszName, 1, cbName, pf)",
         "parent_line": 216,
@@ -2616,7 +2616,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbTail, 1, sizeof(rgbTail), pf)",
         "parent_line": 273,
@@ -2626,7 +2626,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbTail, 1, ZIP_EOCD_FIELDS_AFTER_SIGNATURE_SIZE, pf)",
         "parent_line": 277,
@@ -2636,7 +2636,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbCentral, 1, sizeof(rgbCentral), pf)",
         "parent_line": 286,
@@ -2646,7 +2646,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(szName, 1, zc.wNameLength, pf)",
         "parent_line": 293,
@@ -2656,7 +2656,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbLocal, 1, sizeof(rgbLocal), pf)",
         "parent_line": 304,
@@ -2666,7 +2666,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbLocalName, 1, wLocalNameLength, pf)",
         "parent_line": 311,
@@ -2676,7 +2676,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CReadNative",
         "original_call": "CReadNative(rgbCompressed, 1, zc.cbCompressed, pf)",
         "parent_line": 326,
@@ -2686,7 +2686,7 @@
         "origin": "existing parent call"
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "function": "CWriteNative",
         "original_call": "CWriteNative(rgbData, 1, zc.cbUncompressed, pfOutput)",
         "parent_line": 344,
@@ -3470,7 +3470,7 @@
         "current_line": 2778
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 155,
         "function": "PfOpenNativeFile",
         "original_call": "PfOpenNativeFile(szPath, \"rb\")",
@@ -3481,7 +3481,7 @@
         "current_line": 155
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 196,
         "function": "PfOpenNativeFile",
         "original_call": "PfOpenNativeFile(szTemp, \"wbx\")",
@@ -3492,7 +3492,7 @@
         "current_line": 196
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 250,
         "function": "PfOpenNativeFile",
         "original_call": "PfOpenNativeFile(pszArchive, \"rb\")",
@@ -3503,7 +3503,7 @@
         "current_line": 250
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 343,
         "function": "PfOpenNativeFile",
         "original_call": "PfOpenNativeFile(szOutput, \"wbx\")",
@@ -4544,7 +4544,7 @@
         "current_line": 3237
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 118,
         "function": "FNativePathInfo",
         "original_call": "FNativePathInfo(szPath, &fDir, &fLink)",
@@ -4553,7 +4553,7 @@
         "current_line": 119
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 153,
         "function": "FNativeFileSize",
         "original_call": "FNativeFileSize(szPath, &cb)",
@@ -4562,7 +4562,7 @@
         "current_line": 154
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 198,
         "function": "FNativeFileSize",
         "original_call": "FNativeFileSize(szTemp, &cbExisting)",
@@ -4571,7 +4571,7 @@
         "current_line": 199
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 270,
         "function": "FNativeFileSize",
         "original_call": "FNativeFileSize(pszArchive, &archiveSize)",
@@ -4580,7 +4580,7 @@
         "current_line": 271
       },
       {
-        "path": "src/ui/libraryzip.cpp",
+        "path": "src/platform/libraryzip.cpp",
         "parent_line": 342,
         "function": "FNativeFileSize",
         "original_call": "FNativeFileSize(szOutput, &cbExisting)",

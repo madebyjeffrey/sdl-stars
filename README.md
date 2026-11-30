@@ -113,7 +113,9 @@ selects the platform's Debug preset automatically.
 `stars-host` creates universes, generates turns and writes dumps using the
 original `stars.exe` host command line (`-a game.def`, `-g[n] game.hst`,
 `-v game.hst`, `-b`, `-t`, `-s<seed>`, `-dm`/`-dp`/`-df game.mN`).
-For a host-only build, use the same compiler, CMake, Ninja and Python 3.12 or newer:
+For a host-only build, use the same compiler, CMake, Ninja and Python 3.12 or newer.
+Host test builds also require zlib headers and libraries (`zlib1g-dev` on Ubuntu
+and Pop!_OS).
 
 ```sh
 cmake --preset host-release
