@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static BOOL fPassed, fRunning;
+static BOOL fPassed, fRunning, fUsePortal, fUnexpectedMessageBox;
 static BOOL fTypedChooserCancel;
 static UINT_PTR idTimer;
 static int cAlerts, cReplaceChoices;
@@ -101,13 +101,15 @@ LDone:
     if (pfTarget && ICloseNativeFile(pfTarget) != 0) fCopied = 0;
     return fCopied;
 }
-int StarsTest_MessageBoxA(HWND hwnd, LPCSTR pszText, LPCSTR pszCaption, UINT type) {
+int StarsTest_MessageBoxA(HWND, LPCSTR pszText, LPCSTR pszCaption, UINT type) {
     const char *pszExport = PszCompatEnvironment("STARS_TEST_EXPORT_EXPECTED");
     if ((type & win32::MB_YESNO) && pszExport && strstr(pszText, pszExport)) {
         if (!(type & win32::MB_DEFBUTTON2)) return win32::IDNO;
         return ++cReplaceChoices == 1 ? win32::IDNO : win32::IDYES;
     }
-    return win32::MessageBoxA(hwnd, pszText, pszCaption, type);
+    fprintf(stderr, "Unexpected file workflow message box (%s): %s\n", pszCaption, pszText);
+    fUnexpectedMessageBox = 1;
+    return win32::IDCANCEL;
 }
 int16_t StarsTest_PromptPassword(APPSESSION &) { return 1; }
 int16_t StarsTest_AlertSz(APPSESSION &, std::string_view sz, int16_t mbType) {
@@ -243,7 +245,7 @@ static void  FileWorkflow(HWND hwnd, UINT msg, UINT_PTR id, DWORD dwTime) {
           CchSnprintf(std::span{szRaceBounded, sizeof(szRaceBounded)}, "%s-view-suffix", pszRace) > 0);
     CHECK(FImportLibraryRaceAs(app, app.lpui->hwndTitle, std::string_view{szRaceBounded, cchRace}, "Imported.r2"));
     CHECK(FImportLibraryRace(app, app.lpui->hwndTitle, std::nullopt));
-    CHECK(cTypedGameOpens == 3 && cTypedUserRaceSaves == 3 && cTypedRaceOpens == 1 && cTypedLibraryRaceSaves == 1);
+    CHECK(fUsePortal || (cTypedGameOpens == 3 && cTypedUserRaceSaves == 3 && cTypedRaceOpens == 1 && cTypedLibraryRaceSaves == 1));
     CHECK(CchSnprintf(std::span{szManagedRace, sizeof(szManagedRace)}, "%s%sImported.r2", szRaceLibrary, szDirSep) > 0);
     CHECK((cbRaceLibrary = FNativeFileSize(szManagedRace)) && (*cbRaceLibrary) > 0 && FEqualFiles(pszRace, szManagedRace));
     CHECK(!FImportLibraryRaceAs(app, app.lpui->hwndTitle, pszRace, "imported.R2"));
@@ -270,7 +272,7 @@ static void  FileWorkflow(HWND hwnd, UINT msg, UINT_PTR id, DWORD dwTime) {
           (cbExport = FNativeFileSize((char *)pszManagedOrders)) && (*cbExport) > 0);
     CHECK(app.state.game.lid == lid && memcmp(&plrSav, &app.state.rgplr[app.state.idPlayer], sizeof(plrSav)) == 0);
     app.lpui->hwndRaceParent = hwndParentSav;
-    fPassed = cAlerts == 1 && cTypedOrderSaves == 3;
+    fPassed = !fUnexpectedMessageBox && cAlerts == 1 && (fUsePortal || cTypedOrderSaves == 3);
 done:
     win32::KillTimer(NULL, id);
     win32::PostQuitMessage(fPassed ? 0 : 92);
@@ -283,6 +285,8 @@ int16_t StarsTest_InitInstance(APPSESSION &app, int16_t nCmdShow) {
 int main(void) {
     char szCommand[] = "";
     int nResult;
+    const char *pszBackend = PszCompatEnvironment("STARS_FILE_DIALOG_BACKEND");
+    fUsePortal = pszBackend && std::string_view{pszBackend} == "portal";
     ALERTIO io_alertio;
     io_alertio.pfnAlertSz = StarsTest_AlertSz;
     ALERTIOSCOPE scope_alertio(io_alertio);
@@ -295,9 +299,13 @@ int main(void) {
     COMPATCHOICEIO io_compatchoiceio;
     io_compatchoiceio.pfnMessageBoxA = StarsTest_MessageBoxA;
     COMPATCHOICEIOSCOPE scope_compatchoiceio(io_compatchoiceio);
-    COMPATCHOOSERIO io_typedChooser;
-    io_typedChooser.pfnICompatChooseFile = IChooseTypedWorkflowFile;
-    COMPATCHOOSERIOSCOPE scope_typedChooser(io_typedChooser);
+    // The private portal serves the full sequence over D-Bus in portal mode.
+    std::optional<COMPATCHOOSERIOSCOPE> scope_typedChooser;
+    if (!fUsePortal) {
+        COMPATCHOOSERIO io_typedChooser;
+        io_typedChooser.pfnICompatChooseFile = IChooseTypedWorkflowFile;
+        scope_typedChooser.emplace(io_typedChooser);
+    }
 
     nResult = ui::WinMain(win32::GetModuleHandleA(NULL), NULL, szCommand, win32::SW_SHOWNORMAL);
     if (idTimer) win32::KillTimer(NULL, idTimer);
