@@ -239,6 +239,10 @@ copying beyond the path. Real tests reproduce the LF truncation and exercise
 both initial and later names through two generated games, with rejection of a
 later overlong path. The separate batch-size wrapping repair is recorded above.
 
+`FRunCmdLine` previously retained a successful generation status when it
+rejected a later path. It now returns failure status 2 while preserving
+already committed turns (#143).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the

@@ -902,6 +902,7 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
             if (!FNextBatchPath(app)) {
                 app.state.ini.fBatch = 0;
                 app.state.ini.fGen = 0;
+                app.state.vretExitValue = 2;
                 return 1;
             }
             app.state.ini.fStartupFile = 1;

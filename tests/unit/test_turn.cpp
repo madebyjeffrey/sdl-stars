@@ -243,6 +243,7 @@ static void test_BatchRun_games(void) {
     TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
     TEST_CHECK(FRunCmdLine(app));
     TEST_CHECK(!app.state.ini.fBatch && !app.state.ini.fGen && app.state.szBase[0] == 0 && app.state.hf == -1);
+    TEST_CHECK(app.state.vretExitValue == 2);
     TEST_ASSERT(CchCopyUtf8(std::span{app.state.szBase}, szFirstBase) >= 0);
     TEST_ASSERT(FStarsTestLoadHost(app));
     TEST_CHECK(app.state.game.turn == 2);

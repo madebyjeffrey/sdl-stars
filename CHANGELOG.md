@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- The host batch command returns failure status 2 when it rejects a later
+  batch entry. Turns already generated remain committed (#143).
+
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
   regardless of player seat order (#119).
