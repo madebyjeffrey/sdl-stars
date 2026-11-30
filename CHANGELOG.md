@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — A fleet that loses ships in a warp-10 reactor accident
+  calculates range and fuel use from the surviving ships and fuel (#161).
+
 - **Host results** — Fleet range is capped at a distance the fuel tank
   can cover after applying the rounded travel cost (#160).
 

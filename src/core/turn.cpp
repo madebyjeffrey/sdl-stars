@@ -1401,6 +1401,14 @@ void MoveFleets(APPSESSION &app) {
     THING  *lpth;
     std::int16_t grbitPlr;
 
+    const auto UpdateFuelBudget = [&] {
+        dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
+        wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
+        fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+        if (fGotEnufFuel)
+            dRange = std::max(dRange, static_cast<std::int32_t>(lpord[1].iWarp * lpord[1].iWarp));
+    };
+
     cPass = 0;
     if (app.state.cFleet > 0) {
     MoveUnfinishedFleets:
@@ -1535,13 +1543,8 @@ void MoveFleets(APPSESSION &app) {
                                 lpord[1].pt = lpfl->lpflNext->pt;
                             }
                             ptEnd = lpord[1].pt;
-                            dRange = EstFuelUse(app, lpfl, 0, -1, -1, 1);
-                            wtFuel2Dest = EstFuelUse(app, lpfl, 0, -1, -1, 0);
-                            fGotEnufFuel = wtFuel2Dest <= lpfl->rgwtMin[4];
+                            UpdateFuelBudget();
                             fRanOutOfFuel = 0;
-                            if (fGotEnufFuel) {
-                                dRange = dRange <= static_cast<std::int32_t>(static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp))) ? static_cast<std::uint32_t>((lpord[1].iWarp * lpord[1].iWarp)) : dRange;
-                            }
                             if (cPass == 0) {
                                 if (lpfl->rgwtMin[3] > 10 && RaceQueryIO().pfnStat(&app.state.rgplr[lpfl->iPlayer], rsMajorAdv) == raMacintosh) {
                                     cDie = static_cast<std::int32_t>((static_cast<std::uint32_t>((lpfl->rgwtMin[3] * 3)) + 33)) / 100;
@@ -1593,6 +1596,8 @@ void MoveFleets(APPSESSION &app) {
                                         flDead.det = detAll;
                                         FleetTransferCargoBalance(app, &flSrc, &flDead);
                                         *lpfl = flSrc;
+                                        // Reactor losses change both demand and the fuel left in the fleet.
+                                        UpdateFuelBudget();
                                         if (cKillTot == 1) {
                                             TurnIO().pfnMessage2(app, lpfl->iPlayer, idmOneShipsDestroyedWhenEnginesReactedTrying, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
                                         } else {

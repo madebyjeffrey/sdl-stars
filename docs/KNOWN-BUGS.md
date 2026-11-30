@@ -17,6 +17,12 @@ J/JRC3/JRC4 fix claims below come from the supplied list and are not independent
 verified release history. See [WIN16-PARITY.md](WIN16-PARITY.md) for native changes
 and [ROADMAP.md](ROADMAP.md) for the post-tag work.
 
+## A reactor accident leaves a fleet's old fuel budget active — fixed
+
+`MoveFleets` now recalculates maximum range and route cost following a
+warp-10 reactor accident. Surviving ships can move with their current
+fuel, and an outdated estimate cannot replenish their tank (#161).
+
 ## A fleet can move farther than its fuel allows — fixed
 
 `EstFuelUse` formerly rounded down the fleet's rate before estimating its

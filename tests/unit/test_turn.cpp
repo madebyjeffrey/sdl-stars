@@ -708,6 +708,66 @@ static void SetFleetDest(APPSESSION &app, FLEET *lpfl, FLEET *lpflTarget, int16_
     }
 }
 
+static void SetMoverDesign(APPSESSION &app, std::int16_t ish, HulDef ihuldef, std::int16_t iengine) {
+    auto &shdef = app.state.rglpshdef[0][ish];
+    shdef = {};
+    shdef.det = detAll;
+    shdef.ishdef = ish;
+    shdef.hul = LphuldefFromId(ihuldef)->hul;
+    for (auto &hs : shdef.hul.rghs)
+        hs = {};
+    shdef.hul.rghs[0] = {hstEngine, static_cast<std::uint16_t>(iengine), 1};
+    shdef.hul.wtEmpty += LpengineFromId(iengine)->cMass;
+}
+
+static void test_MoveFleets_reactor_loss_fuel_budget(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    for (const bool fFreighter : {false, true}) {
+        TEST_CASE(fFreighter ? "loaded freighter" : "scout with a free leg");
+        TEST_ASSERT(FStarsTestInit(app));
+        TEST_ASSERT(FStarsTestDir("MoveFleets-reactor-fuel", szDir, sizeof(szDir)));
+        TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceIFE, 0);
+        SetRaceGrbit(&app.state.rgplr[0], ibitRaceCheapEngines, 0);
+        SetMoverDesign(app, 12, fFreighter ? ihuldefMediumFreighter : ihuldefScout,
+                       fFreighter ? iengineInterspace10 : iengineTransStar10);
+        SetMoverDesign(app, 13, ihuldefFuelTransport, iengineTransGalacticDrive);
+        const auto *lppl = LpplStarsTestHomeworld(app, 0);
+        TEST_ASSERT(lppl);
+        auto *lpfl = LpflStarsTestAddFleet(app, 0, lppl->id, 12, 1);
+        TEST_ASSERT(lpfl);
+        lpfl->rgcsh[13] = 1;
+        const auto id = lpfl->id;
+        const auto ptStart = lpfl->pt;
+        SetFleetDest(app, lpfl, nullptr, fFreighter ? 660 : 1);
+        lpfl->lpplord->rgord()[1].iWarp = 10;
+        lpfl->rgwtMin[0] = fFreighter ? 210 : 0;
+        lpfl->rgwtMin[4] = fFreighter ? 1200 : 0;
+
+        auto random = RandomIO();
+        random.pfnRandom = [](APPSESSION &, std::int16_t cMax) -> std::int16_t {
+            TEST_CHECK(cMax == 10);
+            return 0;
+        };
+        RANDOMIOSCOPE scope(random);
+        MoveFleets(app);
+
+        lpfl = LpflFromId(app, id);
+        TEST_ASSERT(lpfl && !lpfl->fDead);
+        TEST_CHECK(lpfl->rgcsh[12] == 1 && lpfl->rgcsh[13] == 0);
+        TEST_CHECK_(lpfl->pt.x == ptStart.x + (fFreighter ? 100 : 1), "traveled %d ly", lpfl->pt.x - ptStart.x);
+        TEST_CHECK_(lpfl->rgwtMin[4] == (fFreighter ? 302 : 0), "fuel left %d mg", lpfl->rgwtMin[4]);
+    }
+}
+
 // "Stuck" pursuit: A chases B, which chases C. When A caught up with B,
 // MoveFleets marked B done although it hadn't finished its own pursuit, so
 // B stopped where A caught it.
@@ -925,5 +985,6 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},
              {"MoveFleets caught pursuer keeps moving", test_MoveFleets_caught_pursuer_keeps_moving},
+             {"MoveFleets calculates fuel for ships surviving reactor loss", test_MoveFleets_reactor_loss_fuel_budget},
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
              {NULL, NULL}};
