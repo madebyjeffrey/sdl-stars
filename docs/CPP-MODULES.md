@@ -70,10 +70,9 @@ cannot themselves be exported. Record layouts and function names are unchanged.
 
 ## Toolchains and verification
 
-Use CMake 3.28+, Ninja 1.11+, and upstream Clang 16+ with its dependency scanner
-or GCC 14+. macOS requires Homebrew LLVM; see the setup instructions in the
-root README. Ubuntu CI selects GCC 14 explicitly; Windows uses MSYS2 UCRT64.
-Changing compiler installations requires a fresh CMake cache. BMIs are local
+Use CMake 3.28+, Ninja 1.11+, and LLVM Clang 16+ with its matching dependency
+scanner on Linux and macOS. macOS uses Homebrew LLVM. Windows uses MSYS2
+UCRT64. Changing compiler installations requires a fresh CMake cache. BMIs are local
 build artifacts, never checked-in or portable release assets.
 
 Run the platform Debug build, compiler/module policy checks, SDL unit and

@@ -59,6 +59,9 @@ jobs:
     needs: windows-sdl
     if: github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && github.ref_name != 'latest')
     runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
     timeout-minutes: 20
     concurrency:
       group: release-${{ github.ref }}
@@ -77,8 +80,8 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build \
-            python3-pip python3-venv python3-yaml
+          sudo apt-get install -y --no-install-recommends clang clang-tools cmake ninja-build \
+            python3-pip python3-venv python3-yaml zlib1g-dev
 
       - uses: actions/download-artifact@v4
         with:
@@ -107,7 +110,7 @@ jobs:
             echo "No host-release preset at this ref; skipping stars-host."
             exit 0
           fi
-          cmake --preset host-release -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --preset host-release -DCMAKE_EXE_LINKER_FLAGS=-static -DZLIB_USE_STATIC_LIBS=ON
           cmake --build --preset host-release --parallel 2
           (cd dist/host-release && ctest --output-on-failure --timeout 300)
           file dist/host-release/bin/stars-host

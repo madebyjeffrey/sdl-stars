@@ -41,6 +41,7 @@ Install these as separate commands (`--user` belongs to Flatpak):
 ```sh
 sudo apt install flatpak flatpak-builder
 flatpak install --user flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
+flatpak install --user flathub org.freedesktop.Sdk.Extension.llvm22//26.08
 python3 tools/build_flatpak.py
 flatpak install --user dist/flatpak/stars.flatpak
 flatpak run org.starsgame.Stars

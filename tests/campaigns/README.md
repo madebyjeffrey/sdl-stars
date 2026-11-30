@@ -12,7 +12,7 @@ The `codex/campaign-reproduction` branch contains both the runner and the game s
 | Apple silicon macOS | `macos-sdl-debug` |
 | Windows (MSYS2 UCRT64) | `windows-sdl-debug` |
 
-Run from the repository root, setting `preset` to the value in the table. On Linux, select GCC 14 or upstream Clang with its matching `clang-scan-deps` as described in the build instructions.
+Run from the repository root, setting `preset` to the value in the table. On Linux, install upstream Clang with matching `clang-scan-deps` as described in the build instructions.
 
 ```sh
 preset=sdl-debug

@@ -1,9 +1,11 @@
 cmake_minimum_required(VERSION 3.28)
 # Select the macOS compiler before project() enables any languages.
 include(cmake/homebrew-llvm.cmake)
+include(cmake/clang-policy.cmake)
 # The version this line is building toward. Tags (vX.Y.Z) and build numbers
 # come from git; see cmake/version.cmake and docs/VERSIONING.md.
 project(stars VERSION 2.9.0 LANGUAGES CXX)
+stars_require_clang(CXX)
 
 # SDL is the only desktop backend. Host-only builds do not require SDL.
 if(WIN32 AND NOT MINGW)
@@ -12,9 +14,11 @@ endif()
 
 option(STARS_BUILD_TESTS "Build game and wrapper tests" ON)
 option(STARS_BUILD_WIN32_REFERENCE_TESTS "Build independent Windows SDK contract tests" OFF)
-# Only independent reference targets and dependencies need the C compiler.
-if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
+option(STARS_BUILD_SDL_CLIENT "Build the SDL3 desktop client and wrapper" ON)
+# SDL may build its C sources from a fetched dependency in release builds.
+if(STARS_BUILD_SDL_CLIENT OR STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     enable_language(C)
+    stars_require_clang(C)
 endif()
 
 set(CMAKE_C_STANDARD 11)
@@ -32,10 +36,9 @@ if(NOT CMAKE_GENERATOR MATCHES "^Ninja")
 endif()
 if(NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
    AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 14))
-    message(FATAL_ERROR "Stars C++ modules require LLVM Clang 16+ or GCC 14+")
+    message(FATAL_ERROR "Stars C++ modules require LLVM Clang 16+ on Linux and macOS, or a supported MSYS2 UCRT64 compiler on Windows")
 endif()
 
-option(STARS_BUILD_SDL_CLIENT "Build the SDL3 desktop client and wrapper" ON)
 if(STARS_BUILD_SDL_CLIENT AND NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$")
     message(FATAL_ERROR "The SDL compatibility targets require Linux, macOS or Windows")
 endif()
@@ -43,8 +46,8 @@ endif()
 option(STARS_ENABLE_SANITIZERS "Instrument native Linux/macOS code with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 add_library(stars_sanitizers INTERFACE)
 if(STARS_ENABLE_SANITIZERS)
-    if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        message(FATAL_ERROR "STARS_ENABLE_SANITIZERS requires a native Linux/macOS GCC or Clang compiler")
+    if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+        message(FATAL_ERROR "STARS_ENABLE_SANITIZERS requires a native Linux or macOS build")
     endif()
     target_compile_options(stars_sanitizers INTERFACE
         -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
@@ -360,6 +363,10 @@ endif()
 target_link_libraries(stars_options INTERFACE m)
 if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     enable_testing()
+    if(STARS_BUILD_TESTS)
+        add_test(NAME test_clang_compiler_policy
+            COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tests/cmake/test_clang_policy.cmake")
+    endif()
     foreach(scenario workflow definitions score_victory freight_cycle fleet_gift gate_transit rejects batch conditional_batch report_orders report_exact_load report_percent report_fuel_wait)
         add_test(NAME host_cli_${scenario} COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/tests/scaffold/host_workflows.py" "$<TARGET_FILE:stars-host>" ${scenario})
