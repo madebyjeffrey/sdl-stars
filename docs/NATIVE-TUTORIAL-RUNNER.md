@@ -499,7 +499,7 @@ They are not complete tutorial passes. Earlier historical full Wine runs do
 not validate the current executable. Native Wayland, ARM execution and the
 entire SDL compatibility suite were not qualified by this session.
 
-To reproduce the current native stop:
+To reproduce the historical Merge checkpoint:
 
 ```sh
 cmake --preset sdl-debug
