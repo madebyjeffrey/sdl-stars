@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "stars_test.h"
+#include <algorithm>
 
 // AddDetonatingField adds iplr's detonating standard minefield of radius
 // 100 ly centered on pt.
@@ -398,7 +399,65 @@ static void test_large_fleet_sweeps_mines(void) {
     }
 }
 
-TEST_LIST = {{"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
+static void test_UpdatePlayerScores_elimination_notices(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("elimination-score", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+
+    struct ELIMINATION {
+        std::int16_t iSurvivor;
+        bool fWithColony;
+    };
+    const ELIMINATION rgElimination[] = {{0, true}, {0, false}, {1, false}, {iplrNone, false}};
+    for (const auto &elimination : rgElimination) {
+        const auto [iSurvivor, fWithColony] = elimination;
+        TEST_CASE_("survivor %d with colony %d", iSurvivor, fWithColony);
+        TEST_ASSERT(FStarsTestLoadHost(app));
+        TEST_ASSERT(app.state.game.cPlayer == 2);
+        for (std::int16_t i = 0; i < app.state.game.cPlayer; ++i) {
+            std::ranges::fill(app.state.rgplr[i].rgTech, fWithColony && i != iSurvivor ? 26 : 0);
+        }
+        for (PLANET &pl : std::span{app.state.lpPlanets, static_cast<std::size_t>(app.state.cPlanet)}) {
+            if (pl.iPlayer != iplrNone && (!fWithColony || pl.iPlayer != iSurvivor))
+                UninhabitPlanet(app, &pl);
+        }
+        bool fSurvivingFleet = false;
+        for (FLEET *lpfl : std::span{app.state.rglpfl, static_cast<std::size_t>(app.state.cFleet)}) {
+            if (!lpfl) break;
+            lpfl->fDead = lpfl->iPlayer != iSurvivor || fSurvivingFleet;
+            if (!lpfl->fDead) fSurvivingFleet = true;
+        }
+        TEST_ASSERT(fSurvivingFleet == (iSurvivor != iplrNone));
+
+        UpdatePlayerScores(app);
+
+        TEST_CHECK(app.state.gd.fGameOverMan);
+        for (std::int16_t i = 0; i < app.state.game.cPlayer; ++i) {
+            const bool fSurvived = i == iSurvivor;
+            TEST_CHECK(app.state.rgplr[i].fDead == !fSurvived);
+            const SCORE &score = app.state.vlprgScoreX[i].score;
+            TEST_CHECK(score.cTechLevels == 0);
+            TEST_CHECK((score.lScore > 0) == (fWithColony && fSurvived));
+            TEST_CHECK(static_cast<bool>(FFindPlayerMessage(app, i, idmTracesEveryOtherRivalHaveEliminatedGalaxy, gotoScore)) == fSurvived);
+            TEST_CHECK(static_cast<bool>(FFindPlayerMessage(app, i, idmDeadPlanetsHaveOverrunSpaceshipsDefeated, gotoScore)) == !fSurvived);
+        }
+        if (fWithColony)
+            TEST_CHECK(app.state.rgplr[0].wScore == 1 && app.state.rgplr[1].wScore == 2);
+    }
+}
+
+TEST_LIST = {{"newly eliminated empires lose score and the sole survivor wins", test_UpdatePlayerScores_elimination_notices},
+             {"ThingDecay detonation damages a fleet", test_ThingDecay_detonation_damages_fleet},
              {"ThingDecay immune field keeps the fleet's check", test_ThingDecay_immune_field_keeps_check},
              {"UpdatePlayerScores ignores loading after production", test_UpdatePlayerScores_ignores_loading_after_production},
              {"mine notices match each field", test_mine_notices_match_each_field},

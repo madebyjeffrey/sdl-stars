@@ -14,6 +14,46 @@ produce different results from a 2.6j host for the same turn.
 
 - **Host results:** Hosting cancels a deep-space scrap order and preserves
   the fleet and cargo when its first salvage packet cannot be created (#146).
+- **Host results:** Minefield crossings retain all disjoint intervals and check
+  them in order of entry along the route (#147). The smallai4 native regression
+  first changes at turn 135 (2535), with its first affected checkpoint at turn 150.
+
+- **Host results**
+  Resolve simultaneous ground landings with 64-bit combat totals and preserve
+  integer casualty rounding when the combined strength exceeds 32 bits (#152).
+
+- **Host results**
+  Exclude technology points from newly eliminated empires and send the
+  elimination victory notice to the surviving player even if scores tie (#154). The
+  first changed scores are in smallai4 at turn 80, oneai1 at 84, oneai5 at 107,
+  oneai6 at 110, and smallai6 at 129. The native baseline includes these scores.
+
+- **Host results**
+  Correct mineral packet casualties on large colonies whose population
+  made the intermediate damage product overflow (#153).
+
+- **Host results**
+  Preserve the correct surviving population after large ground landings
+  by widening the intermediate casualty calculations (#152).
+
+- **Host results**
+  Count all queued colony landings during turn generation. More than
+  1,000 landings previously discarded the excess colonists and could alter
+  the winner of a contested planet (#151).
+- **Host results** — A complete mobile ship design saved with zero slots
+  regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
+- A failed final turn publication reports the host save write error after
+  rollback, including during otherwise quiet hosting (#166).
+
+- **Host results:** Forced generation rejects a current submission that it
+  fails to read, preserving the game for a retry after the orders are replaced
+  (#149).
+
+- Host validation exits with status 2 when it cannot load the host save
+  (#144).
+
+- The host batch command returns failure status 2 when it rejects a later
+  batch entry. Turns already generated remain committed (#143).
 
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
