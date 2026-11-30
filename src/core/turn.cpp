@@ -119,7 +119,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
             j = mpiplr2[i];
             CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, j + 1);
             app.state.idPlayer = j;
-            if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+            if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsPlayerLogFileAppearsCorruptUnableLoad, {}).data(), win32::MB_ICONHAND);
                 goto FreeStuffUp;
             }
@@ -519,7 +519,7 @@ void VerifyTurns(APPSESSION &app) {
             } else {
                 CchSprintf(app.state.szWork, "%s.x%d", app.state.szBase, i + 1);
                 app.state.idPlayer = i;
-                if (FLoadLogFile(app, app.state.szWork) && !FRunLogFile(app)) {
+                if (!FLoadLogFile(app, app.state.szWork) || !FRunLogFile(app)) {
                     app.state.rgOut[i] = 3;
                 } else {
                     app.state.rgOut[i] = 0;

@@ -10,6 +10,7 @@
 #include "random_io.h"
 #include "record_io.h"
 #include "turn_io.h"
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -595,6 +596,59 @@ static std::vector<std::byte> RgbReadBackupFile(const std::string &szFile) {
     return rgb;
 }
 
+static void test_generate_rejects_truncated_submission(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("generate-truncated-orders", szDir, sizeof(szDir)));
+    const std::string szRace = std::string(szDir) + chDirSep + "human.r1";
+    const char *rgszPlayer[] = {szRace.c_str()};
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszPlayer, 1));
+    TEST_ASSERT(FStarsTestGenerate(app));
+    const std::string szBase = app.state.szBase;
+    for (const std::int16_t iPlayer : {0, 1}) {
+        TEST_ASSERT(FStarsTestLoadPlayer(app, iPlayer));
+        app.state.gd.fSubmit = 1;
+        TEST_ASSERT(FWriteLogFile(app, szBase, iPlayer));
+    }
+    {
+        NATIVEFILEOWNER lpfile(PfNativeOpenFlags(szBase + ".x2", {.mdAccess = NATIVEFILEACCESS::readWrite, .fNative = true}),
+                               ICloseNativeFile);
+        TEST_ASSERT(lpfile);
+        const auto cb = CbNativeFile(lpfile.get());
+        TEST_ASSERT(cb && *cb > 0);
+        TEST_ASSERT(ITruncateNativeFile(lpfile.get(), *cb - 1) == 0);
+    }
+
+    const std::string szBackup = std::string(szDir) + chDirSep + "backup" + chDirSep + "game";
+    const std::array rgszFile{szBase + ".hst", szBase + ".m1", szBase + ".m2", szBase + ".x1", szBase + ".x2",
+                            szBackup + ".hst", szBackup + ".m1", szBackup + ".m2"};
+    std::array<std::vector<std::byte>, rgszFile.size()> rgrgbBefore;
+    std::ranges::transform(rgszFile, rgrgbBefore.begin(), RgbReadBackupFile);
+    DestroyCurGame(app);
+    const std::string szCmd = "-s12345 -g1 " + szBase + ".hst";
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 2);
+    for (std::size_t i = 0; i < rgszFile.size(); i++) {
+        TEST_CHECK_(RgbReadBackupFile(rgszFile[i]) == rgrgbBefore[i], "%s", rgszFile[i].c_str());
+    }
+
+    TEST_ASSERT(RemoveNativeFile(szBase + ".x2") == 0);
+    TEST_ASSERT(FStarsTestLoadPlayer(app, 1) && app.state.game.turn == 1);
+    app.state.gd.fSubmit = 1;
+    TEST_ASSERT(FWriteLogFile(app, szBase, 1));
+    TEST_ASSERT(ParseCmdLine(app, szCmd).fValid);
+    TEST_CHECK(FRunCmdLine(app) && app.state.vretExitValue == 1);
+    TEST_ASSERT(FStarsTestLoadHost(app) && app.state.game.turn == 2);
+    DestroyCurGame(app);
+}
+
 static void test_generate_rolls_back_failed_host_write(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -949,6 +1003,7 @@ TEST_LIST = {{"batch command iterates owned LF paths and stops on invalid names"
              {"definition creation succeeds with logging and the command-line basename", test_DefinitionCreation_logging},
              {"generate one turn", test_generate_one_turn},
              {"generate backs up an unsubmitted turn", test_generate_backs_up_unsubmitted_turn},
+             {"forced generation rejects a truncated current submission", test_generate_rejects_truncated_submission},
              {"failed final host write rolls back all player turns", test_generate_rolls_back_failed_host_write},
              {"generate preserves full UTF-8 backup paths", test_generate_backup_path_capacity},
              {"backup directories preserve rotation names at the path boundary", test_backup_directory_names},

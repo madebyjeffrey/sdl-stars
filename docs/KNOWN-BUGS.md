@@ -248,6 +248,13 @@ already committed turns (#143).
 `FRunCmdLine` returned success without a validation report when the host save
 failed to load. Validation now exits with status 2 on load failure (#144).
 
+## Forced hosting ignores a truncated current submission — fixed
+
+`FGenerateTurnContents` aborted when order replay failed after a successful
+read but advanced if reading the orders failed. Both cases now abort and
+roll back generation. `VerifyTurns` reports corruption if its read or replay
+fails (#149).
+
 ## Conditional hosting advances games with outstanding orders — fixed
 
 `turn.cpp`, `FRunCmdLine`: moving to the next batch entry cleared the

@@ -6,6 +6,10 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** Forced generation rejects a current submission that it
+  fails to read, preserving the game for a retry after the orders are replaced
+  (#149).
+
 - Host validation exits with status 2 when it cannot load the host save
   (#144).
 
