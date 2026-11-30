@@ -345,6 +345,60 @@ static void test_FBuildObject_reports_starbase_shipbuilding_capacity(void) {
     TEST_CHECK_(iNotice == 3, "after loading: %d shipyard notices of %d messages", iNotice, app.state.cMsg);
 }
 
+static void test_large_fleet_sweeps_mines(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+
+    char szDir[cbTestPath];
+    const char *rgszAi[] = {"#1 4"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("large-mine-sweep", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAi, 1));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
+
+    std::int16_t ish;
+    const auto idfl = IdflAddScout(app, &ish);
+    TEST_ASSERT(idfl >= 0);
+    auto *lpfl = LpflFromId(app, idfl);
+    TEST_ASSERT(lpfl);
+    lpfl->pt = {1, 1};
+    HUL &hul = app.state.rglpshdef[0][ish].hul;
+    hul = LphuldefFromId(ihuldefNubian)->hul;
+    for (auto &hs : std::span(hul.rghs, hul.chs).subspan(1)) {
+        hs.grhst = hstBeam;
+        hs.iItem = ibeamBigMuthaCannon;
+        hs.cItem = 3;
+    }
+    TEST_ASSERT(CMineSweepFromLphul(app, &hul) == 117504);
+    app.state.rgplr[0].rgmdRelation[1] = 2;
+
+    TURNIO io = TurnIO();
+    io.pfnMessage = CaptureMineNotice;
+    TURNIOSCOPE scope(io);
+    for (const auto csh : {18000, 19000, 30000}) {
+        TEST_CASE_("sweeping with %d Nubians", csh);
+        lpfl->rgcsh[ish] = csh;
+        auto *lpth = LpthNew(app, 1, ithMinefield);
+        TEST_ASSERT(lpth);
+        const auto id = lpth->idFull();
+        lpth->pt().Set(lpfl->pt);
+        lpth->thm().SetCMines(940);
+        lpth->thm().SetIType(mineStandard);
+        rgMineNotices.clear();
+        SweepForMines(app);
+        TEST_CHECK(LpthFromId(app, id) == nullptr);
+        const std::vector<std::pair<MessageId, std::int16_t>> rgExpected = {
+            {idmHasSweptMinesMineField, 940}, {idmSomeoneHasSweptMinesMineField, 940},
+        };
+        TEST_CHECK(rgMineNotices == rgExpected);
+    }
+}
+
 static void test_UpdatePlayerScores_elimination_notices(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -409,4 +463,5 @@ TEST_LIST = {{"newly eliminated empires lose score and the sole survivor wins", 
              {"mine notices match each field", test_mine_notices_match_each_field},
              {"minefield allocation uses the last slot", test_minefield_allocation_uses_last_slot},
              {"FBuildObject reports starbase shipbuilding capacity", test_FBuildObject_reports_starbase_shipbuilding_capacity},
+             {"large fleets sweep after crossing the signed power limit", test_large_fleet_sweeps_mines},
              {NULL, NULL}};

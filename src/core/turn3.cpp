@@ -744,6 +744,12 @@ static void SatisfyOrdersPass(APPSESSION &app, std::int16_t iPass, std::span<con
                         } else if (pl.id == idplNone) {
                             lpthWP = nullptr;
                             DropSalvage(app, lpthWP, std::span{pl.rgwtMin}.first<3>(), lpfl->iplr(), &ord.pt);
+                            if (!lpthWP) {
+                                app.state.idPlayer = iplrNone;
+                                app.state.gd.fDontCalcBleed = 0;
+                                TurnIO().pfnMessage2(app, lpfl->iPlayer, idmCouldntDismantleNoSalvageSlot, static_cast<MsgGoto>(lpfl->id | 0x8000), lpfl->id, 0);
+                                goto CancelOrder;
+                            }
                             TurnIO().pfnMessage2(app, lpfl->iPlayer, idmHasDismantledScrapLeftDeepSpace, gotoThing, lpthWP->idFull(), WFromLpfl(app, lpfl));
                         } else {
                             idm = static_cast<MessageId>(idmHasDismantledKtMineralsWhichHaveDeposited + pl.fStarbase);

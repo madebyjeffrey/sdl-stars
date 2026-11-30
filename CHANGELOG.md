@@ -6,6 +6,14 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results:** On a moving minefield collision, surviving ships
+  retain their share of the fleet's minerals (#163).
+
+- **Host results:** Large fleets keep sweeping mines after their combined
+  sweep power exceeds the signed display limit (#155).
+
+- **Host results:** Hosting cancels a deep-space scrap order and preserves
+  the fleet and cargo when its first salvage packet cannot be created (#146).
 - **Host results:** Minefield crossings retain all disjoint intervals and check
   them in order of entry along the route (#147). The smallai4 native regression
   first changes at turn 135 (2535), with its first affected checkpoint at turn 150.
