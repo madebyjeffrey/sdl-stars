@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- **Host results** — A complete mobile ship design saved with zero slots
+  regains its catalog slot layout and a Quick Jump 5 engine on load (#158).
+
 - **Host results:** When several players land colonists at the same planet,
   the winning force takes casualties based on the strongest opposing force
   regardless of player seat order (#119).
