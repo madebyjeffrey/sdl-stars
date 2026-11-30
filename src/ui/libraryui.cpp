@@ -1132,7 +1132,7 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     NATIVEFILE *pf;
     std::uint32_t dwTick;
 
-    int cch;
+    int cch, cchFilter;
     std::int16_t fSubmitSav, fSaved, fDirtySav, fHistoryExists, fHistoryReplaced, fHistoryBackup;
 
     if (!FInitLibrary(app) || !app.state.lpPlanets || app.state.game.lid == 0 || app.state.idPlayer == iplrNone || app.state.idPlayer < 0 || app.state.idPlayer >= 16) return 0;
@@ -1155,15 +1155,15 @@ std::int16_t FExportLibraryOrders(APPSESSION &app, HWND hwnd, std::optional<std:
     if (!pszTarget) {
         std::ranges::fill(szTarget, 0);
         CchCopyUtf8(std::span{szTarget}, szSuggested);
-        cch = CchSnprintf(std::span{szFilter, sizeof(szFilter)}, TextIO().pfnCompressed(app, idsLibraryOrdersExportFilter).data(),
-                          app.state.idPlayer + 1, app.state.idPlayer + 1);
-        if (cch <= 0 || static_cast<std::size_t>(cch) + 2 >= sizeof(szFilter)) return 0;
+        cchFilter = CchSnprintf(std::span{szFilter, sizeof(szFilter)}, TextIO().pfnCompressed(app, idsLibraryOrdersExportFilter).data(),
+                                app.state.idPlayer + 1, app.state.idPlayer + 1);
+        if (cchFilter <= 0 || static_cast<std::size_t>(cchFilter) + 2 >= sizeof(szFilter)) return 0;
         cch = CchSnprintf(std::span{szExt, sizeof(szExt)}, "x%d", app.state.idPlayer + 1);
         if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szExt)) return 0;
         request.mode = win32::files::FILESELECTIONMODE::save;
         request.szInitialPath = szSuggested;
         request.szDefaultExtension = szExt;
-        AddFileSelectionFilters(std::string_view{szFilter, static_cast<std::size_t>(cch)}, request);
+        AddFileSelectionFilters(std::string_view{szFilter, static_cast<std::size_t>(cchFilter)}, request);
         if (!FSelectLibraryFile(hwnd, std::move(request), std::span{szTarget})) return 0;
         pszTarget = std::string_view{szTarget};
     }

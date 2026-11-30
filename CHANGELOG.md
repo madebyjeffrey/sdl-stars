@@ -25,6 +25,9 @@ produce different results from a 2.6j host for the same turn.
 - **Host results** — Under-engined ships use the full fuel penalty even
   when the mass and distance exceed the old integer calculation (#156).
 
+- The Export Orders dialog keeps the player’s orders-file filter alongside
+  the all-files option.
+
 - **Host results:** A full packet roster cancels the launch without charging
   the colony and reports that no packet slot is available. An automatic
   order stays queued without a false queue-completion notice (#148).
