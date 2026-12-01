@@ -323,7 +323,8 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
     `FEnumCalcJettison`. Both signatures come from the debug info and are
     ABI-compatible.
 - `CreateChildWindows` gives the mine pane a temporary size before frame layout.
-- `ScoreXDlg` and `VCRDlg` still pass an unset close result to `EndDialog`.
+- `ScoreXDlg` returns zero when the score dialog closes.
+- `VCRDlg` still passes an unset close result to `EndDialog`.
 
 ## Race-bit masks and sanitizer qualification
 

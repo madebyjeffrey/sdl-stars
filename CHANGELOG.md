@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Closing the score dialog returns a defined modal result.
+
 - Opening a game uses a defined temporary size for the mine pane before the frame lays it out.
 
 - Windows x64 builds require Visual Studio's bundled Clang 22 or newer.
