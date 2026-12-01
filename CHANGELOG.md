@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- A game status change preserves the text and recipient of a message being
+  composed.
+
 - Starting mineral bonuses use aligned temporary storage when generating
   worlds, so packed planet records are safe to access.
 

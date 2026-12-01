@@ -782,11 +782,11 @@ void SetMsgTitle(APPSESSION &app, HWND hwnd) {
     return;
 }
 
-// UpdateMsgTitle refreshes the message window's title bar, as when the
-// game becomes dirty.
+// The compose title shows draft position rather than the game's dirty marker.
+// Rebuilding the composer here would reload its recipient and discard edits.
 void UpdateMsgTitle(APPSESSION &app) {
+    if (app.state.gd.fSendMsgMode) return;
     ControlIO().pfnSetMsgTitle(app, app.lpui->hwndMessage);
-    return;
 }
 
 void ResetMessageInputSession() noexcept { dWheelMessages = 0; }

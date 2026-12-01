@@ -277,6 +277,7 @@ def send_message(app):
     edit = app.wait(parent=pane, controlKindName="edit")
     app.fill(edit, MESSAGE)
     app.wait(parent=pane, controlKindName="edit", text=MESSAGE)
+    assert app.state(recipient)["selected"] == 2, "recipient changed while editing"
     app.click(app.button("Done", pane))
     app.gone(edit)
 

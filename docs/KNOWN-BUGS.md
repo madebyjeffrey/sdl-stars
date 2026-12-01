@@ -727,6 +727,13 @@ and AI-workspace scalars through the existing byte-safe helpers.
 before assigning leftover race points. Record widths and serialized layouts
 are unchanged.
 
+## Message compose state during title refresh — fixed on main
+
+`UpdateMsgTitle` used to rebuild the message composer when the game's dirty
+flag changed. This could clear the draft and reset its recipient to Everybody.
+The composer title displays the draft position. Its fields are loaded when
+entering compose mode or moving between drafts.
+
 ## Host sentinel reads and empty records — fixed on main
 
 `SetVisPFInit` and `FLookupPart` no longer index `rgplr` with the all-player
