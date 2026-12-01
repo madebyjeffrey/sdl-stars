@@ -315,8 +315,10 @@ Both planet variants begin with four bytes:
 
 Detail codes are none=0, minimal=1, obscure=2, some=3, more=4, all=7.
 For `rtPlanetB` the writer maps detail >3 to 4 in a current observation and 3
-in history. `detObscure` current output is temporarily reduced to `detSome`
-without a starbase by `FWriteDataFile`.
+in history. `detObscure` current output is represented as `detSome` without a
+starbase by `PlForDataFile`, called from `FWriteDataFile`'s record writer. The
+2026-11-16 save refactor applies this unchanged encoding rule to a copy; see
+[implementation and test evidence](../docs/SAVE-PIPELINE.md).
 
 After the prefix, decode in order:
 

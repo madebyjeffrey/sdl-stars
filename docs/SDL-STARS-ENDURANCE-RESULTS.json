@@ -1,0 +1,4896 @@
+{
+  "date": "2026-11-23",
+  "platform": "macOS arm64, native Release SDL and command-line host, SDL dummy video and audio, software renderer",
+  "checkout": "66ba0a5ab1b2031d518db376d0e7ff52c89065a0",
+  "worktree": "develop with local modifications",
+  "seed": 2089,
+  "first_year": 2400,
+  "last_year": 4400,
+  "executables_sha256": {
+    "stars-host": "250ff927f20e82c9c9cdf63596627790a0283d0f9141ad7f789f84011fd865d7",
+    "stars-sdl": "257f41d784bb3f13bd5def476081301f9872eb550934269b579e4765c75646e6",
+    "stars-save": "789da7775c17c10fe8fad006c654d73e3611234cb2619450836e65323af4a076"
+  },
+  "method": "Both products receive identical opening saves. The Go save reader compares all 34 decoded files at each checkpoint. A missing SDL state in a checkpoint row means both hosts produced the same game metrics. Laboratory and coverage results apply to these binaries and inputs.",
+  "files_sha256": {
+    "tests/scaffold/endurance.py": "ba8380731f40154aa81832118b69cd70234fb0b064c91ee2eb1decf87a9cbd1b",
+    "tests/scaffold/fixtures/endurance/game.def": "865fe5f2f27f267e33c42629be50f4db135b6f5bfce9efdc46dac0e5b9fb689c",
+    "tests/unit/test_ai_packet_diplomacy.cpp": "5d3951a7af41c597fbd03b378fdbdd30fca89b5fc28d06e76de4f35315895270",
+    "tests/unit/test_race.cpp": "d90cae5b99d93ce4e926eb835c93df70b48537f6b2fbf3769843412e58cf029d",
+    "tests/scaffold/coverage.py": "e3b1845ada31fbd8fc9239615f20a44f6e69d17ded3123f82a1d40f38b3534e7",
+    "Makefile": "ffe84767e60b365e666e353508c7b53eb14a0fb7a45653b73f5538d3dda3df9a",
+    ".github/workflows/regression.yml": "8659f69839c8b30ed1add02779e256f69eb4d48404f00e7e46a51cf462bbaf55"
+  },
+  "campaigns": {
+    "competitive": {
+      "result": "passed",
+      "game_id": 668732002,
+      "opening_host_sha256": "50085f1e857ff984099c1890aa5ad650fcf83eee01edb6390bf8ed925952c62c",
+      "allied_ais": false,
+      "random_events": true,
+      "seats": 16,
+      "planet_count": 128,
+      "roster": [
+        {
+          "seat": 1,
+          "name": "Amaranth",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 2,
+          "name": "Beryl",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 3,
+          "name": "Caldera",
+          "primary_trait": "War Monger",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 4,
+          "name": "Dolomite",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 9,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 5,
+          "name": "Esker",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 6,
+          "name": "Fjord",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 7,
+          "name": "Garnet",
+          "primary_trait": "Packet Physics",
+          "growth_percent": 9,
+          "controller": "Cybertron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 8,
+          "name": "Helix",
+          "primary_trait": "Interstellar Traveler",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 9,
+          "name": "Indigo",
+          "primary_trait": "Alternate Reality",
+          "growth_percent": 9,
+          "controller": "Macinti",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 10,
+          "name": "Jasper",
+          "primary_trait": "Jack of All Trades",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 11,
+          "name": "Kestrel",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 12,
+          "name": "Larch",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 12,
+          "controller": "Turin Drone",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 13,
+          "name": "Mica",
+          "primary_trait": "War Monger",
+          "growth_percent": 12,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 14,
+          "name": "Nacre",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 15,
+          "name": "Onyx",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 16,
+          "name": "Pyrite",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        }
+      ],
+      "checkpoints": [
+        {
+          "turn": 1,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 36,
+            "sum_of_technology_levels": 89,
+            "winners": []
+          }
+        },
+        {
+          "turn": 25,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 102,
+            "fleets": 179,
+            "sum_of_technology_levels": 303,
+            "winners": []
+          }
+        },
+        {
+          "turn": 100,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 113,
+            "fleets": 255,
+            "sum_of_technology_levels": 905,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 250,
+          "matching_files": 34,
+          "unused_storage_warnings": 1,
+          "cli": {
+            "living_players": 12,
+            "players_with_colonies": 8,
+            "owned_planets": 93,
+            "fleets": 346,
+            "sum_of_technology_levels": 1404,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 208,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 750,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 205,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1000,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 203,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1023,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 206,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1024,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 205,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1025,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 207,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1250,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 227,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 211,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1750,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 176,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 1999,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 161,
+            "sum_of_technology_levels": 1479,
+            "winners": []
+          }
+        },
+        {
+          "turn": 2000,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 1,
+            "players_with_colonies": 1,
+            "owned_planets": 62,
+            "fleets": 168,
+            "sum_of_technology_levels": 1479,
+            "winners": [],
+            "lowest_annual_resources": 0
+          }
+        }
+      ],
+      "matching_files_across_15_checkpoints": 510,
+      "files_checked_across_15_checkpoints": 510,
+      "turn_2000": {
+        "living_seats": [
+          7
+        ],
+        "colonies_per_seat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          62,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "technology_per_seat": [
+          88,
+          100,
+          100,
+          86,
+          87,
+          123,
+          156,
+          88,
+          16,
+          78,
+          84,
+          102,
+          97,
+          81,
+          108,
+          85
+        ],
+        "annual_resources_per_seat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          83435,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "research_spending_per_seat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1964,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "cross_host_continuation": {
+        "turn": 2001,
+        "compared_files_per_origin": 34,
+        "matching_files_by_origin": {
+          "host": 34,
+          "desktop": 34
+        }
+      },
+      "failures": []
+    },
+    "allied": {
+      "result": "passed",
+      "game_id": 669021292,
+      "opening_host_sha256": "812f92ad90747675663b43f8a57f985d4c4f68abac6ac88aa37e6f3d81ec913e",
+      "allied_ais": true,
+      "random_events": false,
+      "seats": 16,
+      "planet_count": 128,
+      "roster": [
+        {
+          "seat": 1,
+          "name": "Amaranth",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 2,
+          "name": "Beryl",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 3,
+          "name": "Caldera",
+          "primary_trait": "War Monger",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 4,
+          "name": "Dolomite",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 9,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 5,
+          "name": "Esker",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 6,
+          "name": "Fjord",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 7,
+          "name": "Garnet",
+          "primary_trait": "Packet Physics",
+          "growth_percent": 9,
+          "controller": "Cybertron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 8,
+          "name": "Helix",
+          "primary_trait": "Interstellar Traveler",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 9,
+          "name": "Indigo",
+          "primary_trait": "Alternate Reality",
+          "growth_percent": 9,
+          "controller": "Macinti",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 10,
+          "name": "Jasper",
+          "primary_trait": "Jack of All Trades",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 11,
+          "name": "Kestrel",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 12,
+          "name": "Larch",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 12,
+          "controller": "Turin Drone",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 13,
+          "name": "Mica",
+          "primary_trait": "War Monger",
+          "growth_percent": 12,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 14,
+          "name": "Nacre",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 15,
+          "name": "Onyx",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 16,
+          "name": "Pyrite",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        }
+      ],
+      "checkpoints": [
+        {
+          "turn": 1,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 36,
+            "sum_of_technology_levels": 89,
+            "winners": []
+          }
+        },
+        {
+          "turn": 25,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 96,
+            "fleets": 199,
+            "sum_of_technology_levels": 286,
+            "winners": []
+          }
+        },
+        {
+          "turn": 100,
+          "matching_files": 34,
+          "unused_storage_warnings": 5,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 110,
+            "fleets": 334,
+            "sum_of_technology_levels": 909,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 250,
+          "matching_files": 34,
+          "unused_storage_warnings": 1,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 11,
+            "owned_planets": 83,
+            "fleets": 486,
+            "sum_of_technology_levels": 1353,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 66,
+            "fleets": 470,
+            "sum_of_technology_levels": 1471,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 750,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 76,
+            "fleets": 473,
+            "sum_of_technology_levels": 1519,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1000,
+          "matching_files": 34,
+          "unused_storage_warnings": 1,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 107,
+            "fleets": 623,
+            "sum_of_technology_levels": 1617,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1023,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 107,
+            "fleets": 610,
+            "sum_of_technology_levels": 1619,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1024,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 108,
+            "fleets": 606,
+            "sum_of_technology_levels": 1619,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1025,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 107,
+            "fleets": 626,
+            "sum_of_technology_levels": 1619,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1250,
+          "matching_files": 34,
+          "unused_storage_warnings": 4,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 106,
+            "fleets": 631,
+            "sum_of_technology_levels": 1634,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 106,
+            "fleets": 592,
+            "sum_of_technology_levels": 1637,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1750,
+          "matching_files": 34,
+          "unused_storage_warnings": 1,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 106,
+            "fleets": 601,
+            "sum_of_technology_levels": 1642,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1999,
+          "matching_files": 34,
+          "unused_storage_warnings": 1,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 107,
+            "fleets": 596,
+            "sum_of_technology_levels": 1649,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 2000,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 4,
+            "owned_planets": 106,
+            "fleets": 589,
+            "sum_of_technology_levels": 1649,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 0
+          }
+        }
+      ],
+      "matching_files_across_15_checkpoints": 510,
+      "files_checked_across_15_checkpoints": 510,
+      "turn_2000": {
+        "living_seats": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "colonies_per_seat": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          53,
+          0,
+          50,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "technology_per_seat": [
+          95,
+          118,
+          68,
+          156,
+          92,
+          131,
+          156,
+          59,
+          156,
+          60,
+          78,
+          112,
+          80,
+          95,
+          99,
+          94
+        ],
+        "annual_resources_per_seat": [
+          944,
+          0,
+          0,
+          3832,
+          0,
+          0,
+          73108,
+          0,
+          104763,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "research_spending_per_seat": [
+          143,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1424,
+          0,
+          1108,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "cross_host_continuation": {
+        "turn": 2001,
+        "compared_files_per_origin": 34,
+        "matching_files_by_origin": {
+          "host": 34,
+          "desktop": 34
+        }
+      },
+      "failures": []
+    },
+    "stewardship": {
+      "result": "passed",
+      "game_id": 669288564,
+      "opening_host_sha256": "e88a1376961785c017e55144d68ae04221c661aae1ef6df0deaa7ccc1f763b10",
+      "allied_ais": true,
+      "random_events": false,
+      "seats": 16,
+      "planet_count": 128,
+      "roster": [
+        {
+          "seat": 1,
+          "name": "Amaranth",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 2,
+          "name": "Beryl",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 3,
+          "name": "Caldera",
+          "primary_trait": "War Monger",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 4,
+          "name": "Dolomite",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 5,
+          "name": "Esker",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 6,
+          "name": "Fjord",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 7,
+          "name": "Garnet",
+          "primary_trait": "Packet Physics",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 8,
+          "name": "Helix",
+          "primary_trait": "Interstellar Traveler",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 9,
+          "name": "Indigo",
+          "primary_trait": "Alternate Reality",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 10,
+          "name": "Jasper",
+          "primary_trait": "Jack of All Trades",
+          "growth_percent": 9,
+          "controller": "Housekeeping",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 11,
+          "name": "Kestrel",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 12,
+          "name": "Larch",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 13,
+          "name": "Mica",
+          "primary_trait": "War Monger",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 14,
+          "name": "Nacre",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 15,
+          "name": "Onyx",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 16,
+          "name": "Pyrite",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 12,
+          "controller": "Housekeeping",
+          "difficulty": "Expert"
+        }
+      ],
+      "checkpoints": [
+        {
+          "turn": 1,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 90,
+            "winners": []
+          }
+        },
+        {
+          "turn": 25,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 338,
+            "winners": [],
+            "lowest_annual_resources": 441
+          }
+        },
+        {
+          "turn": 100,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1036,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 944
+          }
+        },
+        {
+          "turn": 250,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1345,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1624,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 750,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1820,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 1000,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1976,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 1023,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1990,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 1024,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1990,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 1025,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 1990,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 946
+          }
+        },
+        {
+          "turn": 1250,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 2110,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 947
+          }
+        },
+        {
+          "turn": 1500,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 2223,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 947
+          }
+        },
+        {
+          "turn": 1750,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 2300,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 947
+          }
+        },
+        {
+          "turn": 1999,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 2365,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 948
+          }
+        },
+        {
+          "turn": 2000,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 50,
+            "sum_of_technology_levels": 2366,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 948
+          }
+        }
+      ],
+      "matching_files_across_15_checkpoints": 510,
+      "files_checked_across_15_checkpoints": 510,
+      "turn_2000": {
+        "living_seats": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "colonies_per_seat": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "technology_per_seat": [
+          123,
+          156,
+          151,
+          151,
+          151,
+          151,
+          156,
+          156,
+          135,
+          156,
+          124,
+          156,
+          150,
+          150,
+          150,
+          150
+        ],
+        "annual_resources_per_seat": [
+          948,
+          1954,
+          1954,
+          1954,
+          1954,
+          1954,
+          3434,
+          3078,
+          1500,
+          2344,
+          956,
+          1868,
+          1868,
+          1868,
+          1868,
+          1868
+        ],
+        "research_spending_per_seat": [
+          948,
+          0,
+          1954,
+          1954,
+          1954,
+          1954,
+          68,
+          0,
+          1500,
+          0,
+          956,
+          0,
+          1868,
+          1868,
+          1868,
+          1868
+        ],
+        "resource_measurement": "Annual production is the resources field in the public score returned to every living player. The player record separately reports resources spent on research last year."
+      },
+      "cross_host_continuation": {
+        "turn": 2001,
+        "compared_files_per_origin": 34,
+        "matching_files_by_origin": {
+          "host": 34,
+          "desktop": 34
+        }
+      },
+      "failures": []
+    },
+    "easy-diagnostic": {
+      "result": "failed",
+      "game_id": 669288564,
+      "opening_host_sha256": "552c54a7ba20e557a76eb9571e80f8d7c6eabfe98253abe83768d125aab47042",
+      "allied_ais": true,
+      "random_events": false,
+      "seats": 16,
+      "planet_count": 128,
+      "roster": [
+        {
+          "seat": 1,
+          "name": "Amaranth",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 2,
+          "name": "Beryl",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 3,
+          "name": "Caldera",
+          "primary_trait": "War Monger",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 4,
+          "name": "Dolomite",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 9,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 5,
+          "name": "Esker",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 9,
+          "controller": "Automitron",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 6,
+          "name": "Fjord",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 9,
+          "controller": "Turin Drone",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 7,
+          "name": "Garnet",
+          "primary_trait": "Packet Physics",
+          "growth_percent": 9,
+          "controller": "Cybertron",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 8,
+          "name": "Helix",
+          "primary_trait": "Interstellar Traveler",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 9,
+          "name": "Indigo",
+          "primary_trait": "Alternate Reality",
+          "growth_percent": 9,
+          "controller": "Macinti",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 10,
+          "name": "Jasper",
+          "primary_trait": "Jack of All Trades",
+          "growth_percent": 9,
+          "controller": "Robotoid",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 11,
+          "name": "Kestrel",
+          "primary_trait": "Hyper-Expansion",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 12,
+          "name": "Larch",
+          "primary_trait": "Super Stealth",
+          "growth_percent": 12,
+          "controller": "Turin Drone",
+          "difficulty": "Expert"
+        },
+        {
+          "seat": 13,
+          "name": "Mica",
+          "primary_trait": "War Monger",
+          "growth_percent": 12,
+          "controller": "Robotoid",
+          "difficulty": "Easy"
+        },
+        {
+          "seat": 14,
+          "name": "Nacre",
+          "primary_trait": "Claim Adjuster",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Standard"
+        },
+        {
+          "seat": 15,
+          "name": "Onyx",
+          "primary_trait": "Inner-Strength",
+          "growth_percent": 12,
+          "controller": "Automitron",
+          "difficulty": "Tough"
+        },
+        {
+          "seat": 16,
+          "name": "Pyrite",
+          "primary_trait": "Space Demolition",
+          "growth_percent": 12,
+          "controller": "Rototill",
+          "difficulty": "Expert"
+        }
+      ],
+      "checkpoints": [
+        {
+          "turn": 1,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 18,
+            "fleets": 36,
+            "sum_of_technology_levels": 89,
+            "winners": []
+          }
+        },
+        {
+          "turn": 25,
+          "matching_files": 34,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 99,
+            "fleets": 198,
+            "sum_of_technology_levels": 282,
+            "winners": [],
+            "lowest_annual_resources": 496
+          }
+        },
+        {
+          "turn": 100,
+          "matching_files": 34,
+          "unused_storage_warnings": 6,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 118,
+            "fleets": 343,
+            "sum_of_technology_levels": 915,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 843
+          }
+        },
+        {
+          "turn": 250,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 91,
+            "fleets": 506,
+            "sum_of_technology_levels": 1422,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 349
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 85,
+            "fleets": 516,
+            "sum_of_technology_levels": 1419,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 500,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 91,
+            "fleets": 538,
+            "sum_of_technology_levels": 1813,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 342
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 91,
+            "fleets": 543,
+            "sum_of_technology_levels": 1823,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 750,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 90,
+            "fleets": 525,
+            "sum_of_technology_levels": 1993,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 399
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 87,
+            "fleets": 535,
+            "sum_of_technology_levels": 1992,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1000,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 98,
+            "fleets": 524,
+            "sum_of_technology_levels": 2124,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 378
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 93,
+            "fleets": 549,
+            "sum_of_technology_levels": 2084,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1023,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 94,
+            "fleets": 538,
+            "sum_of_technology_levels": 2135,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 534
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 98,
+            "fleets": 546,
+            "sum_of_technology_levels": 2094,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1024,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 94,
+            "fleets": 530,
+            "sum_of_technology_levels": 2135,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 533
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 100,
+            "fleets": 541,
+            "sum_of_technology_levels": 2094,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1025,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 89,
+            "fleets": 537,
+            "sum_of_technology_levels": 2136,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 533
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 103,
+            "fleets": 542,
+            "sum_of_technology_levels": 2094,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1250,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 89,
+            "fleets": 561,
+            "sum_of_technology_levels": 2208,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 550
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 97,
+            "fleets": 561,
+            "sum_of_technology_levels": 2170,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1500,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 97,
+            "fleets": 559,
+            "sum_of_technology_levels": 2255,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 492
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 96,
+            "fleets": 574,
+            "sum_of_technology_levels": 2217,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1750,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 97,
+            "fleets": 570,
+            "sum_of_technology_levels": 2289,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 506
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 95,
+            "fleets": 564,
+            "sum_of_technology_levels": 2247,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 1999,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 99,
+            "fleets": 563,
+            "sum_of_technology_levels": 2316,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 506
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 102,
+            "fleets": 582,
+            "sum_of_technology_levels": 2277,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          }
+        },
+        {
+          "turn": 2000,
+          "matching_files": 1,
+          "unused_storage_warnings": 0,
+          "cli": {
+            "living_players": 16,
+            "players_with_colonies": 16,
+            "owned_planets": 95,
+            "fleets": 562,
+            "sum_of_technology_levels": 2317,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 516
+          },
+          "sdl": {
+            "living_players": 16,
+            "players_with_colonies": 15,
+            "owned_planets": 105,
+            "fleets": 576,
+            "sum_of_technology_levels": 2277,
+            "winners": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16
+            ],
+            "lowest_annual_resources": 0
+          }
+        }
+      ],
+      "matching_files_across_15_checkpoints": 114,
+      "files_checked_across_15_checkpoints": 510,
+      "turn_2000": {
+        "living_seats": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "colonies_per_seat": [
+          2,
+          6,
+          2,
+          3,
+          7,
+          12,
+          20,
+          1,
+          11,
+          1,
+          1,
+          5,
+          2,
+          2,
+          10,
+          10
+        ],
+        "technology_per_seat": [
+          84,
+          156,
+          153,
+          156,
+          156,
+          156,
+          156,
+          147,
+          85,
+          156,
+          132,
+          156,
+          156,
+          156,
+          156,
+          156
+        ],
+        "annual_resources_per_seat": [
+          516,
+          10182,
+          1726,
+          5781,
+          5246,
+          20218,
+          28434,
+          1952,
+          3717,
+          2342,
+          894,
+          8378,
+          3172,
+          1772,
+          12699,
+          8417
+        ],
+        "research_spending_per_seat": [
+          121,
+          0,
+          1720,
+          48,
+          60,
+          118,
+          148,
+          1952,
+          590,
+          26,
+          890,
+          36,
+          30,
+          0,
+          44,
+          36
+        ],
+        "sdl": {
+          "living_seats": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "colonies_per_seat": [
+            3,
+            6,
+            3,
+            5,
+            11,
+            12,
+            17,
+            1,
+            6,
+            1,
+            0,
+            5,
+            2,
+            5,
+            17,
+            11
+          ],
+          "technology_per_seat": [
+            99,
+            156,
+            147,
+            156,
+            156,
+            156,
+            156,
+            147,
+            84,
+            156,
+            84,
+            156,
+            156,
+            156,
+            156,
+            156
+          ],
+          "annual_resources_per_seat": [
+            1144,
+            10134,
+            1644,
+            7680,
+            8281,
+            20076,
+            26294,
+            1954,
+            2616,
+            2342,
+            0,
+            8472,
+            3396,
+            1794,
+            12716,
+            6241
+          ],
+          "research_spending_per_seat": [
+            924,
+            68,
+            1595,
+            0,
+            122,
+            50,
+            51,
+            1954,
+            409,
+            0,
+            0,
+            56,
+            41,
+            10,
+            158,
+            118
+          ]
+        }
+      },
+      "cross_host_continuation": {
+        "turn": 2001,
+        "compared_files_per_origin": 34,
+        "matching_files_by_origin": {
+          "host": 34,
+          "desktop": 34
+        }
+      },
+      "failures": [
+        {
+          "turn": 250,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 500,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 750,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1000,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1023,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1024,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1025,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1250,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1500,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1750,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 1999,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 2000,
+          "check": "SDL/CLI comparison"
+        },
+        {
+          "turn": 2001,
+          "check": "cross-host continuation"
+        }
+      ]
+    }
+  },
+  "regressions": {
+    "friendly_offensive_packet": {
+      "issue": 105,
+      "result": "failed on both SDL and command-line host unit builds",
+      "test": "test_ai_packet_diplomacy",
+      "enemy_control": "accepted",
+      "mutual_friend": "accepted",
+      "expected_mutual_friend": "excluded",
+      "campaign_observation": {
+        "turn": 165,
+        "in_flight_packets": 63,
+        "destination_owned_by_friend": 43,
+        "counts_all_packet_purposes": true
+      }
+    },
+    "host_parity": {
+      "issue": 106,
+      "archive": "tests/scaffold/fixtures/endurance-turn100.zip",
+      "archive_sha256": "01a611f35c6eb2fbc7681e94e666b2fc87e75a164b626bf8e160a2da8158906e",
+      "starting_turn": 100,
+      "end_turn": 250,
+      "starting_files": 34,
+      "native_command": "-s2089 -g150 game.hst",
+      "verified_make_target": "test-turn-endurance-parity (now runs the one-turn fixture)",
+      "result": "intermittent",
+      "individual_host_saves_compared": 151,
+      "last_matching_turn": 169,
+      "first_differing_turn": 170,
+      "different_host_saves": 81,
+      "same_engine_repeat_at_250": {
+        "cli": "match",
+        "sdl": "match"
+      },
+      "planet_zero_owners": [
+        {
+          "turn": 168,
+          "cli_owner": null,
+          "sdl_owner": null
+        },
+        {
+          "turn": 169,
+          "cli_owner": "Kestrel",
+          "sdl_owner": "Kestrel"
+        },
+        {
+          "turn": 170,
+          "cli_owner": "Esker",
+          "sdl_owner": "Kestrel"
+        }
+      ],
+      "turn_250": {
+        "cli": {
+          "colonies": 91,
+          "fleets": 506
+        },
+        "sdl": {
+          "colonies": 85,
+          "fleets": 516
+        },
+        "matching_files": 1,
+        "compared_files": 34,
+        "matching_file": "game.xy"
+      },
+      "initial_two_executable_make_runs": [
+        {
+          "result": "failed",
+          "matching_files": 1
+        },
+        {
+          "result": "passed",
+          "matching_files": 34
+        }
+      ],
+      "later_pass_compared_to_earlier_results": "Both later hosts matched the earlier CLI state. SDL produced both observed outcomes from the same archive and binary.",
+      "four_launch_make_run": {
+        "result": "failed",
+        "cli_vs_sdl_matching_files": 1,
+        "matching_files_on_repeat": {
+          "host": 34,
+          "desktop": 34
+        }
+      },
+      "single_year": {
+        "fixture": "tests/scaffold/fixtures/endurance-turn169.zip",
+        "sha256": "865b59f738b675f3d451c92a564e7d7374703851b4d85b43ca54efc5afb4c1ad",
+        "native_command": "-s2089 -g1 game.hst",
+        "start_turn": 169,
+        "end_turn": 170,
+        "independent_sample_planet_zero_owners": {
+          "host": {
+            "Esker": 8,
+            "Kestrel": 0
+          },
+          "desktop": {
+            "Esker": 2,
+            "Kestrel": 6
+          }
+        },
+        "make_target_status": "failed",
+        "first_pair_matching_files": 34,
+        "matching_files_vs_first_at_same_path": {
+          "host": [
+            34,
+            34,
+            34,
+            34,
+            34,
+            34,
+            34
+          ],
+          "desktop": [
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17
+          ]
+        },
+        "make_target_planet_zero_owners": {
+          "host": [
+            "Esker",
+            "Esker",
+            "Esker",
+            "Esker",
+            "Esker",
+            "Esker",
+            "Esker",
+            "Esker"
+          ],
+          "desktop": [
+            "Esker",
+            "Kestrel",
+            "Kestrel",
+            "Kestrel",
+            "Kestrel",
+            "Kestrel",
+            "Kestrel",
+            "Kestrel"
+          ]
+        },
+        "second_make_verification": {
+          "status": "failed",
+          "first_pair_matching_files": 17,
+          "matching_files_vs_first_at_same_path": {
+            "host": [
+              34,
+              34,
+              34,
+              34,
+              34,
+              34,
+              34
+            ],
+            "desktop": [
+              34,
+              17,
+              34,
+              17,
+              34,
+              17,
+              17
+            ]
+          }
+        }
+      }
+    }
+  },
+  "instrumented_coverage": {
+    "scope": "LLVM-mapped owned src/ and compat/win32/ in test-disabled stars-sdl, stars-host and stars-battle-lab",
+    "source_files_verified": 222,
+    "passing_100_turn_campaigns": [
+      "competitive",
+      "allied",
+      "stewardship"
+    ],
+    "matching_files_in_each_handoff": {
+      "competitive": [
+        34,
+        34
+      ],
+      "allied": [
+        34,
+        34
+      ],
+      "stewardship": [
+        34,
+        34
+      ]
+    },
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "thresholds_percent": {
+      "lines": 90,
+      "branches": 80
+    },
+    "metrics": {
+      "lines": {
+        "before": 80324,
+        "after": 80453,
+        "mapped": 91953,
+        "added": 129
+      },
+      "branches": {
+        "before": 46590,
+        "after": 46754,
+        "mapped": 61726,
+        "added": 164
+      },
+      "functions": {
+        "before": 3331,
+        "after": 3332,
+        "mapped": 3601,
+        "added": 1
+      },
+      "regions": {
+        "before": 64372,
+        "after": 64476,
+        "mapped": 75716,
+        "added": 104
+      }
+    },
+    "competitive_verified_through": 500,
+    "method": "Merged the previous passing profile with the three passing 100-turn openings, the competitive game through turn 500, and same-origin turn-2001 continuation controls on both products for each game. Retained only matching LLVM function names, hashes and counter layouts. All 222 source hashes and the three product hashes match the baseline."
+  },
+  "campaign_only_coverage": {
+    "scope": "LLVM-mapped owned src/ and compat/win32/ in test-disabled stars-sdl, stars-host and stars-battle-lab",
+    "denominator": {
+      "lines": 91953,
+      "branches": 61726
+    },
+    "core_denominator": {
+      "lines": 39584,
+      "branches": 25180
+    },
+    "method": "Test-disabled, instrumented products. Per-campaign native counters from creation and all 2,000 generations on both SDL and CLI. Separate profile directories identify fixture setup, native save inspections and both turn-2,001 continuations. The combined row merges positive campaigns at counter level. Each percentage uses the empty instrumented product mapping. No unit tests, other workflows or prior coverage are included.",
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "campaigns": {
+      "competitive": {
+        "runner_status": "passed",
+        "game_id": 672956603,
+        "opening_host_sha256": "a5cef16cef479dd2e2512a9e8bd5f4843efa84a541ead37f3ee6301712295884",
+        "checkpoint_turns": [
+          1,
+          25,
+          100,
+          250,
+          500,
+          750,
+          1000,
+          1023,
+          1024,
+          1025,
+          1250,
+          1500,
+          1750,
+          1999,
+          2000
+        ],
+        "matching_files_across_15_checkpoints": 510,
+        "handoff_matches": {
+          "host": 34,
+          "desktop": 34
+        },
+        "simulation": {
+          "covered": {
+            "lines": 30894,
+            "branches": 16422
+          },
+          "core_covered": {
+            "lines": 25972,
+            "branches": 14301
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 31798,
+            "branches": 16897
+          },
+          "core_covered": {
+            "lines": 26866,
+            "branches": 14764
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 31798,
+            "branches": 16897
+          },
+          "core_covered": {
+            "lines": 26866,
+            "branches": 14764
+          }
+        }
+      },
+      "allied": {
+        "runner_status": "passed",
+        "game_id": 672956603,
+        "opening_host_sha256": "79f0afc2845f7a85bda27312a8b74f803987e12efa70fab36d6c45e9c84a854e",
+        "checkpoint_turns": [
+          1,
+          25,
+          100,
+          250,
+          500,
+          750,
+          1000,
+          1023,
+          1024,
+          1025,
+          1250,
+          1500,
+          1750,
+          1999,
+          2000
+        ],
+        "matching_files_across_15_checkpoints": 510,
+        "handoff_matches": {
+          "host": 34,
+          "desktop": 34
+        },
+        "simulation": {
+          "covered": {
+            "lines": 27332,
+            "branches": 14667
+          },
+          "core_covered": {
+            "lines": 22412,
+            "branches": 12547
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 28428,
+            "branches": 15262
+          },
+          "core_covered": {
+            "lines": 23498,
+            "branches": 13127
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 28428,
+            "branches": 15262
+          },
+          "core_covered": {
+            "lines": 23498,
+            "branches": 13127
+          }
+        }
+      },
+      "stewardship": {
+        "runner_status": "passed",
+        "game_id": 672956603,
+        "opening_host_sha256": "49ba416762ab868057cf9403bcbf5a3ed1248b20d7cfaf566e321c53f124ddb7",
+        "checkpoint_turns": [
+          1,
+          25,
+          100,
+          250,
+          500,
+          750,
+          1000,
+          1023,
+          1024,
+          1025,
+          1250,
+          1500,
+          1750,
+          1999,
+          2000
+        ],
+        "matching_files_across_15_checkpoints": 510,
+        "handoff_matches": {
+          "host": 34,
+          "desktop": 34
+        },
+        "simulation": {
+          "covered": {
+            "lines": 16230,
+            "branches": 7657
+          },
+          "core_covered": {
+            "lines": 11363,
+            "branches": 5547
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 17334,
+            "branches": 8206
+          },
+          "core_covered": {
+            "lines": 12457,
+            "branches": 6081
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 17334,
+            "branches": 8206
+          },
+          "core_covered": {
+            "lines": 12457,
+            "branches": 6081
+          }
+        }
+      },
+      "union": {
+        "simulation": {
+          "covered": {
+            "lines": 31612,
+            "branches": 17060
+          },
+          "core_covered": {
+            "lines": 26690,
+            "branches": 14939
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 32727,
+            "branches": 17672
+          },
+          "core_covered": {
+            "lines": 27795,
+            "branches": 15536
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 32727,
+            "branches": 17672
+          },
+          "core_covered": {
+            "lines": 27795,
+            "branches": 15536
+          }
+        }
+      },
+      "easy-diagnostic": {
+        "runner_status": "passed",
+        "game_id": 673019056,
+        "opening_host_sha256": "5a9903541a1c13a78b913c2ad63518c98595dcb33c45031147b5f2806a185c66",
+        "checkpoint_turns": [
+          1,
+          25,
+          100,
+          250,
+          500,
+          750,
+          1000,
+          1023,
+          1024,
+          1025,
+          1250,
+          1500,
+          1750,
+          1999,
+          2000
+        ],
+        "matching_files_across_15_checkpoints": 510,
+        "handoff_matches": {
+          "host": 34,
+          "desktop": 34
+        },
+        "simulation": {
+          "covered": {
+            "lines": 26789,
+            "branches": 14227
+          },
+          "core_covered": {
+            "lines": 21869,
+            "branches": 12107
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 27885,
+            "branches": 14822
+          },
+          "core_covered": {
+            "lines": 22955,
+            "branches": 12687
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 27885,
+            "branches": 14822
+          },
+          "core_covered": {
+            "lines": 22955,
+            "branches": 12687
+          }
+        }
+      },
+      "all-four": {
+        "simulation": {
+          "covered": {
+            "lines": 31618,
+            "branches": 17092
+          },
+          "core_covered": {
+            "lines": 26696,
+            "branches": 14971
+          }
+        },
+        "through_2000_with_checks": {
+          "covered": {
+            "lines": 32733,
+            "branches": 17704
+          },
+          "core_covered": {
+            "lines": 27801,
+            "branches": 15568
+          }
+        },
+        "with_2001_handoffs": {
+          "covered": {
+            "lines": 32733,
+            "branches": 17704
+          },
+          "core_covered": {
+            "lines": 27801,
+            "branches": 15568
+          }
+        }
+      }
+    },
+    "three_campaigns_through_500": {
+      "lines": 31343,
+      "branches": 16797
+    },
+    "additional_from_turns_501_to_2000": {
+      "lines": 269,
+      "branches": 263
+    }
+  },
+  "player_campaign_coverage": {
+    "date_local": "2026-11-23",
+    "platform": "macOS arm64, LLVM native coverage, SDL dummy video and software rendering",
+    "scope": {
+      "UI": "src/ui/ including the standalone Battle Lab",
+      "Turn generation": "src/core/turn.cpp, src/core/turn2.cpp, src/core/turn3.cpp",
+      "Other game logic": "all other src/core/ mappings, including turn-related helpers"
+    },
+    "method": "Count each mapped product line or branch outcome once across passing campaigns, including product-side setup and native save inspection. Ran all 58 labelled CTest cases on macOS and reused 13 previously validated external gameplay profiles on the same instrumented products. Excluded six failing cases, unit tests and standalone Battle Lab tests. All 222 source hashes and all three product hashes match the previous audit. Filtering to matching LLVM function names, hashes and counter layouts reproduced every per-file line and branch count.",
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "count_pairs": [
+      "covered",
+      "mapped_total"
+    ],
+    "areas": {
+      "endurance_simulation_only": {
+        "UI": {
+          "lines": [
+            1251,
+            37152
+          ],
+          "branches": [
+            303,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            3772,
+            5158
+          ],
+          "branches": [
+            2058,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            22918,
+            34426
+          ],
+          "branches": [
+            12881,
+            21980
+          ]
+        }
+      },
+      "existing_campaign_workflows": {
+        "UI": {
+          "lines": [
+            24223,
+            37152
+          ],
+          "branches": [
+            10724,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            4015,
+            5158
+          ],
+          "branches": [
+            2246,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            27529,
+            34426
+          ],
+          "branches": [
+            15659,
+            21980
+          ]
+        }
+      },
+      "expanded_campaign_workflows": {
+        "UI": {
+          "lines": [
+            27027,
+            37152
+          ],
+          "branches": [
+            12167,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            4326,
+            5158
+          ],
+          "branches": [
+            2427,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            27910,
+            34426
+          ],
+          "branches": [
+            15857,
+            21980
+          ]
+        }
+      },
+      "earlier_full_suite_reference": {
+        "UI": {
+          "lines": [
+            30430,
+            37152
+          ],
+          "branches": [
+            14617,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            4433,
+            5158
+          ],
+          "branches": [
+            2516,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            31261,
+            34426
+          ],
+          "branches": [
+            18192,
+            21980
+          ]
+        }
+      },
+      "first_expanded_campaign_workflows": {
+        "UI": {
+          "lines": [
+            25387,
+            37152
+          ],
+          "branches": [
+            11262,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            4238,
+            5158
+          ],
+          "branches": [
+            2350,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            27728,
+            34426
+          ],
+          "branches": [
+            15742,
+            21980
+          ]
+        }
+      },
+      "after_convoy_expansion": {
+        "UI": {
+          "lines": [
+            26461,
+            37152
+          ],
+          "branches": [
+            11908,
+            21448
+          ]
+        },
+        "Turn generation": {
+          "lines": [
+            4269,
+            5158
+          ],
+          "branches": [
+            2386,
+            3200
+          ]
+        },
+        "Other game logic": {
+          "lines": [
+            27811,
+            34426
+          ],
+          "branches": [
+            15799,
+            21980
+          ]
+        }
+      }
+    },
+    "additional_needed_for_80_percent": {
+      "UI": {
+        "lines": 2695,
+        "branches": 4992
+      },
+      "Turn generation": {
+        "lines": 0,
+        "branches": 133
+      },
+      "Other game logic": {
+        "lines": 0,
+        "branches": 1727
+      }
+    },
+    "expanded_all_product": {
+      "lines": [
+        70137,
+        91953
+      ],
+      "branches": [
+        38140,
+        61726
+      ]
+    },
+    "new_workflows": [
+      "host_cli_colony_landing",
+      "host_cli_fleet_gift",
+      "host_cli_freight_cycle",
+      "host_cli_gate_transit",
+      "host_cli_minefield_campaign",
+      "host_cli_orbital_terraform",
+      "host_cli_remote_mining",
+      "host_cli_salvage_recovery",
+      "ui_harness_campaign_allied_supplies",
+      "ui_harness_campaign_archive",
+      "ui_harness_campaign_battle_plan_keyboard",
+      "ui_harness_campaign_battle_plan_orders",
+      "ui_harness_campaign_convoy",
+      "ui_harness_campaign_endurance_player",
+      "ui_harness_campaign_minefield_orders",
+      "ui_harness_campaign_missed_turn",
+      "ui_harness_campaign_salvage_pickup",
+      "ui_harness_custom_race_campaign",
+      "ui_harness_race_versions",
+      "ui_harness_turn_recovery",
+      "ui_harness_waypoint_fixed",
+      "ui_harness_waypoint_moving"
+    ],
+    "selected_ctest_cases": {
+      "host_cli_score_victory": "passed",
+      "host_cli_freight_cycle": "passed",
+      "host_cli_fleet_gift": "passed",
+      "host_cli_gate_transit": "passed",
+      "host_cli_minefield_campaign": "passed",
+      "host_cli_colony_landing": "passed",
+      "host_cli_salvage_recovery": "passed",
+      "host_cli_orbital_terraform": "passed",
+      "win32_native_tutorial_merge_cycle_dummy": "passed",
+      "ui_harness_campaign_archive": "passed",
+      "ui_harness_turn_recovery": "passed",
+      "ui_harness_race_versions": "passed",
+      "ui_harness_waypoint_fixed": "passed",
+      "ui_harness_waypoint_moving": "passed",
+      "ui_harness_campaign_convoy": "passed",
+      "ui_harness_campaign_allied_supplies": "passed",
+      "ui_harness_campaign_minefield_orders": "passed",
+      "ui_harness_campaign_missed_turn": "failed",
+      "ui_harness_campaign_endurance_player": "passed",
+      "ui_harness_exchange": "passed",
+      "ui_harness_exchange_inbox": "failed",
+      "ui_harness_exchange_second_year": "passed",
+      "ui_harness_exchange_auto_host": "passed",
+      "ui_harness_transport_presets": "passed",
+      "ui_harness_construction": "passed",
+      "ui_harness_interrupted_construction": "passed",
+      "ui_harness_routed_construction": "passed",
+      "ui_harness_route": "passed",
+      "ui_harness_exchange_stale_year": "failed",
+      "ui_harness_campaign_planets": "passed",
+      "ui_harness_campaign_fleets": "passed",
+      "ui_harness_campaign_contacts": "passed",
+      "ui_harness_campaign_battles": "passed",
+      "ui_harness_campaign_replay": "passed",
+      "ui_harness_campaign_technology": "passed",
+      "ui_harness_campaign_scores": "passed",
+      "ui_harness_campaign_score_chart": "failed",
+      "ui_harness_campaign_colony": "passed",
+      "ui_harness_campaign_scanner": "passed",
+      "ui_harness_campaign_layout": "passed",
+      "ui_harness_campaign_survey": "passed",
+      "ui_harness_campaign_reorganize": "passed",
+      "ui_harness_campaign_research": "passed",
+      "ui_harness_campaign_designer": "passed",
+      "ui_harness_campaign_middle_ruler": "failed",
+      "ui_harness_campaign_transfer": "passed",
+      "ui_harness_campaign_exchange_ships": "passed",
+      "ui_harness_campaign_exchange_cargo": "passed",
+      "ui_harness_game": "passed",
+      "ui_harness_multiplayer": "passed",
+      "ui_harness_map_reports": "passed",
+      "ui_harness_save_formats": "passed",
+      "ui_harness_tutorial_assisted": "passed",
+      "ui_harness_custom_race_campaign": "passed",
+      "host_cli_remote_mining": "passed",
+      "ui_harness_campaign_battle_plan_orders": "passed",
+      "ui_harness_campaign_battle_plan_keyboard": "failed",
+      "ui_harness_campaign_salvage_pickup": "passed"
+    },
+    "passing_external_gameplay_groups": [
+      "regression-sdl",
+      "regression-host",
+      "turn-accelerated",
+      "turn-alliances",
+      "turn-dense",
+      "turn-contested",
+      "turn-frontier",
+      "turn-league",
+      "gameplay-json",
+      "gameplay-cbor",
+      "turn-endurance-allied",
+      "turn-endurance-competitive",
+      "turn-endurance-stewardship"
+    ],
+    "reproduced_issues": {
+      "ui_harness_exchange_inbox": 97,
+      "ui_harness_exchange_stale_year": 100,
+      "ui_harness_campaign_score_chart": 99,
+      "ui_harness_campaign_middle_ruler": 101,
+      "ui_harness_campaign_missed_turn": 107,
+      "ui_harness_campaign_battle_plan_keyboard": 108
+    },
+    "outside_campaign_play": {
+      "src/ui/battlelabmain.cpp": {
+        "lines": [
+          0,
+          1454
+        ],
+        "branches": [
+          0,
+          1322
+        ]
+      }
+    },
+    "missed_branch_outcomes_by_function": {
+      "FTutorTaskDone": [
+        293,
+        1244
+      ],
+      "SatisfyOrders": [
+        222,
+        622
+      ],
+      "ClickInShipOrders": [
+        104,
+        180
+      ],
+      "FRunLogRecord": [
+        171,
+        452
+      ],
+      "MoveFleets": [
+        60,
+        272
+      ]
+    },
+    "latest_campaign_expansion": {
+      "cases": {
+        "host_cli_colony_landing": "passed",
+        "host_cli_orbital_terraform": "passed",
+        "host_cli_remote_mining": "passed",
+        "host_cli_salvage_recovery": "passed",
+        "ui_harness_campaign_battle_plan_keyboard": "failed",
+        "ui_harness_campaign_battle_plan_orders": "passed",
+        "ui_harness_campaign_salvage_pickup": "passed",
+        "ui_harness_waypoint_fixed": "passed",
+        "ui_harness_waypoint_moving": "passed"
+      },
+      "same_run_before_all_product": {
+        "lines": [
+          69408,
+          91953
+        ],
+        "branches": [
+          37770,
+          61726
+        ]
+      },
+      "added_by_area": {
+        "UI": {
+          "lines": 566,
+          "branches": 259
+        },
+        "Turn generation": {
+          "lines": 57,
+          "branches": 41
+        },
+        "Other game logic": {
+          "lines": 99,
+          "branches": 58
+        }
+      },
+      "all_product_added": {
+        "lines": 729,
+        "branches": 370
+      },
+      "same_run_comparison": "Reran the original 49 labelled cases. Their UI and both core area measurements match the prior audit. Across the whole product the earlier case set covered 45 fewer lines in compat/win32/src/font.cpp, 18 fewer outcomes there and one fewer in compat/win32/src/edit.cpp than its previous run."
+    },
+    "all_tests_with_campaigns": {
+      "method": "Merged the current passing campaign profile and the previously qualified cumulative full-suite profile on identical instrumented products. The non-campaign tests were not rerun. Matching-function filtering reproduced the per-file counts.",
+      "totals": {
+        "lines": [
+          81035,
+          91953
+        ],
+        "branches": [
+          47107,
+          61726
+        ]
+      },
+      "additional_needed_for_suite_target": {
+        "lines": 1723,
+        "branches": 2274
+      }
+    },
+    "previous_campaign_expansions": [
+      {
+        "cases": {
+          "host_cli_minefield_campaign": "passed",
+          "ui_harness_campaign_allied_supplies": "passed",
+          "ui_harness_campaign_archive": "passed",
+          "ui_harness_campaign_convoy": "passed",
+          "ui_harness_campaign_minefield_orders": "passed",
+          "ui_harness_campaign_missed_turn": "failed",
+          "ui_harness_race_versions": "passed",
+          "ui_harness_turn_recovery": "passed"
+        },
+        "same_run_before_all_product": {
+          "lines": [
+            67964,
+            91953
+          ],
+          "branches": [
+            36864,
+            61726
+          ]
+        },
+        "added_by_area": {
+          "UI": {
+            "lines": 1074,
+            "branches": 646
+          },
+          "Turn generation": {
+            "lines": 31,
+            "branches": 36
+          },
+          "Other game logic": {
+            "lines": 83,
+            "branches": 57
+          }
+        },
+        "all_product_added": {
+          "lines": 1489,
+          "branches": 925
+        }
+      }
+    ]
+  },
+  "turn_generation_expansion": {
+    "date_local": "2026-11-23",
+    "platform": "macOS arm64",
+    "scope": [
+      "src/core/turn.cpp",
+      "src/core/turn2.cpp",
+      "src/core/turn3.cpp"
+    ],
+    "count_pairs": [
+      "covered",
+      "mapped_total"
+    ],
+    "campaign_before": {
+      "lines": [
+        4326,
+        5158
+      ],
+      "branches": [
+        2427,
+        3200
+      ]
+    },
+    "campaign_after": {
+      "lines": [
+        4686,
+        5158
+      ],
+      "branches": [
+        2659,
+        3200
+      ]
+    },
+    "all_tests_before": {
+      "lines": [
+        4606,
+        5158
+      ],
+      "branches": [
+        2644,
+        3200
+      ]
+    },
+    "all_tests_after": {
+      "lines": [
+        4818,
+        5158
+      ],
+      "branches": [
+        2788,
+        3200
+      ]
+    },
+    "campaign_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1790,
+          2016
+        ],
+        "branches": [
+          960,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2083,
+          2247
+        ],
+        "branches": [
+          1174,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          813,
+          895
+        ],
+        "branches": [
+          525,
+          622
+        ]
+      }
+    },
+    "all_tests_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1850,
+          2016
+        ],
+        "branches": [
+          1011,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2151,
+          2247
+        ],
+        "branches": [
+          1248,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          817,
+          895
+        ],
+        "branches": [
+          529,
+          622
+        ]
+      }
+    },
+    "source_sha256": {
+      "src/core/turn.cpp": "bc5b49e4a4f2525a56b81bf7347ad4603c7e0ecc1da628034d095e005f120e5c",
+      "src/core/turn2.cpp": "4dce01a8496546d81b0390784f441278159544e85c96ed45f830e800eddaca03",
+      "src/core/turn3.cpp": "d9029f052908c8dd027e900827457b263d1394ca6b35e89d57b3d1851d1fff2c"
+    },
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "cases_added": {
+      "host_cli_turn_fuel_policy": "passed",
+      "host_cli_turn_optimal_pickup": "failed",
+      "host_cli_turn_cargo_policy": "passed",
+      "host_cli_turn_freight_relay": "passed",
+      "host_cli_turn_named_supplier_wait": "failed",
+      "host_cli_turn_orbital_depot": "passed",
+      "host_cli_turn_wormhole_roundtrip": "passed",
+      "host_cli_turn_convoy_follow": "passed",
+      "host_cli_turn_long_convoy_follow": "failed",
+      "host_cli_turn_fleet_tasks": "passed",
+      "host_cli_turn_gate_network": "passed",
+      "host_cli_turn_scanner_theft": "passed",
+      "host_cli_turn_packet_launch": "passed",
+      "host_cli_turn_packet_arrival": "passed",
+      "host_cli_turn_packet_terraform": "passed",
+      "host_cli_turn_packet_notices": "failed",
+      "host_cli_turn_fleet_repair": "passed",
+      "host_cli_turn_colony_rebuild": "passed",
+      "host_cli_turn_passenger_growth": "passed",
+      "host_cli_turn_recycling": "passed",
+      "host_cli_turn_ground_assault": "passed",
+      "host_cli_turn_crowded_shipyard": "passed",
+      "host_cli_turn_starbase_refits": "passed",
+      "host_cli_turn_shipyard_notices": "failed",
+      "desktop_turn_batch": "passed"
+    },
+    "new_issues": {
+      "host_cli_turn_optimal_pickup": 109,
+      "host_cli_turn_packet_notices": 110,
+      "host_cli_turn_shipyard_notices": 111,
+      "host_cli_turn_long_convoy_follow": 112,
+      "host_cli_turn_named_supplier_wait": 113
+    },
+    "campaign_ctest": {
+      "passed": 72,
+      "failed": 11
+    },
+    "external_gameplay_groups_reused": [
+      "regression-sdl",
+      "regression-host",
+      "turn-accelerated",
+      "turn-alliances",
+      "turn-dense",
+      "turn-contested",
+      "turn-frontier",
+      "turn-league",
+      "gameplay-json",
+      "gameplay-cbor",
+      "turn-endurance-allied",
+      "turn-endurance-competitive",
+      "turn-endurance-stewardship"
+    ],
+    "missing_campaign_outcomes_by_function": {
+      "SatisfyOrders": 97,
+      "ParseCmdLine": 79,
+      "FBuildObject": 47,
+      "FGenerateTurn": 45,
+      "TransferToOthers": 33,
+      "MoveThings": 30,
+      "MoveFleets": 28,
+      "DropColonists": 24,
+      "FTravelThroughMineFields": 23,
+      "Produce": 18,
+      "CBuildProdItem": 16,
+      "UpdateResearchStatus": 13,
+      "CFindTurnsOutstanding": 12,
+      "FRunCmdLine": 12,
+      "VerifyTurns": 11,
+      "MysteryTrader": 6,
+      "RemoteTerraforming": 5,
+      "FQueueColonistDrop": 5,
+      "SweepForMines": 5,
+      "FuelFleets": 4,
+      "ThingDecay": 4,
+      "FSetUpBatchProcessing": 3,
+      "HealShips": 3,
+      "CreateBackupDir": 3,
+      "FCopyCmdPath": 2,
+      "FNextBatchPath": 2,
+      "AutoTerraform": 2,
+      "PlanetaryClimateChange": 2,
+      "UpdatePlayerScores": 2,
+      "BreedColonistsInTransit": 2,
+      "UpdateGuesses": 1,
+      "MeteorStrike": 1,
+      "FPacketDecay": 1,
+      "EnsureAis": 0,
+      "DoOrders": 0,
+      "UpdatePopulations": 0,
+      "MineMinerals": 0,
+      "TossNonAutoBuildItems": 0,
+      "DiscoverNewMinerals": 0,
+      "UnmarkMineFields": 0,
+      "IBestRemoteTerra": 0
+    },
+    "outcome_inventory": "SDL-STARS-TURN-OUTCOMES.csv"
+  },
+  "turn_generation_followup": {
+    "date_local": "2026-11-23",
+    "platform": "macOS arm64",
+    "scope": [
+      "src/core/turn.cpp",
+      "src/core/turn2.cpp",
+      "src/core/turn3.cpp"
+    ],
+    "count_pairs": [
+      "covered",
+      "mapped_total"
+    ],
+    "campaign_before": {
+      "lines": [
+        4686,
+        5158
+      ],
+      "branches": [
+        2659,
+        3200
+      ]
+    },
+    "campaign_after": {
+      "lines": [
+        4783,
+        5158
+      ],
+      "branches": [
+        2742,
+        3200
+      ]
+    },
+    "all_tests_before": {
+      "lines": [
+        4818,
+        5158
+      ],
+      "branches": [
+        2788,
+        3200
+      ]
+    },
+    "all_tests_after": {
+      "lines": [
+        4897,
+        5158
+      ],
+      "branches": [
+        2857,
+        3200
+      ]
+    },
+    "campaign_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1821,
+          2016
+        ],
+        "branches": [
+          995,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2123,
+          2247
+        ],
+        "branches": [
+          1203,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          839,
+          895
+        ],
+        "branches": [
+          544,
+          622
+        ]
+      }
+    },
+    "all_tests_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1881,
+          2016
+        ],
+        "branches": [
+          1045,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2176,
+          2247
+        ],
+        "branches": [
+          1265,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          840,
+          895
+        ],
+        "branches": [
+          547,
+          622
+        ]
+      }
+    },
+    "cases_added": {
+      "host_cli_turn_bulk_freight": "passed",
+      "host_cli_turn_bulk_threshold": "failed",
+      "host_cli_turn_terraform_queue": "passed",
+      "host_cli_turn_standing_production": "passed",
+      "host_cli_turn_colony_templates": "passed",
+      "host_cli_turn_mine_schedule": "passed",
+      "host_cli_turn_mine_notices": "failed",
+      "host_cli_turn_mine_detonation": "passed",
+      "host_cli_turn_gift_capacity": "passed",
+      "host_cli_turn_packet_immunity": "passed",
+      "host_cli_turn_route_handoff": "passed",
+      "host_cli_turn_contested_settlement": "passed",
+      "host_cli_turn_settlement_casualties": "failed",
+      "host_cli_turn_submission_receipts": "passed",
+      "host_cli_turn_draft_submission": "failed",
+      "host_cli_turn_foreign_submission": "failed",
+      "host_cli_turn_elimination_receipt": "passed",
+      "host_cli_turn_eliminated_submission": "failed"
+    },
+    "new_issues": {
+      "host_cli_turn_mine_notices": 114,
+      "host_cli_turn_draft_submission": 115,
+      "host_cli_turn_foreign_submission": 116,
+      "host_cli_turn_eliminated_submission": 117,
+      "host_cli_turn_bulk_threshold": 118,
+      "host_cli_turn_settlement_casualties": 119
+    },
+    "campaign_ctest": {
+      "passed": 84,
+      "failed": 17
+    },
+    "source_sha256": {
+      "src/core/turn.cpp": "bc5b49e4a4f2525a56b81bf7347ad4603c7e0ecc1da628034d095e005f120e5c",
+      "src/core/turn2.cpp": "4dce01a8496546d81b0390784f441278159544e85c96ed45f830e800eddaca03",
+      "src/core/turn3.cpp": "d9029f052908c8dd027e900827457b263d1394ca6b35e89d57b3d1851d1fff2c"
+    },
+    "test_source_sha256": {
+      "tests/scaffold/turn_campaigns.py": "2a55afbdb9a33fea6915f0f5a1862e207b726b1288508a072c888f799349ee5c",
+      "tests/scaffold/turn_industry.py": "caf9cebe81a58bbff81a0a8ae79ce3d09ccd6e55cbc271a20624574d9811de6c",
+      "tests/scaffold/turn_readiness.py": "494bf7e1932aa9397d00d4963c79edfbf09ab559fcee1381fb460c93ef3f480a",
+      "tests/scaffold/turn_specialist.py": "738f08f12d89d0b86b31557facad2d4d0a8323281be81214fd6e61ef1e954961"
+    },
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "missing_campaign_outcomes_by_function": {
+      "ParseCmdLine": 79,
+      "SatisfyOrders": 78,
+      "FGenerateTurn": 44,
+      "FBuildObject": 40,
+      "TransferToOthers": 33,
+      "MoveFleets": 28,
+      "Produce": 18,
+      "MoveThings": 16,
+      "FTravelThroughMineFields": 16,
+      "UpdateResearchStatus": 13,
+      "FRunCmdLine": 11,
+      "CBuildProdItem": 9,
+      "DropColonists": 9,
+      "CFindTurnsOutstanding": 8,
+      "MysteryTrader": 6,
+      "RemoteTerraforming": 5,
+      "FQueueColonistDrop": 5,
+      "SweepForMines": 5,
+      "FuelFleets": 4,
+      "ThingDecay": 4,
+      "VerifyTurns": 3,
+      "FSetUpBatchProcessing": 3,
+      "HealShips": 3,
+      "CreateBackupDir": 3,
+      "FCopyCmdPath": 2,
+      "FNextBatchPath": 2,
+      "AutoTerraform": 2,
+      "PlanetaryClimateChange": 2,
+      "UpdatePlayerScores": 2,
+      "BreedColonistsInTransit": 2,
+      "UpdateGuesses": 1,
+      "MeteorStrike": 1,
+      "FPacketDecay": 1,
+      "EnsureAis": 0,
+      "DoOrders": 0,
+      "UpdatePopulations": 0,
+      "MineMinerals": 0,
+      "TossNonAutoBuildItems": 0,
+      "DiscoverNewMinerals": 0,
+      "UnmarkMineFields": 0,
+      "IBestRemoteTerra": 0
+    },
+    "new_campaign_outcomes_by_function": {
+      "SatisfyOrders": 19,
+      "DropColonists": 15,
+      "MoveThings": 14,
+      "VerifyTurns": 8,
+      "FTravelThroughMineFields": 7,
+      "CBuildProdItem": 7,
+      "FBuildObject": 7,
+      "CFindTurnsOutstanding": 4,
+      "FGenerateTurn": 1,
+      "FRunCmdLine": 1
+    },
+    "outcome_inventory": "SDL-STARS-TURN-OUTCOMES.csv",
+    "verification": {
+      "new_cases_debug_and_instrumented": {
+        "passed": 12,
+        "failed": 6
+      },
+      "prior_registered_campaigns_reused": 83,
+      "external_gameplay_groups_reused": [
+        "regression-sdl",
+        "regression-host",
+        "turn-accelerated",
+        "turn-alliances",
+        "turn-dense",
+        "turn-contested",
+        "turn-frontier",
+        "turn-league",
+        "gameplay-json",
+        "gameplay-cbor",
+        "turn-endurance-allied",
+        "turn-endurance-competitive",
+        "turn-endurance-stewardship"
+      ],
+      "previous_passing_all_types_profile_reused": true,
+      "failed_cases_contribute": false,
+      "matched_product_binaries": 3,
+      "matched_source_files": 222,
+      "clean_product_counter_layout_crosscheck": true,
+      "native_fixture_comparisons": 519,
+      "unused_storage_warnings": 29,
+      "native_differences": 0,
+      "tutorial": [
+        2,
+        2
+      ],
+      "sdl_unit_targets": [
+        18,
+        20
+      ],
+      "unit_issue_numbers": [
+        98,
+        105
+      ]
+    }
+  },
+  "satisfy_orders_expansion": {
+    "date_local": "2026-11-23",
+    "platform": "macOS arm64",
+    "source": "src/core/turn3.cpp",
+    "function": "SatisfyOrders",
+    "count_pairs": [
+      "covered",
+      "mapped_total"
+    ],
+    "campaign_before": {
+      "lines": [
+        839,
+        895
+      ],
+      "branches": [
+        544,
+        622
+      ]
+    },
+    "campaign_after": {
+      "lines": [
+        869,
+        895
+      ],
+      "branches": [
+        589,
+        622
+      ]
+    },
+    "all_tests_before": {
+      "lines": [
+        840,
+        895
+      ],
+      "branches": [
+        547,
+        622
+      ]
+    },
+    "all_tests_after": {
+      "lines": [
+        869,
+        895
+      ],
+      "branches": [
+        589,
+        622
+      ]
+    },
+    "turn_generation": {
+      "campaign_before": {
+        "lines": [
+          4783,
+          5158
+        ],
+        "branches": [
+          2742,
+          3200
+        ]
+      },
+      "campaign_after": {
+        "lines": [
+          4813,
+          5158
+        ],
+        "branches": [
+          2788,
+          3200
+        ]
+      },
+      "all_tests_before": {
+        "lines": [
+          4897,
+          5158
+        ],
+        "branches": [
+          2857,
+          3200
+        ]
+      },
+      "all_tests_after": {
+        "lines": [
+          4926,
+          5158
+        ],
+        "branches": [
+          2900,
+          3200
+        ]
+      }
+    },
+    "campaign_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1821,
+          2016
+        ],
+        "branches": [
+          996,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2123,
+          2247
+        ],
+        "branches": [
+          1203,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          869,
+          895
+        ],
+        "branches": [
+          589,
+          622
+        ]
+      }
+    },
+    "all_tests_files": {
+      "src/core/turn.cpp": {
+        "lines": [
+          1881,
+          2016
+        ],
+        "branches": [
+          1046,
+          1211
+        ]
+      },
+      "src/core/turn2.cpp": {
+        "lines": [
+          2176,
+          2247
+        ],
+        "branches": [
+          1265,
+          1367
+        ]
+      },
+      "src/core/turn3.cpp": {
+        "lines": [
+          869,
+          895
+        ],
+        "branches": [
+          589,
+          622
+        ]
+      }
+    },
+    "cases_added": {
+      "host_cli_turn_depleted_fleets": "passed",
+      "host_cli_turn_colony_equipment": "passed",
+      "host_cli_turn_miner_rendezvous": "passed",
+      "host_cli_turn_merge_targets": "passed",
+      "host_cli_turn_gift_recipients": "passed",
+      "host_cli_turn_orbital_suppliers": "passed",
+      "host_cli_turn_mined_cargo_balance": "failed",
+      "host_cli_turn_freight_constraints": "passed",
+      "host_cli_turn_field_capacity": "passed",
+      "host_cli_turn_last_field_slot": "failed",
+      "host_cli_turn_retired_supplier": "failed",
+      "host_cli_turn_tanker_release": "passed",
+      "host_cli_turn_tanker_shortfall": "failed",
+      "host_cli_turn_fuel_and_dunnage": "passed",
+      "host_cli_turn_delayed_salvage": "passed",
+      "host_cli_turn_trader_recycling": "passed",
+      "host_cli_turn_battle_orders": "passed",
+      "host_cli_turn_battle_delay_notice": "failed",
+      "host_cli_turn_mining_fuel": "passed",
+      "host_cli_turn_dispatch_ledger": "passed",
+      "host_cli_turn_dispatch_amount": "failed",
+      "host_cli_turn_scout_recycling": "passed",
+      "host_cli_turn_merge_after_departure": "passed",
+      "host_cli_turn_dispatch_after_resupply": "passed"
+    },
+    "new_issues": {
+      "host_cli_turn_mined_cargo_balance": 120,
+      "host_cli_turn_last_field_slot": 121,
+      "host_cli_turn_retired_supplier": 122,
+      "host_cli_turn_battle_delay_notice": 123,
+      "host_cli_turn_dispatch_amount": 124
+    },
+    "existing_issue_reproduced": {
+      "host_cli_turn_tanker_shortfall": 113
+    },
+    "campaign_ctest": {
+      "passed": 102,
+      "failed": 23
+    },
+    "source_sha256": {
+      "src/core/turn.cpp": "bc5b49e4a4f2525a56b81bf7347ad4603c7e0ecc1da628034d095e005f120e5c",
+      "src/core/turn2.cpp": "4dce01a8496546d81b0390784f441278159544e85c96ed45f830e800eddaca03",
+      "src/core/turn3.cpp": "d9029f052908c8dd027e900827457b263d1394ca6b35e89d57b3d1851d1fff2c"
+    },
+    "test_source_sha256": {
+      "tests/scaffold/waypoint_resolution.py": "d2f61ace0ccfb68caaaf95c639438a160dfa64f9de7c636a88041da4928c33cc"
+    },
+    "product_sha256": {
+      "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+      "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+      "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+    },
+    "outcome_inventory": "SDL-STARS-TURN-OUTCOMES.csv",
+    "new_campaign_outcomes_by_function": {
+      "SatisfyOrders": 45,
+      "MoveFleets": 1
+    },
+    "remaining_resolver_outcomes_by_context": {
+      "Missing records, saved references or allocation failure": [
+        [
+          99,
+          17,
+          "true"
+        ],
+        [
+          118,
+          72,
+          "false"
+        ],
+        [
+          169,
+          33,
+          "true"
+        ],
+        [
+          189,
+          53,
+          "true"
+        ],
+        [
+          190,
+          29,
+          "false"
+        ],
+        [
+          554,
+          25,
+          "true"
+        ],
+        [
+          554,
+          81,
+          "true"
+        ],
+        [
+          554,
+          81,
+          "false"
+        ],
+        [
+          740,
+          25,
+          "true"
+        ],
+        [
+          779,
+          29,
+          "true"
+        ],
+        [
+          799,
+          25,
+          "true"
+        ],
+        [
+          799,
+          41,
+          "true"
+        ],
+        [
+          836,
+          25,
+          "true"
+        ]
+      ],
+      "Transfer action, target type or resolver pass": [
+        [
+          120,
+          29,
+          "false"
+        ],
+        [
+          209,
+          37,
+          "true"
+        ],
+        [
+          214,
+          37,
+          "false"
+        ],
+        [
+          219,
+          29,
+          "true"
+        ],
+        [
+          247,
+          37,
+          "true"
+        ],
+        [
+          262,
+          37,
+          "true"
+        ],
+        [
+          268,
+          29,
+          "true"
+        ],
+        [
+          322,
+          37,
+          "true"
+        ],
+        [
+          338,
+          49,
+          "false"
+        ],
+        [
+          414,
+          37,
+          "true"
+        ]
+      ],
+      "Fuel calculation, capacity and routing": [
+        [
+          333,
+          51,
+          "true"
+        ],
+        [
+          398,
+          83,
+          "true"
+        ],
+        [
+          403,
+          41,
+          "true"
+        ],
+        [
+          471,
+          33,
+          "true"
+        ],
+        [
+          500,
+          38,
+          "true"
+        ],
+        [
+          514,
+          37,
+          "true"
+        ],
+        [
+          760,
+          65,
+          "true"
+        ]
+      ],
+      "Recycler ownership or task completion": [
+        [
+          661,
+          53,
+          "false"
+        ],
+        [
+          726,
+          60,
+          "false"
+        ]
+      ],
+      "Seen only during the failing remote-miner cargo campaign": [
+        [
+          369,
+          45,
+          "false"
+        ]
+      ]
+    },
+    "remaining_outcome_fields": [
+      "line",
+      "column",
+      "outcome"
+    ],
+    "resolver_outcomes_observed_only_in_new_failing_cases": {
+      "host_cli_turn_mined_cargo_balance": [
+        [
+          369,
+          45,
+          "false"
+        ]
+      ]
+    },
+    "verification": {
+      "new_cases_debug_and_instrumented": {
+        "passed": 18,
+        "failed": 6
+      },
+      "prior_registered_campaigns_reused": 101,
+      "external_gameplay_groups_reused": [
+        "regression-sdl",
+        "regression-host",
+        "turn-accelerated",
+        "turn-alliances",
+        "turn-dense",
+        "turn-contested",
+        "turn-frontier",
+        "turn-league",
+        "gameplay-json",
+        "gameplay-cbor",
+        "turn-endurance-allied",
+        "turn-endurance-competitive",
+        "turn-endurance-stewardship"
+      ],
+      "previous_passing_all_types_profile_reused": true,
+      "failed_cases_contribute": false,
+      "matched_product_binaries": 3,
+      "matched_source_files": 222,
+      "clean_product_counter_layout_crosscheck": true,
+      "native_fixture_comparisons": 519,
+      "unused_storage_warnings": 29,
+      "native_differences": 0,
+      "tutorial": [
+        2,
+        2
+      ],
+      "sdl_unit_targets": [
+        18,
+        20
+      ],
+      "unit_issue_numbers": [
+        98,
+        105
+      ]
+    }
+  }
+}

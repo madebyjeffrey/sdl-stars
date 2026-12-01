@@ -1,5 +1,10 @@
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
 // Bounded views must never read a C-string terminator outside their slice.
-#include "encoding.h"
+import stars.encoding;
 #include <cstdio>
 #include <cstring>
 #include <type_traits>

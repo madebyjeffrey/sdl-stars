@@ -1,6 +1,6 @@
 #ifndef STARS_CATALOG_FIXTURE_H
 #define STARS_CATALOG_FIXTURE_H
-#include "common.h"
+import stars.core;
 static_assert(iarmorCount == 12, "model identity iarmorCount");
 static_assert(iarmorDepletedNeutronium == 7, "model identity iarmorDepletedNeutronium");
 static_assert(iarmorFieldedKelarium == 6, "model identity iarmorFieldedKelarium");

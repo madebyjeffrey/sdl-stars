@@ -1,4 +1,14 @@
-#include <windows.h>
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.win32;
 #include <limits>
 using namespace win32;
 using APPMSG = win32::MSG;

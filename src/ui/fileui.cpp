@@ -1,14 +1,34 @@
-#include "win.h"
-#include "callbackcontext.h"
-#include "appstate.h"
-#include "uistate.h"
-#include "control_io.h"
-#include "profile_text_io.h"
-#include "text_io.h"
-#include "record_io.h"
-#include "desktop_choice_io.h"
-#include "filefamily.h"
-#include "fileio.h"
+#include <io.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.errors;
+import stars.core;
+import stars.win32;
 
 INT_PTR  AskSaveDialog(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     APPSESSION &app = AppCompatCallbackContext();
@@ -42,36 +62,9 @@ void PromptSaveGame(APPSESSION &app) {
     fRet = ControlIO().pfnDialogBox(app.lpui->hInst, !app.state.game.fSinglePlr ? win32::MAKEINTRESOURCE(IDD_SAVE_TURN1) : win32::MAKEINTRESOURCE(IDD_SAVE_TURN2), app.lpui->hwndFrame, DesktopChoiceIO().pfnAskSaveDialog, 0);
     if (fRet == 1 || fRet == -1) {
         app.state.gd.fSubmit = fRet == -1;
-        FWriteLogFile(app, app.state.szBase, app.state.idPlayer);
-        FWriteHistFile(app, app.state.idPlayer);
+        FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer);
     }
     return;
-}
-
-static bool FWritePlayerFiles(APPSESSION &app) {
-    const auto iPlayer = app.state.idPlayer;
-    SetSzWorkFromDt(app, dtLog, iPlayer);
-    {
-        NATIVEFAMILY family(app.state.szBase);
-        if (family) {
-            if (FWriteLogFile(app, app.state.szBase, iPlayer) && FWriteHistFile(app, iPlayer)) {
-                if (family.Commit()) return true;
-            } else if (family.Rollback()) {
-                // The failing writer has already reported its error.
-                return false;
-            }
-        } else {
-            // A blocked destination can prevent the journal from starting.
-            // Report that path, with the orders path as the default.
-            for (const auto dt : {dtHist, dtLog}) {
-                SetSzWorkFromDt(app, dt, iPlayer);
-                const auto info = IGetNativeFileInfo(app.state.szWork, NATIVELINKMODE::inspect);
-                if (info && !info->fRegular) break;
-            }
-        }
-    }
-    FileError(app, idsErrorWritingFile);
-    return false;
 }
 
 std::int16_t FCanLeaveCurrentGame(APPSESSION &app) {
@@ -87,7 +80,7 @@ std::int16_t FCanLeaveCurrentGame(APPSESSION &app) {
         fSubmitSav = app.state.gd.fSubmit;
         fWriteTurnNumSav = app.state.gd.fWriteTurnNum;
         app.state.gd.fSubmit = fRet == -1;
-        if (!FWritePlayerFiles(app)) {
+        if (!FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer)) {
             app.state.gd.fSubmit = fSubmitSav;
             app.state.gd.fWriteTurnNum = fWriteTurnNumSav;
             /* The orders writer clears dirty before the history save. */

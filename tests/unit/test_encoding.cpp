@@ -1,15 +1,34 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
-#include "control_io.h"
-#include "reportui.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 [[maybe_unused]] static char szTestLiteral1[] = "\x5cw \x5ci \x5cu";
 [[maybe_unused]] static char szTestLiteral2[] = "\x5ch";
 #include "stars_test.h"
-#include "text_io.h"
 #include <iterator>
 #include "version.h"
 #include <limits>
@@ -191,6 +210,49 @@ static void TestMessageGrammar(void) {
     TEST_CHECK(std::string_view(PszFormatString(app, "\\f|\\t|\\r", std::span<const std::int16_t>{rgParams}).data()) == "Game.hst|Game.hst|Game.h0");
 }
 
+// These are catalog messages players receive. Winner masks, foreign designs
+// and packet origins must each consume the correct parameters.
+static void TestCampaignMessages(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    const char *rgszAI[] = {"#1 4", "#2 4", "#3 4"};
+    const char *rgszName[] = {"Echo", "Lyra", "Orion", "Pavo"};
+    const char *rgszPlural[] = {"Echoes", "Lyrans", "Orions", "Pavans"};
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("campaign_messages", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, rgszAI, 3));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    app.state.idPlayer = 0;
+    app.state.rgidPlan[0] = 0; // The first catalog planet is 007.
+    for (int i = 0; i < 4; ++i) {
+        CchCopyUtf8(std::span{app.state.rgplr[i].szName}, rgszName[i]);
+        CchCopyUtf8(std::span{app.state.rgplr[i].szNames}, rgszPlural[i]);
+    }
+    for (const auto &[mask, names] : std::array<std::pair<int16_t, const char *>, 3>{{
+             {8, "the Pavans"}, {6, "the Lyrans and the Orions"}, {11, "the Echoes, the Lyrans and the Pavans"}}}) {
+        const auto text = PszFormatMessage(app, idmForcesHaveDeclaredWinnerGameAdvisedAccept, std::span{&mask, 1});
+        TEST_CHECK(std::string_view{text.data()} == "The forces of " + std::string(names) +
+                   " have been declared the winner of this game. You are advised to accept their supremacy, though you may continue the fight.");
+    }
+    for (int16_t iOwner : {0, 1}) {
+        const int16_t rgParams[] = {0, 123, 0, iOwner, 5};
+        const auto text = PszFormatMessage(app, idmBombardedKtMineralPacketColonistsKilledCollision, rgParams);
+        const std::string origin = iOwner == 0 ? "" : " of Lyra origin";
+        TEST_CHECK(std::string_view{text.data()} == "007 was bombarded with a 123kT mineral packet" + origin +
+                   ". 500 of your colonists were killed by the collision.");
+    }
+    CchCopyUtf8(std::span{app.state.rglpshdefSB[1][0].hul.szClass}, "Orbital Ω");
+    const int16_t rgBattle[] = {-1, 0, 48, 5, 0};
+    const auto battle = PszFormatMessage(app, idmBattleTookPlaceDestroyedKillingColonistsBargain, rgBattle);
+    TEST_CHECK_(std::string_view{battle.data()} ==
+                "A battle took place at 007. You destroyed the Lyra Orbital Ω killing 500 of their colonists in the bargain.", "%s", battle.data());
+}
+
 static void TestMessageInputBounds(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
@@ -221,6 +283,51 @@ static void TestMessageInputBounds(void) {
     TEST_CHECK(std::string_view(PszFormatString(app, "\\i|\\i", std::span<const std::int16_t>{rgParams}).data()) == "42|-3");
     TEST_CHECK(std::string_view(PszFormatString(app, "\\f|\\t|\\r", {}).data()) == "Game.x1|Game.m1|Game.h1");
     TEST_CHECK(std::string_view(PszFormatString(app, "a\\Xb\\q", {}).data()) == "abq");
+}
+
+static void TestMessageFilterGroups(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    std::vector<std::vector<MessageId>> groups = {
+        {idmHaveBuiltFactory, idmHaveBuiltFactories}, {idmHaveBuiltMine, idmHaveBuiltMines},
+        {idmHaveBuiltDefenseOutpost, idmHaveBuiltDefenseOutposts}, {idmStarbaseHasBuiltNew, idmStarbaseHasBuiltNewShips},
+        {idmSuccessfullyTransferred, idmSuccessfullyTransferred2}, {idmSuccessfullyReceived, idmSuccessfullyReceived2},
+        {idmAttemptedTransferSuccessfullyReceived, idmAttemptedTransferColonistsSuccessfullyReceivedRe},
+        {idmReceivedHoweverSentRemainderLostSpace, idmReceivedHoweverColonistsSentRemainsOtherColonist},
+        {idmAttemptedTransferNoneSuccessfullyReceived, idmAttemptedTransferNoneColonistsSuccessfullyReceiv},
+        {idmAttemptedReceiveHoweverLostDeepSpace, idmAttemptedReceiveHoweverNoneColonistsSuccessfully},
+        {idmHasLoaded2, idmHasBeamed3}, {idmHaveReceivedOneBattleRecordingYear}};
+    const struct { MessageId first, last; } ranges[] = {
+        {idmHasLoaded, idmHasBeamed2},
+        {idmHasBombedKillingColonists, idmHasBombedKillingColonistsDestroyingDefensesFacto},
+        {idmHasBombedKillingColonists2, idmHasBombedKillingColonistsDestroyingDefensesFacto3},
+        {idmBattleTookPlaceDestroyedTakingDamage, idmBattleTookPlaceInvolvingRacesLostForces2}};
+    TEST_ASSERT(FStarsTestInit(app));
+    for (const auto &range : ranges) {
+        auto &group = groups.emplace_back();
+        for (int id = range.first; id <= range.last; ++id) group.push_back(static_cast<MessageId>(id));
+    }
+    for (const auto &group : groups) {
+        for (MessageId id : group) {
+            TEST_CASE_("message %d", static_cast<int>(id));
+            // Preserve unrelated user preferences, including unrelated bits in the same byte.
+            std::ranges::fill(app.state.bitfMsgFiltered, 0xa5);
+            auto expected = std::to_array(app.state.bitfMsgFiltered);
+            for (bool fSet : {true, true, false, false}) {
+                for (MessageId related : group) {
+                    auto &bits = expected[related / 8];
+                    const auto mask = 1u << (related % 8);
+                    bits = static_cast<std::uint8_t>(fSet ? bits | mask : bits & ~mask);
+                }
+                SetFilteringGroups(app, id, fSet);
+                TEST_CHECK(std::ranges::equal(app.state.bitfMsgFiltered, expected));
+            }
+        }
+    }
 }
 
 static std::array<char, cchCatalogText> PszTestCatalog(APPSESSION &, StringId) {
@@ -635,7 +742,9 @@ static void TestScannerSnapshotUtf8(void) {
 }
 #endif
 
-TEST_LIST = {{"message inputs respect non-NUL views and exact readonly parameter spans", TestMessageInputBounds}, {"message grammar retains parameter consumption and readonly bytes", TestMessageGrammar}, {"decoded messages match all source bytes and cache effects", TestMessageCatalogBytes}, {"message and version text retain buffer and queue contracts", TestMessageAndVersionText}, {"strict UTF-8 append fits atomically within its span", TestStrictAppend}, {"definition line variants preserve creation and source bytes", TestDefinitionLineVariants}, {"formatted text stays bounded and preserves UTF-8", TestFormattedTextBounds},
+TEST_LIST = {{"each message filter sets and clears exactly its related events", TestMessageFilterGroups},
+             {"campaign messages render winners, packet casualties and foreign starbases", TestCampaignMessages},
+             {"message inputs respect non-NUL views and exact readonly parameter spans", TestMessageInputBounds}, {"message grammar retains parameter consumption and readonly bytes", TestMessageGrammar}, {"decoded messages match all source bytes and cache effects", TestMessageCatalogBytes}, {"message and version text retain buffer and queue contracts", TestMessageAndVersionText}, {"strict UTF-8 append fits atomically within its span", TestStrictAppend}, {"definition line variants preserve creation and source bytes", TestDefinitionLineVariants}, {"formatted text stays bounded and preserves UTF-8", TestFormattedTextBounds},
              {"catalog values survive subsequent lookups", TestCatalogOwnership},
              {"decoded catalog matches every source byte", TestCatalogBytes},
              {"environment labels contain UTF-8 units", TestEnvironmentText},

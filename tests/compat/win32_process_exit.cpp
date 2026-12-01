@@ -1,6 +1,20 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* WinMain has already released game state: final cleanup must not call it. */
-#include <windows.h>
-#include <stars_compat.h>
+import stars.win32;
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include "../../res/resource.h"

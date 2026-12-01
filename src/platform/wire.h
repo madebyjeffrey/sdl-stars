@@ -1,11 +1,13 @@
 #ifndef STARS_WIRE_H
 #define STARS_WIRE_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <span>
+#endif
 
 // Borrow bytes only for the lifetime of this operation. Each failed primitive
 // leaves its cursor and output unchanged; no native object layout is a codec.

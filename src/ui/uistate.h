@@ -2,8 +2,10 @@
 #define STARS_UISTATE_H
 #include "win.h"
 #include "appstate.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <array>
 #include <cstddef>
+#endif
 
 static_assert(alignof(TILE) >= alignof(TILEDRAWPROC) && offsetof(TILE, pfn) % alignof(TILEDRAWPROC) == 0,
                "Tile callback pointers require native alignment");
@@ -179,7 +181,6 @@ struct APPUISTATE {
     alignas(std::max_align_t) POINT16        ptStickyHostModeDlg = {.x = -1, .y = -1};
     alignas(std::max_align_t) POINT16        ptStickyMergeFleetsDlg = {.x = -1, .y = -1};
     alignas(std::max_align_t) POINT16        ptStickyNewDlg = {.x = -1, .y = -1};
-    alignas(std::max_align_t) POINT16        ptStickyPrintMapDlg = {.x = -1, .y = -1};
     alignas(std::max_align_t) POINT16        ptStickyProduceDlg = {.x = -1, .y = -1};
     alignas(std::max_align_t) POINT16        ptStickyRaceDlg = {.x = -1, .y = -1};
     alignas(std::max_align_t) POINT16        ptStickyRelationsDlg = {.x = -1, .y = -1};
@@ -339,7 +340,6 @@ struct APPUISTATE {
     alignas(std::max_align_t) std::int16_t        vpctProgressGauge = 0;
     alignas(std::max_align_t) std::int16_t        vpctRadarView = 100;
     alignas(std::max_align_t) std::int16_t        vrgScanPO[2][5] = {{7, 12, 19, 4, 6}, {3, 10, 11, 2, 3}};
-    alignas(std::max_align_t) std::int16_t        vrgcPrintMapPage[2] = {1, 1};
     alignas(std::max_align_t) std::int16_t        vyZPDStatic = -1;
     alignas(std::max_align_t) std::int16_t        xNewGameDiamond = 0;
     alignas(std::max_align_t) std::int16_t        xScanTop = 0;
@@ -367,7 +367,7 @@ struct APPUISTATE {
     alignas(std::max_align_t) std::uint8_t       *lpb2k = nullptr;
     alignas(std::max_align_t) std::uint8_t        mpiTypeiItem[3] = {iminesMineDispenser40, iminesHeavyDispenser50, iminesSpeedTrap20};
     alignas(std::max_align_t) std::uint8_t        rghbrCacheUse[32] = {};
-    alignas(std::max_align_t) std::uint8_t        rgszSpeed[30] = {45, 45, 0, 189, 0, 0, 190, 0, 0, 49, 0, 0, 49, 188, 0, 49, 189, 0, 49, 190, 0, 50, 0, 0, 50, 188, 0, 50, 189};
+    alignas(std::max_align_t) char                rgszSpeed[10][4] = {"--", "½", "¾", "1", "1¼", "1½", "1¾", "2", "2¼", "2½"};
     alignas(std::max_align_t) std::uint8_t        vbrcVCRFocus = 0;
     alignas(std::max_align_t) std::uint8_t        vrgbEnvCur[11] = {};
     alignas(std::max_align_t) std::uint8_t        vrgbMachineConfig[11] = {};

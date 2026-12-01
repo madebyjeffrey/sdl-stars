@@ -1,21 +1,34 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "sessionrestore.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "preferencesui.h"
-#include "profile_text_io.h"
-#include "choice_io.h"
-#include "alert_io.h"
-#include "record_io.h"
-#include "desktop_choice_io.h"
-#include "file_selection_ui.h"
-#include <stars_compat.h>
-#include "ownership.h"
+import stars.core;
+import stars.errors;
+import stars.win32;
+import stars.foundation;
 #include <optional>
 #include <SDL3/SDL.h>
 
@@ -906,7 +919,6 @@ void RestoreSelection(APPSESSION &app) {
 
 void CommandHandler(APPSESSION &app, HWND hwnd, WPARAM wParam) {
     std::array<char, cchCatalogText> szCatalogPsz{};
-    PLAYERNAMERESULT szPlayerName{};
     std::array<char, sizeof(app.state.szWork)> szWorkFileFamily{};
     std::string_view szWorkBase;
     std::size_t ichWorkExtension;
@@ -921,36 +933,12 @@ void CommandHandler(APPSESSION &app, HWND hwnd, WPARAM wParam) {
     std::int16_t  iplrOld;
     char    *psz;
     char     szT[256];
-    std::int16_t  cPageX;
     PLANET  *lpplMac;
     PLANET  *lppl;
     std::int16_t  i;
-    PRINTDLG pd;
-    int      iPrintResult;
-    std::int16_t  cPageY;
-    std::int16_t  xPage;
-    std::int16_t  dxMax;
-    std::int16_t  dxDPI;
-    std::int16_t  dyPrintTiny;
-    std::int16_t  dMargin;
     std::int16_t  y;
-    std::int32_t  ldx;
-    HFONT    hfontPrintTiny;
-    HFONT    hfontPrint;
-    HFONTPRINTERRESULT printerFont;
-    POINT16  ptLegendB;
-    POINT16  ptLegendA;
-    std::int16_t  dyPrint;
-    std::int16_t  dyMax;
     HFONT    hfontSav;
-    std::int16_t  dSize;
-    std::int16_t  yPage;
     std::int16_t  cch;
-    std::size_t cchGameName;
-    std::int32_t  ldy;
-    std::int16_t  dyDPI;
-    std::int16_t  yOff;
-    std::int16_t  xOff;
     std::int32_t  x;
     std::int16_t  idCur;
     HCURSOR  hcurSav;
@@ -1050,178 +1038,6 @@ void CommandHandler(APPSESSION &app, HWND hwnd, WPARAM wParam) {
             win32::CheckMenuItem(hmenu, IDM_VIEW_TOOLBAR, !app.state.gd.fToolbar ? win32::MF_UNCHECKED : win32::MF_CHECKED);
             ControlIO().pfnRefitFrameChildren(app);
             break;
-        case IDM_FILE_PRINT_MAP:
-            if (app.state.idPlayer == iplrNone)
-                break;
-            fRet = ControlIO().pfnDialogBox(app.lpui->hInst, win32::MAKEINTRESOURCE(IDD_PRINT_MAP), app.lpui->hwndFrame, PrintMapDlg, 0);
-            if (!fRet)
-                break;
-            cPageX = app.lpui->vrgcPrintMapPage[0];
-            cPageY = app.lpui->vrgcPrintMapPage[1];
-            pd = {};
-            pd.lStructSize = sizeof(PRINTDLG);
-            pd.Flags = win32::PD_RETURNDC | win32::PD_RETURNDEFAULT;
-            if (win32::PrintDlgA(&pd) != 0) {
-                hfontPrint = nullptr;
-                hfontPrintTiny = nullptr;
-                NATIVECLEANUPSCOPE print([&]() noexcept {
-                    if (hfontPrint) win32::DeleteObject(hfontPrint);
-                    if (hfontPrintTiny) win32::DeleteObject(hfontPrintTiny);
-                    win32::DeleteDC(pd.hDC);
-                    if (pd.hDevMode) win32::GlobalFree(pd.hDevMode);
-                    if (pd.hDevNames) win32::GlobalFree(pd.hDevNames);
-                });
-                dxMax = win32::GetDeviceCaps(pd.hDC, win32::HORZRES);
-                dyMax = win32::GetDeviceCaps(pd.hDC, win32::VERTRES);
-                dxDPI = win32::GetDeviceCaps(pd.hDC, win32::LOGPIXELSX);
-                dyDPI = win32::GetDeviceCaps(pd.hDC, win32::LOGPIXELSY);
-                dMargin = 32;
-                printerFont = HfontPrinterCreate(app, pd.hDC, 8);
-                hfontPrint = printerFont.hfont;
-                if (printerFont.dyFont) dyPrint = *printerFont.dyFont;
-                printerFont = HfontPrinterCreate(app, pd.hDC, 5);
-                hfontPrintTiny = printerFont.hfont;
-                if (printerFont.dyFont) dyPrintTiny = *printerFont.dyFont;
-                win32::SetBkMode(pd.hDC, win32::TRANSPARENT);
-                rc.top = 0;
-                rc.left = 0;
-                if ((cPageX > cPageY) == (dxMax > dyMax)) {
-                    i = cPageX;
-                    cPageX = cPageY;
-                    cPageY = i;
-                }
-                ldx = static_cast<std::uint32_t>((dxMax * cPageX));
-                ldy = static_cast<std::uint32_t>((dyMax * cPageY));
-                if (ldx > 32000) {
-                    ldx = 32000;
-                }
-                if (ldy > 32000) {
-                    ldy = 32000;
-                }
-                if (ldx < ldy) {
-                    if (ldy - dyDPI < ldx) {
-                        ldx = ldy - dyDPI;
-                    }
-                    dSize = LOWORD(ldx);
-                    ptLegendA.x = dMargin;
-                    ptLegendA.y = dSize + dMargin;
-                    ptLegendB.x = dSize / 2;
-                    ptLegendB.y = ptLegendA.y;
-                } else {
-                    if (ldx - static_cast<std::int16_t>((static_cast<std::int16_t>((3 * dxDPI)) / 2)) < ldy) {
-                        ldy = ldx - static_cast<std::int16_t>((static_cast<std::int16_t>((3 * dxDPI)) / 2));
-                    }
-                    dSize = LOWORD(ldy);
-                    ptLegendA.x = dSize + dMargin;
-                    ptLegendA.y = dMargin;
-                    ptLegendB.x = ptLegendA.x;
-                    ptLegendB.y = dSize / 2;
-                }
-                rc.bottom = dSize;
-                rc.right = dSize;
-                dSize -= dMargin * 2;
-                cch = TextIO().pfnCchGetString(app, idsStarsUniverseMap, std::span{app.state.szWork});
-                iPrintResult = win32::Escape(pd.hDC, win32::STARTDOC, cch, app.state.szWork, nullptr);
-                if (iPrintResult <= 0) goto LPrintMapCleanup;
-                cchGameName = static_cast<std::size_t>(std::find(std::begin(app.state.game.szName), std::end(app.state.game.szName), '\0') - std::begin(app.state.game.szName));
-                for (xPage = 0; xPage < cPageX; xPage++) {
-                    for (yPage = 0; yPage < cPageY; yPage++) {
-                        xOff = -dxMax * xPage;
-                        yOff = -dyMax * yPage;
-                        win32::Rectangle(pd.hDC, xOff, yOff, xOff + rc.right, yOff + rc.bottom);
-                        if (hfontPrint) {
-                            hfontSav = static_cast<HFONT>(win32::SelectObject(pd.hDC, hfontPrint));
-                        } else {
-                            hfontSav = nullptr;
-                        }
-                        y = ptLegendA.y + yOff;
-                        cch = TextIO().pfnCchGetString(app, idsStarsUniverseMap, std::span{app.state.szWork});
-                        win32::TextOutA(pd.hDC, ptLegendA.x + xOff, y, app.state.szWork, cch);
-                        y += dyPrint;
-                        win32::TextOutA(pd.hDC, ptLegendA.x + xOff, y, app.state.game.szName, static_cast<int>(cchGameName));
-                        y += dyPrint;
-                        szPlayerName = TextIO().pfnPlayerName(app, app.state.idPlayer, 1, 1, 1, 0, nullptr);
-                        psz = szPlayerName.data();
-                        win32::TextOutA(pd.hDC, ptLegendA.x + xOff, y, psz, static_cast<int>(szPlayerName.size()));
-                        y += dyPrint;
-                        cch = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsYearD).data(), app.state.game.turn + 2400);
-                        win32::TextOutA(pd.hDC, ptLegendA.x + xOff, y, app.state.szWork, cch);
-                        if ((app.lpui->grbitScan & grbitScanViewMask) != 5) {
-                            y = ptLegendB.y + yOff;
-                            for (i = 0; i < 5; i++) {
-                                cch = TextIO().pfnCchGetString(app, static_cast<StringId>(idsPlanet3 + i), std::span{app.state.szWork});
-                                win32::TextOutA(pd.hDC, ptLegendB.x + xOff, y, app.state.szWork, cch);
-                                y += dyPrint;
-                            }
-                            y = ptLegendB.y + yOff;
-                            if (hfontPrintTiny) {
-                                win32::SelectObject(pd.hDC, hfontPrintTiny);
-                            }
-                            CtrTextOut(pd.hDC, ptLegendB.x + xOff, static_cast<std::int16_t>((3 * dyPrint)) / 2 + y - dyPrintTiny / 2, "|");
-                            CtrTextOut(pd.hDC, ptLegendB.x + xOff, static_cast<std::int16_t>((5 * dyPrint)) / 2 + y - dyPrintTiny / 2, "+");
-                            CtrTextOut(pd.hDC, ptLegendB.x + xOff, static_cast<std::int16_t>((9 * dyPrint)) / 2 + y + 8 - dyPrintTiny, "2");
-                            if (hfontPrint) {
-                                win32::SelectObject(pd.hDC, hfontPrint);
-                            }
-                            DrawPlanetPrintDot(pd.hDC, ptLegendB.x + xOff, y - 4 + dyPrint / 2, 1);
-                            DrawPlanetPrintDot(pd.hDC, ptLegendB.x + xOff, y - 4 + static_cast<std::int16_t>((7 * dyPrint)) / 2, 0);
-                            DrawPlanetPrintDot(pd.hDC, ptLegendB.x + xOff, static_cast<std::int16_t>((9 * dyPrint)) / 2 + y + 8, 0);
-                        }
-                        if ((app.lpui->grbitScan & grbitScanViewMask) != 5) {
-                            if (hfontPrintTiny) {
-                                win32::SelectObject(pd.hDC, hfontPrintTiny);
-                            }
-                            lppl = app.state.lpPlanets;
-                            lpplMac = app.state.lpPlanets + app.state.cPlanet;
-                            for (; lppl < lpplMac; lppl++) {
-                                x = static_cast<std::int16_t>((app.state.rgptPlan[lppl->id].x - 1000));
-                                y = static_cast<std::int16_t>((app.state.dGalInv - 1000 - app.state.rgptPlan[lppl->id].y));
-                                x = static_cast<std::int32_t>((static_cast<std::int32_t>((x * dSize)) / app.state.dGal)) + dMargin + xOff;
-                                y = static_cast<std::int32_t>((static_cast<std::int32_t>((y * dSize)) / app.state.dGal)) + dMargin + yOff;
-                                if (lppl->iPlayer == app.state.idPlayer) {
-                                    if (lppl->fStarbase) {
-                                        CtrTextOut(pd.hDC, LOWORD(x), LOWORD(y) + 4 - dyPrintTiny,
-                                                   app.state.rglpshdefSB[lppl->iPlayer][lppl->isb].hul.ihuldef == ihuldefOrbitalFort ? "|" : "+");
-                                    }
-                                    DrawPlanetPrintDot(pd.hDC, LOWORD(x), LOWORD(y), 1);
-                                } else if (lppl->iPlayer != iplrNone) {
-                                    cch = CchSprintf(app.state.szWork, app.state.PCTD, lppl->iPlayer + 1);
-                                    CtrTextOut(pd.hDC, LOWORD(x), LOWORD(y) - dyPrintTiny, std::string_view{app.state.szWork, static_cast<std::size_t>(cch)});
-                                }
-                            }
-                        }
-                        if (hfontPrint) {
-                            win32::SelectObject(pd.hDC, hfontPrint);
-                        }
-                        for (i = 0; i < app.state.game.cPlanMax; i++) {
-                            x = static_cast<std::int16_t>((app.state.rgptPlan[i].x - 1000));
-                            y = static_cast<std::int16_t>((app.state.dGalInv - 1000 - app.state.rgptPlan[i].y));
-                            x = static_cast<std::int32_t>((static_cast<std::int32_t>((x * dSize)) / app.state.dGal)) + dMargin + xOff;
-                            y = static_cast<std::int32_t>((static_cast<std::int32_t>((y * dSize)) / app.state.dGal)) + dMargin + yOff;
-                            DrawPlanetPrintDot(pd.hDC, LOWORD(x), LOWORD(y), 0);
-                            if (app.lpui->grbitScan & grbitScanPlanetNames) {
-                                CtrTextOut(pd.hDC, LOWORD(x), LOWORD(y) + 14, TextIO().pfnPlanetName(app, i).data());
-                            }
-                        }
-                        if (hfontSav) {
-                            win32::SelectObject(pd.hDC, hfontSav);
-                        }
-                        iPrintResult = win32::Escape(pd.hDC, win32::NEWFRAME, 0, nullptr, nullptr);
-                        if (iPrintResult <= 0) {
-                            win32::Escape(pd.hDC, win32::ABORTDOC, 0, nullptr, nullptr);
-                            goto LPrintMapCleanup;
-                        }
-                    }
-                }
-                iPrintResult = win32::Escape(pd.hDC, win32::ENDDOC, 0, nullptr, nullptr);
-LPrintMapCleanup:
-                print.Close();
-                if (iPrintResult <= 0 && iPrintResult != win32::SP_APPABORT)
-                    AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnablePrintGameMapPrinterMayOff, {}).data(), win32::MB_ICONHAND);
-            } else {
-                AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnablePrintGameMapPrinterMayOff, {}).data(), win32::MB_ICONHAND);
-            }
-            break;
         case IDM_VIEW_PLAYER_COLORS:
             hmenu = GetASubMenu(app, hwnd, menuView);
             app.lpui->grbitScan = static_cast<GrbitScan>(app.lpui->grbitScan ^ grbitScanPlayerColors);
@@ -1317,8 +1133,7 @@ LPrintMapCleanup:
                 break;
             }
             hcurSav = win32::SetCursor(win32::LoadCursorA(nullptr, win32::MAKEINTRESOURCE(32514)));
-            FWriteLogFile(app, app.state.szBase, idCur);
-            FWriteHistFile(app, idCur);
+            if (!FWritePlayerFiles(app, app.state.szBase, idCur)) { win32::SetCursor(hcurSav); break; }
         RepGen:
             ShowProgressGauge(app);
             hcurT = win32::SetCursor(win32::LoadCursorA(nullptr, win32::IDC_WAIT));
@@ -1490,8 +1305,7 @@ LPrintMapCleanup:
                 }
             } else {
                 app.state.gd.fSubmit = 1;
-                FWriteLogFile(app, app.state.szBase, app.state.idPlayer);
-                FWriteHistFile(app, app.state.idPlayer);
+                if (!FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer)) break;
                 ControlIO().pfnSetWindowText(app.lpui->hwndFrame, TextIO().pfnCompressed(app, idsWaitingNewTurn).data());
                 ui::ShowWindow(app.lpui->hwndFrame, win32::SW_SHOWMINIMIZED);
                 app.lpui->uTimerId = win32::SetTimer(nullptr, hostTimerWaitTurn, 10000, app.lpui->lpfnHostTimerProc);
@@ -1516,9 +1330,23 @@ LPrintMapCleanup:
             if (FNewTurnAvail(app, app.state.idPlayer))
                 goto LNewTurnAvail;
             app.state.gd.fSubmit = LOWORD(wParam) == IDM_TURN_END_B;
-            FWriteLogFile(app, app.state.szBase, app.state.idPlayer);
-            FWriteHistFile(app, app.state.idPlayer);
+            FWritePlayerFiles(app, app.state.szBase, app.state.idPlayer);
             break;
+        case IDM_SAVE_FORMAT_BINARY:
+        case IDM_SAVE_FORMAT_JSON:
+        case IDM_SAVE_FORMAT_CBOR: {
+            char szIniFile[16];
+            const auto format = LOWORD(wParam) == IDM_SAVE_FORMAT_CBOR ? SAVEFORMAT::cbor :
+                                LOWORD(wParam) == IDM_SAVE_FORMAT_JSON ? SAVEFORMAT::json : SAVEFORMAT::binary;
+            TextIO().pfnCchGetString(app, idsStarsIni, std::span{szIniFile});
+            if (!ProfileTextIO().pfnWriteString("Files", "SaveFormat", format == SAVEFORMAT::cbor ? "cbor" : format == SAVEFORMAT::json ? "json" : "binary", szIniFile)) {
+                AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
+                break;
+            }
+            app.state.saveFormat = format;
+            InitializeMenu(app, nullptr);
+            break;
+        }
         case IDM_LIBRARY_EXPORT_ORDERS:
             FExportLibraryOrders(app, hwnd, std::nullopt);
             break;
@@ -1692,6 +1520,8 @@ void InitializeMenu(APPSESSION &app, HMENU hmenu) {
     if (!hmenu) {
         hmenu = win32::GetMenu(app.lpui->hwndFrame);
     }
+    for (i = 0; i < 3; i++)
+        win32::CheckMenuItem(hmenu, IDM_SAVE_FORMAT_BINARY + i, static_cast<int>(app.state.saveFormat) == i ? win32::MF_CHECKED : win32::MF_UNCHECKED);
     hmenuSub = GetASubMenu(app, app.lpui->hwndFrame, menuFile);
     for (i = 4300; i <= 4308; i++) {
         win32::DeleteMenu(hmenuSub, i, win32::MF_BYCOMMAND);
@@ -1701,7 +1531,7 @@ void InitializeMenu(APPSESSION &app, HMENU hmenu) {
         app.state.szWork[1] = i + '1';
         app.state.szWork[2] = ' ';
         CchCopyUtf8(std::span{app.state.szWork}.subspan(3), app.lpui->vrgszMRU + 256 * i);
-        win32::InsertMenuA(hmenuSub, i + 9, win32::MF_BYPOSITION, i + 4300, app.state.szWork);
+        win32::InsertMenuA(hmenuSub, i + 10, win32::MF_BYPOSITION, i + 4300, app.state.szWork);
     }
     win32::EnableMenuItem(hmenu, 106, app.state.szBase[0] != 0 && !app.state.game.fSinglePlr ? win32::MF_ENABLED : win32::MF_GRAYED | win32::MF_DISABLED);
     win32::EnableMenuItem(hmenu, 105, app.state.szBase[0] == 0 ? win32::MF_GRAYED | win32::MF_DISABLED : win32::MF_ENABLED);

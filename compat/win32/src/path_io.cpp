@@ -1,4 +1,5 @@
-#include "path_io.h"
+#include <SDL3/SDL.h>
+import stars.win32;
 
 static thread_local const COMPATPATHIO *lpIO;
 const COMPATPATHIO                     &CompatPathIO() noexcept {

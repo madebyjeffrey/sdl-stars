@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Loaded-game UI checks, included after the shared mouse and modal helpers. */
 static int ishdefHull, iSlotHull, iPartHull, cDesignHull;
 static HS hsPartHull;

@@ -1,11 +1,27 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Snapshot lifetime, logical IDs and a built-in viewer without desktop automation. */
-#include <windows.h>
-#include <stars_compat.h>
+import stars.win32;
 #include <SDL3/SDL.h>
 #include <iterator>
 #include <stdio.h>
 #include <string.h>
-#include "internal.h"
 #include "../../res/resource.h"
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 

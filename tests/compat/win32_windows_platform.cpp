@@ -1,5 +1,23 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Native Windows files must preserve the wrapper's UTF-8 and POSIX contracts. */
-#include "internal.h"
+import stars.win32;
 #include <io.h>
 #include <errno.h>
 #include <stdio.h>

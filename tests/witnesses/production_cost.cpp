@@ -1,17 +1,34 @@
+#include <array>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cassert>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <bit>
 #include <limits>
-#include "common.h"
-#include "part_query_io.h"
 static SHDEF     ships[16], bases[10], otherShips[16], otherBases[10];
 static HULDEF    hull;
 static PLANETARY planetary;
@@ -225,7 +242,7 @@ int main(void) {
 #endif
     COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
 
-    static_assert(sizeof(PROD) == 4 && sizeof(HS) == 4 && sizeof(HUL) == 123 && sizeof(SHDEF) == 147, "native cost layouts");
+    static_assert(sizeof(PROD) == 6 && sizeof(HS) == 4 && sizeof(HUL) == 123 && sizeof(SHDEF) == 150, "native cost layouts");
     PARTQUERYIO io;
     io.pfnLookup = LookupQuote;
     io.pfnHull = HullQuote;
@@ -262,8 +279,8 @@ int main(void) {
         for (unsigned mode = 0; mode < 3; mode++)
             for (unsigned counts = 0; counts < 3; counts++) {
                 unsigned oldCount = counts == 0 ? 1 : counts == 1 ? 17 : 255, newCount = counts == 0 ? 1 : counts == 1 ? 253 : 255;
-                bases[0].hul.rghs[0] = HS{hstBeam, 3, (uint16_t)oldCount};
-                bases[1].hul.rghs[0] = HS{mode == 0 ? hstArmor : hstBeam, (uint16_t)(mode == 1 ? 4 : 3), (uint16_t)newCount};
+                bases[0].hul.rghs[0] = HS{hstBeam, 3, static_cast<uint8_t>(oldCount)};
+                bases[1].hul.rghs[0] = HS{mode == 0 ? hstArmor : hstBeam, static_cast<uint8_t>(mode == 1 ? 4 : 3), static_cast<uint8_t>(newCount)};
                 for (unsigned d = 0; d < 4; d++) {
                     quotes[0][d] = (uint16_t)(word + d * 123);
                     quotes[1][d] = (uint16_t)(word + d * 19);
@@ -316,7 +333,7 @@ int main(void) {
                 s->hul.rgwtOreCost[d] = randomWord();
             s->hul.resCost = randomWord();
             for (unsigned j = 0; j < 16; j++)
-                s->hul.rghs[j] = HS{static_cast<HullSlotType>(randomWord() % 3), (uint16_t)(randomWord() % 3), (uint16_t)(randomWord() % 4)};
+                s->hul.rghs[j] = HS{static_cast<HullSlotType>(randomWord() % 3), static_cast<uint8_t>(randomWord() % 3), static_cast<uint8_t>(randomWord() % 4)};
         }
         for (unsigned q = 0; q < 33; q++)
             for (unsigned d = 0; d < 4; d++)

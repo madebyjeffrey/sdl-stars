@@ -2,10 +2,12 @@
 #define STARS_DECOMPILED_SCAN_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
 #include <string_view>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern std::uint32_t rgcrScanMine[3];
 extern std::int16_t  vrgPopRad[19];

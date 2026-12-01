@@ -1,6 +1,14 @@
-#include "choice_io.h"
-#include <wincompat_calls.h>
-#include "errors.h"
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string_view>
+#include <variant>
+import stars.win32;
+import stars.errors;
 #include <type_traits>
 
 LRESULT ui::CallWindowProc(WNDPROC lpfn, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {

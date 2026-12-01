@@ -1,6 +1,18 @@
-#include "path_utf8.h"
-#include "filesystem.h"
-#include "encoding.h"
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+import stars.filesystem;
+import stars.encoding;
 
 #include <cerrno>
 #include <filesystem>

@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_SHIPUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 struct XFERRECTSRESULT {
     RECT rcLeft;

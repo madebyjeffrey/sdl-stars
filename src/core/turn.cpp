@@ -1,22 +1,32 @@
-#include "common.h"
-#include "filefamily.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
 #include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <array>
 #include <new>
 #include <utility>
-#include <vector>
-#include "appstate.h"
-#include "text_io.h"
-#include "colony_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "heap_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "random_io.h"
-#include "record_io.h"
 
 std::int16_t rgpctMineHit[3] = {3, 10, 35};
 std::int16_t rgiWarpSafe[3] = {4, 6, 5};
@@ -268,7 +278,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
         UpdateProgressGauge(app, static_cast<ProgressStep>(852));
         if (!FMarkFile(app, dtHost, iplrNone, mdMarkInUse, 0)) StarsThrowError(starsErrorFile, idsErrorWritingFile);
         try {
-            szT = CreateBackupDir(app);
+            szT = TurnIO().pfnCreateBackupDir(app);
             szCur = app.state.szBase;
             cchCur = szCur.size();
             ich = szCur.rfind(chDirSep);
@@ -389,46 +399,52 @@ enum class MDTURNGEN { failed, pending, generated };
 
 static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     bool fSuccess = false;
-    bool fReady = true;
     bool fCommitFailed = false;
-    const auto fSilent = app.state.fFileErrSilent;
-    const auto fHost = app.state.gd.fHostMode;
-    const auto fSubmit = app.state.gd.fSubmit;
-    {
-        // Command-line and batch inputs can still carry the host suffix. Lock
-        // the same stem that the loader and player writers will use.
-        SetSzWorkFromDt(app, dtHost, iplrNone);
-        NATIVEFAMILY family(app.state.szBase);
-        if (family) {
-            try {
-                if (fConditional) {
-                    // Check this game's roster and orders under the same lock as generation.
-                    DestroyCurGame(app);
-                    fReady = FLoadGame(app, app.state.szBase, "hst");
-                    if (fReady && CTurnsOutSafe(app) != 0) {
-                        if (family.Rollback()) return MDTURNGEN::pending;
-                        fReady = false;
+    bool fOpenFailed = false;
+    // Command-line and batch inputs can still carry the host suffix. Lock
+    // the same stem that the loader and player writers will use.
+    SetSzWorkFromDt(app, dtHost, iplrNone);
+    try {
+        NATIVEGAMECHECKPOINT checkpoint(app);
+        const std::string_view szBase(app.state.szBase);
+        const auto szStem = szBase.substr(szBase.find_last_of("/\\") + 1);
+        // Legacy host writers strip another suffix on a dotted stem.
+        NATIVEFAMILY reader(szStem.find('.') == std::string_view::npos ? szBase : std::string_view{});
+        fOpenFailed = !reader;
+        if (reader) {
+            if (fConditional) {
+                // Keep the same family lock while moving from readiness to generation.
+                DestroyCurGame(app);
+                if (!FLoadGame(app, app.state.szBase, "hst")) {
+                    fOpenFailed = true;
+                } else if (CTurnsOutSafe(app) != 0) {
+                    return MDTURNGEN::pending;
+                }
+            }
+            if (!fOpenFailed) {
+                NATIVEFAMILY writer(szBase, true);
+                if (writer) {
+                    try {
+                        if (EnsureAis(app) && FGenerateTurnContents(app)) {
+                            fSuccess = writer.Commit();
+                            fCommitFailed = !fSuccess;
+                            if (fSuccess) checkpoint.Commit();
+                        }
+                    } catch (const StarsError &) {
+                    } catch (const std::bad_alloc &) {
+                        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
+                    }
+                    if (!fSuccess) {
+                        AbortJsonSaveStream(app);
+                        RecordIO().pfnStreamClose(app);
+                        writer.Rollback();
                     }
                 }
-                if (fReady && EnsureAis(app) && FGenerateTurnContents(app)) {
-                    fSuccess = family.Commit();
-                    fCommitFailed = !fSuccess;
-                }
-            } catch (const StarsError &) {}
-            if (!fSuccess) {
-                RecordIO().pfnStreamClose(app);
-                app.state.gd.fGeneratingTurn = 0;
-                app.state.gd.fRetryOpens = 0;
-                app.state.fFileErrSilent = fSilent;
-                app.state.gd.fHostMode = fHost;
-                app.state.gd.fSubmit = fSubmit;
-                app.state.fAi = 0;
-                const bool fRestored = family.Rollback();
-                DestroyCurGame(app);
-                app.state.idPlayer = iplrNone;
-                if (fRestored) FLoadGame(app, app.state.szBase, "hst");
             }
         }
+    } catch (const StarsError &) {
+    } catch (const std::bad_alloc &) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
     }
     if (!fSuccess) {
         app.state.gd.fAisDone = 0;
@@ -437,7 +453,7 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
             app.state.idsFileError = idsErrorWritingFile;
             AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
         } else {
-            FileError(app, idsErrorWritingFile);
+            FileError(app, fOpenFailed ? idsCantOpenFile : idsErrorWritingFile);
         }
     }
     if (app.state.ini.fGen) app.state.vretExitValue = fSuccess ? 1 : 2;
@@ -687,7 +703,7 @@ std::int16_t FSetUpBatchProcessing(APPSESSION &app) {
     StarsRecoveryScope scopeRecovery;
     try {
         RecordIO().pfnStreamOpen(app, app.state.szBase, mdRead);
-        cb = CbFileSize(app.state.hf);
+        cb = RecordIO().pfnFileSize(app.state.hf);
         if (!cb) {
             FileError(app, idsGameFileAppearsCorruptUnableLoadFile);
             StarsThrowError(starsErrorFile, app.state.idsFileError);
@@ -731,6 +747,16 @@ CMDLINERESULT ParseCmdLine(APPSESSION &app, std::string_view szCmdLine) {
     while (iPos < szCmdLine.size() && szCmdLine[iPos] != 0) {
         while (iPos < szCmdLine.size() && szCmdLine[iPos] == ' ') iPos++;
         if (iPos == szCmdLine.size() || szCmdLine[iPos] == 0) break;
+        if (szCmdLine.substr(iPos).starts_with("--save-format=")) {
+            iStart = iPos;
+            while (iPos < szCmdLine.size() && szCmdLine[iPos] != ' ') iPos++;
+            const auto format = szCmdLine.substr(iStart + 14, iPos - iStart - 14);
+            if (format == "cbor") app.state.saveFormat = SAVEFORMAT::cbor;
+            else if (format == "json") app.state.saveFormat = SAVEFORMAT::json;
+            else if (format == "binary") app.state.saveFormat = SAVEFORMAT::binary;
+            else return {false, std::nullopt};
+            continue;
+        }
         /* Windows switches may start with '/'; where '/' separates
            directories, only '-' does. */
         if (szCmdLine[iPos] == '-' || (szCmdLine[iPos] == '/' && chDirSep != '/')) {
@@ -894,7 +920,7 @@ std::int16_t FRunCmdLine(APPSESSION &app) {
         return 1;
     }
     if (app.state.ini.fNewGame) {
-        GenNewGameFromFile(app, app.state.szBase);
+        if (!GenNewGameFromFile(app, app.state.szBase)) app.state.vretExitValue = 2;
         return 1;
     }
     if (!app.state.ini.fGen) {

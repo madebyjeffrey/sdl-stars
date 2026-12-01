@@ -1,5 +1,9 @@
 /* Real modal file-picker actions and returned OPENFILENAME fields. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,8 +21,16 @@ static int TestChmod(const char *psz, int mode) { return _chmod(psz, mode); }
 static int TestMkdir(const char *psz) { return _mkdir(psz); }
 #else
 #include <unistd.h>
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 static char *PszTestCwd(char *sz, int cch) { return getcwd(sz, (size_t)cch); }
 static int TestChdir(const char *psz) { return chdir(psz); }
 static int TestPid(void) { return getpid(); }

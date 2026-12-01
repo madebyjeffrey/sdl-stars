@@ -1,13 +1,30 @@
-#include "common.h"
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "presentation_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 
 std::int16_t FGetBestDefensePart(APPSESSION &app, PART *ppart) {
     std::int16_t fRet;
@@ -479,7 +496,7 @@ std::int16_t CMaxMines(APPSESSION &app, PLANET *lppl, std::int16_t iplr) {
     if (RaceQueryIO().pfnStat(&app.state.rgplr[iplr], rsMajorAdv) == raMacintosh) {
         cMax = 0;
     }
-    return LOWORD(cMax);
+    return static_cast<std::int16_t>((std::min<std::int32_t>)(cMax, PLANET::cInstallationsMax));
 }
 
 std::int16_t CMaxOperableMines(APPSESSION &app, PLANET *lppl, std::int16_t iplr, std::int16_t fNextYear) {
@@ -566,7 +583,7 @@ std::int16_t CMaxFactories(APPSESSION &app, PLANET *lppl, std::int16_t iplr) {
     if (RaceQueryIO().pfnStat(&app.state.rgplr[iplr], rsMajorAdv) == raMacintosh) {
         cMax = 0;
     }
-    return LOWORD(cMax);
+    return static_cast<std::int16_t>((std::min<std::int32_t>)(cMax, PLANET::cInstallationsMax));
 }
 
 std::int16_t CMaxOperableFactories(APPSESSION &app, PLANET *lppl, std::int16_t iplr, std::int16_t fNextYear) {

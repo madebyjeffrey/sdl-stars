@@ -1,13 +1,30 @@
-#include "common.h"
-#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
 #include <limits>
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "presentation_io.h"
-#include "production_io.h"
-#include "planet_query_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+#include <algorithm>
 
 std::int16_t FCanSplit(APPSESSION &app, std::int32_t cBoat) {
     if (app.state.rgplr[app.state.idPlayer].cFleet == 0x200) {

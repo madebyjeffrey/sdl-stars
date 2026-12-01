@@ -1,7 +1,21 @@
-#include "locking.h"
-#include "file_read.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.foundation;
+import stars.win32;
 /* Legacy HFILE adapters use owned C++ file tokens, never arbitrary integer fds. */
-#include "internal.h"
 #include <cerrno>
 #include <fcntl.h>
 #include <cstdio>

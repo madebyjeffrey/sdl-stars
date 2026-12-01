@@ -37,7 +37,7 @@ def generate(root, output):
     if not resources:
         raise ValueError('No bitmap resources found')
     output.mkdir(parents=True, exist_ok=True)
-    source = ['/* Generated from res/stars.rc and its BMP files. */', '#include "internal.h"']
+    source = ['/* Generated from res/stars.rc and its BMP files. */', '#include <SDL3/SDL.h>', '#include <cstddef>', '#include <cstdint>', 'import stars.win32;']
     manifest = ['/* Generated bitmap identities for native and SDK reference tests. */']
     for i, (identity, data) in enumerate(resources):
         source.append(f'alignas(4) static constinit const BYTE rgbResource{i}[] = {{')

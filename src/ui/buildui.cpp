@@ -1,15 +1,33 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "choice_io.h"
-#include "alert_io.h"
+import stars.core;
+import stars.errors;
+import stars.win32;
 
 std::int16_t ShipBuilder(APPSESSION &app, POINT16 ptDlgSize) {
     std::int16_t fSuccess;
@@ -379,7 +397,7 @@ INT_PTR  SlotDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
             lpshdef->cBuilt = 0;
             lpshdef->cExist = 0;
             if (app.state.fStarbaseMode) {
-                app.state.rgplr[app.state.idPlayer].cshdefSB += 15;
+                app.state.rgplr[app.state.idPlayer].cshdefSB--;
             } else {
                 app.state.rgplr[app.state.idPlayer].cShDef--;
             }
@@ -585,7 +603,7 @@ INT_PTR  SlotDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
                         if (app.state.fStarbaseMode) {
                             app.state.shdefBuild.fFree = 1;
                             app.state.rglpshdefSB[app.state.idPlayer][app.lpui->ishdefBuild - 16] = app.state.shdefBuild;
-                            app.state.rgplr[app.state.idPlayer].cshdefSB += 15;
+                            app.state.rgplr[app.state.idPlayer].cshdefSB--;
                             LogChangeShDef(app, &app.state.shdefBuild);
                         } else {
                             app.state.rgshdef[app.lpui->ishdefBuild].fFree = 1;
@@ -785,30 +803,43 @@ void DrawSlotDlg(APPSESSION &app, HWND hwnd, HDC hdc, RECT *prc, std::int16_t iD
     return;
 }
 
+struct DRAGPART {
+    APPSESSION &app;
+    WNDPROC lpfn;
+    std::int16_t ibmp;
+};
+
+static LRESULT DragPartProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    auto *lpdrag = reinterpret_cast<DRAGPART *>(win32::GetWindowLongPtrA(hwnd, win32::GWLP_USERDATA));
+    PAINTSTRUCT ps{};
+    HDC hdc;
+
+    if (msg == win32::WM_PAINT) {
+        hdc = win32::BeginPaint(hwnd, &ps);
+        if (hdc) {
+            win32::SelectPalette(hdc, lpdrag->app.lpui->vhpal, 0);
+            win32::RealizePalette(hdc);
+            DibBlt(hdc, 0, 0, 64, 64, lpdrag->app.lpui->rghdibInventory[lpdrag->ibmp / 32],
+                   (lpdrag->ibmp & 7) * 64, (3 - ((lpdrag->ibmp >> 3) & 3)) * 64, 64, 64, win32::SRCCOPY);
+            win32::EndPaint(hwnd, &ps);
+        }
+        return 0;
+    }
+    return win32::CallWindowProcA(lpdrag->lpfn, hwnd, msg, wParam, lParam);
+}
+
 std::int16_t FTrackSlot(APPSESSION &app, HWND hwnd, std::int16_t x, std::int16_t y, std::int16_t fkb, std::int16_t fListBox, std::int16_t fRightBtn) {
-    HDC     hdc;
+    HWND hwndDrag;
     POINT16 ptOld;
-    POINT16 ptTileSize;
-    std::int16_t ibmpY;
     POINT16 pt;
     std::int16_t cSlot;
     std::int16_t iSrc;
-    POINT16 ptDNew;
-    std::int16_t ibmpX;
-    HDC     hdcMem;
     std::int16_t i;
-    HBITMAP hbmpFullSav;
     RECT    rcStart;
-    std::int16_t fUseMem;
-    HBITMAP hbmpScreen;
     std::int16_t ibmp;
-    HBITMAP hbmpOld;
-    HDC     hdcMemFull;
     POINT16 ptD;
     std::int16_t iSel;
-    HBITMAP hbmpSav;
     HS      hs;
-    std::int16_t fFirst;
     PART    part;
     RECT    rc;
     std::int16_t iDir;
@@ -819,10 +850,7 @@ std::int16_t FTrackSlot(APPSESSION &app, HWND hwnd, std::int16_t x, std::int16_t
     std::int16_t iBase;
     std::int16_t iCur;
     std::int16_t xLeft;
-    std::int16_t dyStart;
-    std::int16_t dxStart;
 
-    fFirst = 1;
     if (!app.lpui->lpshdefBuild) {
         return 0;
     }
@@ -879,9 +907,10 @@ std::int16_t FTrackSlot(APPSESSION &app, HWND hwnd, std::int16_t x, std::int16_t
         hs.grhst = static_cast<HullSlotType>(1 << (app.state.szWork[0] - 'A'));
         hs.iItem = app.state.szWork[1] - 'A';
         hs.cItem = 1;
+        if (ControlIO().pfnSendMessage(hwnd, win32::LB_GETITEMRECT, iSel, reinterpret_cast<LPARAM>(&rcStart)) == win32::LB_ERR) return 0;
         rcStart.left = 2;
         rcStart.right = 66;
-        rcStart.top = y / 66 * 66 + 1;
+        rcStart.top++;
         rcStart.bottom = rcStart.top + 64;
         win32::ClientToScreen(hwnd, reinterpret_cast<POINT *>(&rcStart));
         win32::ClientToScreen(hwnd, reinterpret_cast<POINT *>(&rcStart.right));
@@ -927,74 +956,33 @@ std::int16_t FTrackSlot(APPSESSION &app, HWND hwnd, std::int16_t x, std::int16_t
     if (app.lpui->mdBuild != mdBuildEdit) {
         return 0;
     }
-    ptTileSize.y = 64;
-    ptTileSize.x = 64;
-    ibmpX = ibmp & 7;
-    ibmpY = ibmp >> 3 & 3;
-    hdc = win32::GetDC(hwnd);
-    win32::SelectPalette(hdc, app.lpui->vhpal, 0);
-    win32::RealizePalette(hdc);
-    hdcMem = win32::CreateCompatibleDC(hdc);
-    hdcMemFull = win32::CreateCompatibleDC(hdc);
-    win32::SelectPalette(hdcMemFull, app.lpui->vhpal, 0);
-    win32::RealizePalette(hdcMemFull);
-    hbmpOld = win32::CreateCompatibleBitmap(hdc, ptTileSize.x, ptTileSize.y);
-    hbmpSav = static_cast<HBITMAP>(win32::SelectObject(hdcMem, hbmpOld));
-    hbmpScreen = win32::CreateCompatibleBitmap(hdc, 3 * ptTileSize.x, 3 * ptTileSize.y);
-    hbmpFullSav = static_cast<HBITMAP>(win32::SelectObject(hdcMemFull, hbmpScreen));
+    // Parent DC drawing is below child controls in the SDL compositor. A top
+    // child keeps the drag image above the palette and survives parent repaint.
+    DRAGPART drag{app, nullptr, ibmp};
+    hwndDrag = win32::CreateWindowExA(win32::WS_EX_NOPARENTNOTIFY, "STATIC", "", win32::WS_CHILD | win32::WS_DISABLED,
+        rcStart.left, rcStart.top, 64, 64, hwnd, nullptr, app.lpui->hInst, nullptr);
+    if (!hwndDrag) return 0;
+    COMPATCLEANUPSCOPE cleanup([&] {
+        if (win32::IsWindow(hwndDrag)) win32::DestroyWindow(hwndDrag);
+        if (win32::GetCapture() == hwnd) win32::ReleaseCapture();
+    }, hwnd);
+    drag.lpfn = reinterpret_cast<WNDPROC>(win32::GetWindowLongPtrA(hwndDrag, win32::GWLP_WNDPROC));
+    win32::SetWindowLongPtrA(hwndDrag, win32::GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&drag));
+    win32::SetWindowLongPtrA(hwndDrag, win32::GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(DragPartProc));
     win32::SetCapture(hwnd);
     ptOld.y = -1;
     ptOld.x = -1;
     for (MOUSEMOVERESULT mouseMove = FGetMouseMove(); ; mouseMove = FGetMouseMove()) {
+        if (win32::GetCapture() != hwnd || FStarsErrorPending()) return 0;
         if (mouseMove.point) pt = *mouseMove.point;
         if (!mouseMove.fContinue) break;
         if (pt.x != ptOld.x || pt.y != ptOld.y) {
-            if (fFirst) {
-                fUseMem = 0;
-                fFirst = 0;
-            } else {
-                win32::SelectObject(hdcMem, hbmpOld);
-                ptDNew.x = pt.x - ptOld.x;
-                ptDNew.y = pt.y - ptOld.y;
-                fUseMem = std::abs(ptDNew.x) < ptTileSize.x && std::abs(ptDNew.y) < ptTileSize.y;
-                if (!fUseMem) {
-                    win32::BitBlt(hdc, rcStart.left + ptD.x, rcStart.top + ptD.y, ptTileSize.x, ptTileSize.y, hdcMem, 0, 0, win32::SRCCOPY);
-                } else {
-                    win32::BitBlt(hdcMemFull, 0, 0, 3 * ptTileSize.x, 3 * ptTileSize.y, hdc, rcStart.left + ptD.x - ptTileSize.x, rcStart.top + ptD.y - ptTileSize.y,
-                           win32::SRCCOPY);
-                    win32::BitBlt(hdcMemFull, ptTileSize.x, ptTileSize.y, ptTileSize.x, ptTileSize.y, hdcMem, 0, 0, win32::SRCCOPY);
-                }
-            }
             ptOld = pt;
             ptD.x = pt.x - x;
             ptD.y = pt.y - y;
-            win32::SelectObject(hdcMem, hbmpOld);
-            if (!fUseMem) {
-                win32::BitBlt(hdcMem, 0, 0, ptTileSize.x, ptTileSize.y, hdc, rcStart.left + ptD.x, rcStart.top + ptD.y, win32::SRCCOPY);
-                DibBlt(hdc, rcStart.left + ptD.x, rcStart.top + ptD.y, 64, 64, app.lpui->rghdibInventory[ibmp / 32], ibmpX * 64, (3 - ibmpY) * 64, 64, 64, 13369376);
-            } else {
-                dxStart = 0;
-                dyStart = 0;
-                win32::BitBlt(hdcMem, 0, 0, ptTileSize.x, ptTileSize.y, hdcMemFull, ptTileSize.x + ptDNew.x, ptTileSize.y + ptDNew.y, win32::SRCCOPY);
-                DibBlt(hdcMemFull, ptTileSize.x + ptDNew.x, ptTileSize.y + ptDNew.y, 64, 64, app.lpui->rghdibInventory[ibmp / 32], ibmpX * 64, (3 - ibmpY) * 64, 64, 64,
-                       13369376);
-                rc = rcStart;
-                OffsetRc(&rc, ptD.x, ptD.y);
-                if (ptDNew.x > 0) {
-                    rc.left -= ptDNew.x;
-                    dxStart = ptDNew.x;
-                } else {
-                    rc.right -= ptDNew.x;
-                }
-                if (ptDNew.y > 0) {
-                    rc.top -= ptDNew.y;
-                    dyStart = ptDNew.y;
-                } else {
-                    rc.bottom -= ptDNew.y;
-                }
-                win32::BitBlt(hdc, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, hdcMemFull, ptTileSize.x + ptDNew.x - dxStart,
-                       ptTileSize.y + ptDNew.y - dyStart, win32::SRCCOPY);
-            }
+            win32::SetWindowPos(hwndDrag, win32::HWND_TOP, rcStart.left + ptD.x, rcStart.top + ptD.y, 64, 64,
+                win32::SWP_NOACTIVATE | win32::SWP_SHOWWINDOW);
+            win32::UpdateWindow(hwndDrag);
             i = IDropPart(app, pt, hs, iSrc, 1);
             if (i < 0 || i == 2) {
                 win32::SetCursor(win32::LoadCursorA(nullptr, win32::MAKEINTRESOURCE(32512)));
@@ -1005,19 +993,8 @@ std::int16_t FTrackSlot(APPSESSION &app, HWND hwnd, std::int16_t x, std::int16_t
             }
         }
     }
-    if (!fFirst) {
-        win32::SelectObject(hdcMem, hbmpOld);
-        win32::BitBlt(hdc, rcStart.left + ptD.x, rcStart.top + ptD.y, 64, 64, hdcMem, 0, 0, win32::SRCCOPY);
-    }
-    win32::ReleaseCapture();
-    win32::SelectObject(hdcMem, hbmpSav);
-    win32::SelectObject(hdcMemFull, hbmpFullSav);
-    win32::DeleteObject(hbmpOld);
-    win32::DeleteObject(hbmpScreen);
-    win32::DeleteDC(hdcMem);
-    win32::DeleteDC(hdcMemFull);
+    cleanup.Close();
     i = IDropPart(app, pt, hs, iSrc, 0);
-    win32::ReleaseDC(hwnd, hdc);
     return 1;
 }
 
@@ -1348,7 +1325,7 @@ void DrawBuildSelHull(APPSESSION &app, HWND hwnd, HDC hdc, std::int16_t iDraw, R
             } else {
                 j = SpdOfShip(app, nullptr, 0, nullptr, 0, app.lpui->lpshdefBuild) + 1;
             }
-            cch = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsDS).data(), i, &app.lpui->rgszSpeed[j * 3]);
+            cch = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsDS).data(), i, app.lpui->rgszSpeed[j]);
             RightTextOut(app, hdc, rc.right - 8, rc.top, app.state.szWork, cch, app.lpui->dxMaxMineralQuan);
             cch = TextIO().pfnCchGetString(app, static_cast<StringId>(idsInitiativeMoves + (app.state.dyArial8 > 14)), std::span{app.state.szWork});
             win32::TextOutA(hdc, rc.left, rc.top, app.state.szWork, cch);
@@ -1736,24 +1713,38 @@ LRESULT  FakeListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return 1;
         }
         break;
+    case win32::WM_RBUTTONDOWN: {
+        RECT rcClient{}, rcItem{};
+        const POINT ptHit{static_cast<std::int16_t>(LOWORD(lParam)), static_cast<std::int16_t>(HIWORD(lParam))};
+        const auto cItems = ControlIO().pfnSendMessage(hwnd, win32::LB_GETCOUNT, 0, 0);
+        PART part{};
+        bool fHit = false;
+        ControlIO().pfnGetClientRect(hwnd, &rcClient);
+        win32::InflateRect(&rcClient, -2, -2);
+        if (!win32::PtInRect(&rcClient, ptHit)) return 0;
+        // Item rectangles include smooth scrolling's partial-row offset. Ignore
+        // empty space instead of showing information for the old selection.
+        for (iSel = static_cast<std::int16_t>(ControlIO().pfnSendMessage(hwnd, win32::LB_GETTOPINDEX, 0, 0)); iSel < cItems; iSel++) {
+            if (ControlIO().pfnSendMessage(hwnd, win32::LB_GETITEMRECT, iSel, reinterpret_cast<LPARAM>(&rcItem)) == win32::LB_ERR || rcItem.top > ptHit.y) break;
+            if (win32::PtInRect(&rcItem, ptHit)) { fHit = true; break; }
+        }
+        if (!fHit) return 0;
+        ui::CallWindowProc(app.lpui->lpfnRealListProc, hwnd, win32::WM_LBUTTONDOWN, win32::MK_LBUTTON, lParam);
+        ui::CallWindowProc(app.lpui->lpfnRealListProc, hwnd, win32::WM_LBUTTONUP, 0, lParam);
+        if (ControlIO().pfnSendMessage(hwnd, win32::LB_GETTEXT, iSel, reinterpret_cast<LPARAM>(app.state.szWork)) < 4) return 0;
+        part.hs.grhst = static_cast<HullSlotType>(1 << (app.state.szWork[0] - 'A'));
+        part.hs.iItem = app.state.szWork[1] - 'A';
+        part.hs.cItem = 1;
+        if (PartQueryIO().pfnLookup(app, &part) == mdPartAvailInvalid) return 0;
+        app.lpui->GlobalPD.part = part;
+        app.lpui->GlobalPD.grPopup = grPopupComponent;
+        Popup(app, hwnd, ptHit.x, ptHit.y);
+        return 0;
+    }
     case win32::WM_LBUTTONDOWN:
-    case win32::WM_RBUTTONDOWN:
-        if (LOWORD(lParam) < 64 && (app.lpui->mdBuild == mdBuildEdit || msg == win32::WM_RBUTTONDOWN)) {
+        if (LOWORD(lParam) < 64 && app.lpui->mdBuild == mdBuildEdit) {
             ui::CallWindowProc(app.lpui->lpfnRealListProc, hwnd, win32::WM_LBUTTONDOWN, wParam, lParam);
             ui::CallWindowProc(app.lpui->lpfnRealListProc, hwnd, win32::WM_LBUTTONUP, wParam, lParam);
-            if (msg == win32::WM_RBUTTONDOWN || app.lpui->mdBuild != mdBuildEdit) {
-                iSel = LOWORD(ControlIO().pfnSendMessage(hwnd, win32::LB_GETCURSEL, 0, 0));
-                if (iSel == -1) {
-                    return 0;
-                }
-                ControlIO().pfnSendMessage(hwnd, win32::LB_GETTEXT, iSel, reinterpret_cast<LPARAM>(app.state.szWork));
-                app.lpui->GlobalPD.part.hs.grhst = static_cast<HullSlotType>(1 << (app.state.szWork[0] - 'A'));
-                app.lpui->GlobalPD.part.hs.iItem = app.state.szWork[1] - 'A';
-                PartQueryIO().pfnLookup(app, &app.lpui->GlobalPD.part);
-                app.lpui->GlobalPD.grPopup = grPopupComponent;
-                Popup(app, hwnd, LOWORD(lParam), HIWORD(lParam));
-                return 0;
-            }
             FTrackSlot(app, hwnd, LOWORD(lParam), HIWORD(lParam), wParam, 1, 0);
             return 0;
         }

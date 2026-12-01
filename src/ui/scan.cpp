@@ -1,18 +1,32 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "heap_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
+import stars.core;
+import stars.errors;
 
 std::uint32_t rgcrScanMine[3] = {16711680, 65535, 255};
 std::int16_t  vrgPopRad[19] = {25, 50, 100, 200, 400, 800, 1000, 1500, 2250, 3000, 4000, 5000, 6000, 7500, 9000, 11000, 14000, 18000, 25000};

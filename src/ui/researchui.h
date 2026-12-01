@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_RESEARCHUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 INT_PTR  ResearchDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 void             DrawResearchDlg(APPSESSION &app, HWND hwnd, HDC hdc, RECT *prc, std::int16_t grbitDraw);

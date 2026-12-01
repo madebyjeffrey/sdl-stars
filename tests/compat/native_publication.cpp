@@ -1,12 +1,24 @@
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <memory>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <optional>
 #include <string>
 #include <thread>
-#include "filesystem.h"
-#include "native.h"
-#include "native_publish.h"
+import stars.filesystem;
+import stars.native;
 
 static const NATIVEPUBLISHIO ioNative;
 static int                   cRemove, cRename, fReplaceObserved, fSyncObserved, fThrow;

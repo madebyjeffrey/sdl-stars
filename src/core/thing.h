@@ -2,7 +2,9 @@
 #define STARS_DECOMPILED_THING_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 struct TRADERPARTRESULT {
     MessageId idm;

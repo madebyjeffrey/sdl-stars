@@ -1,7 +1,15 @@
 /* Timer generation and callbacks are UI-thread message contracts, not worker callbacks. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <SDL3/SDL.h>
 static void Pause(DWORD ms) { SDL_Delay(ms); }
 #else

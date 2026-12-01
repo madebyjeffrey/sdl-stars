@@ -1,10 +1,12 @@
 #ifndef STARS_OWNERSHIP_H
 #define STARS_OWNERSHIP_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdlib>
 #include <memory>
 #include <type_traits>
 #include <utility>
+#endif
 
 // Only non-callback release routines belong here. A borrowed or selected object
 // never enters an owner; release() marks transfer into its persistent owner.

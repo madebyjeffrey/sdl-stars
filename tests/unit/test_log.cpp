@@ -1,16 +1,39 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 [[maybe_unused]] static char szTestLiteral1[] = "Original";
 [[maybe_unused]] static char szTestLiteral2[] = "\xc3";
 
 #include "stars_test.h"
 #include <vector>
 #include <limits>
-#include "heap_io.h"
 
 static bool FGetPrevLogRtForTest(APPSESSION &app, HDR &hdr, std::span<std::uint8_t> rgbPayload) {
     const auto hdrPrev = FGetPrevLogRt(app, rgbPayload);
@@ -272,7 +295,7 @@ static void test_FRunLogRecord_design_change_clears_progress(void) {
     lppl = &app.state.lpPlanets[i];
     lppl->iPlayer = 0;
     lppl->rgwtMin[3] = 1000;
-    lppl->lpplprod = LpplAlloc<PLPROD>(app, 4, 3, htOrd);
+    lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 3, htOrd);
     lppl->lpplprod->iprodMac = 1;
     lppl->lpplprod->rgprod()[0].cItem = 1;
     lppl->lpplprod->rgprod()[0].iItem = 16 + isb;
@@ -328,7 +351,7 @@ static void test_FRunLogRecord_design_partial_effects(void) {
     TEST_ASSERT(i < app.state.cPlanet);
     lppl = &app.state.lpPlanets[i];
     if (lppl->lpplprod) FreePl(app, lppl->lpplprod);
-    lppl->lpplprod = LpplAlloc<PLPROD>(app, 4, 3, htOrd);
+    lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 3, htOrd);
     lppl->lpplprod->iprodMac = 1;
     lppl->lpplprod->rgprod()[0] = {};
     lppl->lpplprod->rgprod()[0].grobj = grobjFleet;
@@ -488,7 +511,7 @@ static void test_FRunLogRecord_production_bytes(void) {
     lppl = LpplStarsTestHomeworld(app, 0);
     TEST_ASSERT(lppl != NULL);
     FreePl(app, lppl->lpplprod);
-    lppl->lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     lppl->lpplprod->iprodMac = 1;
     lppl->lpplprod->rgprod()[0] = {};
     lppl->lpplprod->rgprod()[0].iItem = 7;
@@ -587,7 +610,7 @@ static void test_production_storage_lifetime(void) {
     int16_t i;
 
     TEST_ASSERT(FStarsTestInit(app));
-    lpplprod = LpplAlloc<PLPROD>(app, 4, 3, htOrd);
+    lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 3, htOrd);
     lpplprod->iprodMac = 3;
     lpplprod->cAlloc = 11;
     lpplprod->fMark = 1;

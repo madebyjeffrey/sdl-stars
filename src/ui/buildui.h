@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_BUILDUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 std::int16_t          ShipBuilder(APPSESSION &app, POINT16 ptDlgSize);
 void             ShowMainControls(APPSESSION &app, HWND hwnd, std::int16_t sw);

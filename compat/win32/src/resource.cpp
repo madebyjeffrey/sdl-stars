@@ -1,5 +1,18 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Immutable application resources generated from the same RC source as Windows. */
-#include "internal.h"
+import stars.win32;
 #include <cstdlib>
 #include <limits>
 #include <new>

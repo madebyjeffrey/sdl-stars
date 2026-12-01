@@ -158,8 +158,9 @@ Library user workflows now live in [M01 Game Library](M01-game-library.md) and
 live in [S01 library names](dafny/S01-library-names.dfy); this companion retains
 metadata bytes, archive formats and publication contracts.
 
-Evidence: [libraryui.cpp](../src/ui/libraryui.cpp)
-`FWriteLibraryMetadataValues`, `FReadLibraryMetadata`, `FImportFamilyMember`,
+Evidence: [library_storage.cpp](../src/platform/library_storage.cpp)
+`FWriteLibraryMetadataValues`, `FReadLibraryMetadata`;
+[libraryui.cpp](../src/ui/libraryui.cpp) `FImportFamilyMember`,
 `FPortableLibraryName`, `FPortableRaceFilename`; accepted behavior in
 [ADR 0001](../docs/adr/0001-desktop-managed-libraries.md).
 
@@ -201,7 +202,8 @@ to library management (`FBackupDirectoryName`, `CopyBackupDirectory`).
 
 ### 4.1 Family inspection and import
 
-`FInspectImportFile` checks BOF size/signature, major/minor 2.85, expected dt and
+`FInspectImportFile` in [libraryinspect.cpp](../src/core/libraryinspect.cpp)
+checks BOF size/signature, major/minor 2.85, expected dt and
 player, and nonzero game ID. It scans record framing to EOF. For orders/history
 it accepts empty or two-byte EOF; host/turn require two-byte EOF. For `.xy`, it
 checks total length `88+4*n` (n<=999), tag 7 length 64, and final two-byte EOF,
@@ -351,8 +353,8 @@ on 2026-10-25. Trace: [story-linked requirements](#story-linked-requirements),
 `Metadata`, `MetadataBytes`, publication predicates in
 [S01External](dafny/S01-external.dfy); [M01 ownership](M01-game-library.md),
 [M02 race versions](M02-race-library.md), [library glossary](../GLOSSARY.md).
-Evidence: [libraryui.cpp](../src/ui/libraryui.cpp) `FWriteLibraryMetadataValues`,
-`FReadLibraryMetadata`, `FImportLibraryGame`, `FExportLibraryGame`;
+Evidence: [library_storage.cpp](../src/platform/library_storage.cpp) `FWriteLibraryMetadataValues`,
+`FReadLibraryMetadata`; [libraryui.cpp](../src/ui/libraryui.cpp) `FImportLibraryGame`, `FExportLibraryGame`;
 [libraryzip.cpp](../src/platform/libraryzip.cpp) archive transport.
 
 ```mermaid

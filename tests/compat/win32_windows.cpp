@@ -1,6 +1,20 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Win32 creates and dispatches; SDL is used only to inject native events in tests. */
-#include <windows.h>
-#include <stars_compat.h>
+import stars.win32;
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>

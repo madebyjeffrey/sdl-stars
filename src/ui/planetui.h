@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_PLANETUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <string_view>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 LRESULT  PlanetPaneWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 HWND             CreatePlanetPane(APPSESSION &app, HWND hwndParent);

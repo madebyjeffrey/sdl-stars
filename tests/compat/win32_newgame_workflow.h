@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Drive automatic library naming and the real wizard; inject a filesystem obstacle only
  * for the write-failure case, then retain the real game writer. */
 static const char *pszNewGame;

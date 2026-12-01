@@ -141,7 +141,7 @@ Build and run the isolated headless scenario:
 cmake --preset sdl-debug
 cmake --build --preset sdl-debug
 ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_smoke_dummy$' --output-on-failure
-ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_merge-cycle_dummy$' --output-on-failure
+ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_stargate-cycle_dummy$' --output-on-failure
 ```
 
 The Linux dummy-backend suite runs Smoke, Merge and Stargate. The complete

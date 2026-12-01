@@ -3,19 +3,23 @@
 
 class APPSESSION;
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <cstddef>
 #include <array>
 #include <bit>
 #include <span>
 #include <variant>
+#endif
 #include "taskviews.h"
 
 #include "enums.h"
 #include "native.h"
 #include "thingviews.h"
 #include "nativeobject.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <algorithm>
+#endif
 
 struct _aipart;
 using AIPART = _aipart;
@@ -247,18 +251,25 @@ using ZIPPRODQ = _zipprodq;
 // Tile drawing callbacks use the native device-context handle type.
 using TILEDRAWPROC = void (*)(APPSESSION &app, HDC hdc, TILE *ptile, OBJ obj);
 
-// Win16 structs are byte-packed; keep the original field offsets.
+// Packed storage declarations retain their offsets; runtime value objects below
+// use ordinary fields and explicit codecs instead of a native wire layout.
 // The codec harness also compiles these types with natural runtime alignment.
 #ifndef STARS_TEST_NATURAL_RECORD_LAYOUT
 #pragma pack(push, 1)
 #endif
 
 struct _aipart {
-    std::uint16_t ibit : 4, /* +0x0000 (2) @bit0 */
-        iItem : 5,     /* @bit4 */
-        cItem : 4,     /* @bit9 */
-        fRandom : 3;   /* @bit13 */
-}; /* size=0x2 */
+    std::uint8_t ibit;
+    std::uint8_t iItem;
+    std::uint8_t cItem;
+    std::uint8_t fRandom;
+    constexpr bool FValidFields() const noexcept {
+        return ibit <= 15 &&
+            iItem <= 31 &&
+            cItem <= 15 &&
+            fRandom <= 7;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _aistarbase {
     std::int16_t idPlanet;   /* +0x0000 (2) */
@@ -311,27 +322,40 @@ struct _bomb {
 }; /* size=0x3a */
 
 struct _btlplan {
-    std::uint16_t iplr : 4,      /* +0x0000 (2) @bit0 */
-        iplan : 4,          /* @bit4 */
-        mdTactic : 4,       /* @bit8 */
-        unused1 : 2,        /* @bit12 */
-        fDelete : 1,        /* @bit14 */
-        fDumpCargo : 1;     /* @bit15 */
-    std::uint16_t mdTarget1 : 4, /* +0x0002 (2) @bit0 */
-        mdTarget2 : 4,      /* @bit4 */
-        iplrAttack : 5,     /* @bit8 */
-        unused2 : 3;        /* @bit13 */
-    char szName[32];        /* +0x0004 (32) */
-}; /* size=0x24 */
+    std::uint8_t iplr;
+    std::uint8_t iplan;
+    std::uint8_t mdTactic;
+    std::uint8_t unused1;
+    bool fDelete;
+    bool fDumpCargo;
+    std::uint8_t mdTarget1;
+    std::uint8_t mdTarget2;
+    std::uint8_t iplrAttack;
+    std::uint8_t unused2;
+    char szName[32];
+    constexpr bool FValidFields() const noexcept {
+        return iplr <= 15 &&
+            iplan <= 15 &&
+            mdTactic <= 15 &&
+            unused1 <= 3 &&
+            mdTarget1 <= 15 &&
+            mdTarget2 <= 15 &&
+            iplrAttack <= 31 &&
+            unused2 <= 7;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _coldrop {
-    std::int16_t  idFleetSrc;       /* +0x0000 (2) */
-    std::int16_t  idPlr;            /* +0x0002 (2) */
-    std::int16_t  idPlanetDst;      /* +0x0004 (2) */
-    std::uint16_t fCanColonize : 1, /* +0x0006 (2) @bit0 */
-        unused : 15;           /* @bit1 */
-    std::int32_t cColonist;         /* +0x0008 (4) */
-}; /* size=0xc */
+    std::int16_t  idFleetSrc;
+    std::int16_t  idPlr;
+    std::int16_t  idPlanetDst;
+    bool fCanColonize;
+    std::uint16_t unused;
+    std::int32_t cColonist;
+    constexpr bool FValidFields() const noexcept {
+        return unused <= 32767;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _compart {
     std::int16_t  id;             /* +0x0000 (2) */
@@ -394,10 +418,15 @@ struct _engine {
 }; /* size=0x4e */
 
 struct _fleetid {
-    std::uint16_t ifl : 9, /* +0x0000 (2) @bit0 */
-        iplr : 4,     /* @bit9 */
-        junk : 3;     /* @bit13 */
-}; /* size=0x2 */
+    std::uint16_t ifl;
+    std::uint8_t iplr;
+    std::uint8_t junk;
+    constexpr bool FValidFields() const noexcept {
+        return ifl <= 511 &&
+            iplr <= 15 &&
+            junk <= 7;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _framestuff {
     std::int16_t dx;          /* +0x0000 (2) */
@@ -414,65 +443,69 @@ struct _framestuff {
 }; /* size=0x16 */
 
 struct _game {
-    std::int32_t         lid;         /* +0x0000 (4) */
-    UniverseSize    mdSize;      /* +0x0004 (2) */
-    UniverseDensity mdDensity;   /* +0x0006 (2) */
-    std::int16_t         cPlayer;     /* +0x0008 (2) */
-    std::int16_t         cPlanMax;    /* +0x000A (2) */
-    StartDistance   mdStartDist; /* +0x000C (2) */
-    std::int16_t         fDirty;      /* +0x000E (2) */
-    std::uint16_t fExtraFuel : 1, /* +0x0010 (2) @bit0 */
-        fSlowTech : 1,       /* @bit1 */
-        fSinglePlr : 1,      /* @bit2 */
-        fTutorial : 1,       /* @bit3 */
-        fAisBand : 1,        /* @bit4 */
-        fBBSPlay : 1,        /* @bit5 */
-        fVisScores : 1,      /* @bit6 */
-        fNoRandom : 1,       /* @bit7 */
-        fClumping : 1,       /* @bit8 */
-        wGen : 3,            /* @bit9 */
-        unused : 4;          /* @bit12 */
+    std::int32_t         lid;
+    UniverseSize    mdSize;
+    UniverseDensity mdDensity;
+    std::int16_t         cPlayer;
+    std::int16_t         cPlanMax;
+    StartDistance   mdStartDist;
+    std::int16_t         fDirty;
+    bool fExtraFuel;
+    bool fSlowTech;
+    bool fSinglePlr;
+    bool fTutorial;
+    bool fAisBand;
+    bool fBBSPlay;
+    bool fVisScores;
+    bool fNoRandom;
+    bool fClumping;
+    std::uint8_t wGen;
+    std::uint8_t unused;
     std::uint16_t wCrap() const noexcept {
         return static_cast<std::uint16_t>(fExtraFuel | (fSlowTech << 1) | (fSinglePlr << 2) | (fTutorial << 3) | (fAisBand << 4) |
             (fBBSPlay << 5) | (fVisScores << 6) | (fNoRandom << 7) | (fClumping << 8) | (wGen << 9) | (unused << 12));
     }
-    std::uint16_t turn;       /* +0x0012 (2) */
-    std::uint8_t  rgvc[12];   /* +0x0014 (12) */
-    char     szName[32]; /* +0x0020 (32) */
-}; /* size=0x40 */
+    std::uint16_t turn;
+    std::uint8_t  rgvc[12];
+    char     szName[32];
+    constexpr bool FValidFields() const noexcept {
+        return wGen <= 7 &&
+            unused <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _gdata {
-    std::uint16_t fUnknownShip : 1, /* +0x0000 (2) @bit0 */
-        fGeneratingTurn : 1,   /* @bit1 */
-        fForceTurn : 1,        /* @bit2 */
-        fHostMode : 1,         /* @bit3 */
-        fSubmit : 1,           /* @bit4 */
-        fNoResearchSav : 1,    /* @bit5 */
-        fRadiatingEngine : 1,  /* @bit6 */
-        fNoIdleChecks : 1,     /* @bit7 */
-        fSendMsgMode : 1,      /* @bit8 */
-        fRetryOpens : 1,       /* @bit9 */
-        fAisDone : 1,          /* @bit10 */
-        fTutorial : 1,         /* @bit11 */
-        fGotoVCR : 1,          /* @bit12 */
-        fVCRTimer : 1,         /* @bit13 */
-        mdScreenSize : 2;      /* @bit14 */
-    std::uint16_t fGameOverMan : 1, /* +0x0002 (2) @bit0 */
-        fDontDoLogFiles : 1,   /* @bit1 */
-        fFileCrippled : 1,     /* @bit2 */
-        fSmallTileMode : 1,    /* @bit3 */
-        fAllAis : 1,           /* @bit4 */
-        fReadOnly : 1,         /* @bit5 */
-        fExitWindows : 1,      /* @bit6 */
-        fPartialTurn : 1,      /* @bit7 */
-        fSetMassMode : 1,      /* @bit8 */
-        fRptSafeDraw : 1,      /* @bit9 */
-        fProgressTxt : 1,      /* @bit10 */
-        fSoundFX : 1,          /* @bit11 */
-        fNoSound : 1,          /* @bit12 */
-        fSetRouteMode : 1,     /* @bit13 */
-        fBleedingEdge : 1,     /* @bit14 */
-        fToolbar : 1;          /* @bit15 */
+    bool fUnknownShip;
+    bool fGeneratingTurn;
+    bool fForceTurn;
+    bool fHostMode;
+    bool fSubmit;
+    bool fNoResearchSav;
+    bool fRadiatingEngine;
+    bool fNoIdleChecks;
+    bool fSendMsgMode;
+    bool fRetryOpens;
+    bool fAisDone;
+    bool fTutorial;
+    bool fGotoVCR;
+    bool fVCRTimer;
+    std::uint8_t mdScreenSize;
+    bool fGameOverMan;
+    bool fDontDoLogFiles;
+    bool fFileCrippled;
+    bool fSmallTileMode;
+    bool fAllAis;
+    bool fReadOnly;
+    bool fExitWindows;
+    bool fPartialTurn;
+    bool fSetMassMode;
+    bool fRptSafeDraw;
+    bool fProgressTxt;
+    bool fSoundFX;
+    bool fNoSound;
+    bool fSetRouteMode;
+    bool fBleedingEdge;
+    bool fToolbar;
     std::int32_t grBits() const noexcept {
         const std::uint32_t w = std::uint32_t(fUnknownShip) | std::uint32_t(fGeneratingTurn) << 1 | std::uint32_t(fForceTurn) << 2 |
             std::uint32_t(fHostMode) << 3 | std::uint32_t(fSubmit) << 4 | std::uint32_t(fNoResearchSav) << 5 | std::uint32_t(fRadiatingEngine) << 6 |
@@ -519,24 +552,24 @@ struct _gdata {
         fBleedingEdge = (w >> 30) & 1u;
         fToolbar = (w >> 31) & 1u;
     }
-    std::uint16_t fNoScannerDraw : 1, /* +0x0004 (2) @bit0 */
-        fTrialPeriodOver : 1,    /* @bit1 */
-        fClose : 1,              /* @bit2 */
-        fDontCalcBleed : 1,      /* @bit3 */
-        fChgZipOrd : 1,          /* @bit4 */
-        fChgZipProd : 1,         /* @bit5 */
-        fChgScanner : 1,         /* @bit6 */
-        fChgReports : 1,         /* @bit7 */
-        fWriteTurnNum : 1,       /* @bit8 */
-        fHotSeat : 1,            /* @bit9 */
-        fFleetLinkValid : 1,     /* @bit10 */
-        fScoreVictory : 2,       /* @bit11 */
-        unused3 : 3;             /* @bit13 */
-    std::uint16_t iCurGraph : 4,      /* +0x0006 (2) @bit0 */
-        fMusic : 1,              /* @bit4 */
-        fPerPlayerDumps : 1,     /* @bit5 */
-        fNoHostNames : 1,        /* @bit6 */
-        unused4 : 9;             /* @bit7 */
+    bool fNoScannerDraw;
+    bool fTrialPeriodOver;
+    bool fClose;
+    bool fDontCalcBleed;
+    bool fChgZipOrd;
+    bool fChgZipProd;
+    bool fChgScanner;
+    bool fChgReports;
+    bool fWriteTurnNum;
+    bool fHotSeat;
+    bool fFleetLinkValid;
+    std::uint8_t fScoreVictory;
+    std::uint8_t unused3;
+    std::uint8_t iCurGraph;
+    bool fMusic;
+    bool fPerPlayerDumps;
+    bool fNoHostNames;
+    std::uint16_t unused4;
     std::int32_t grBits2() const noexcept {
         const std::uint32_t w = std::uint32_t(fNoScannerDraw) | std::uint32_t(fTrialPeriodOver) << 1 | std::uint32_t(fClose) << 2 |
             std::uint32_t(fDontCalcBleed) << 3 | std::uint32_t(fChgZipOrd) << 4 | std::uint32_t(fChgZipProd) << 5 | std::uint32_t(fChgScanner) << 6 |
@@ -566,8 +599,16 @@ struct _gdata {
         fNoHostNames = (w >> 22) & 1u;
         unused4 = (w >> 23) & 511u;
     }
-    std::uint16_t fUnused2 : 14; /* +0x0008 (2) @bit0 */
-}; /* size=0xa */
+    std::uint16_t fUnused2;
+    constexpr bool FValidFields() const noexcept {
+        return mdScreenSize <= 3 &&
+            fScoreVictory <= 3 &&
+            unused3 <= 7 &&
+            iCurGraph <= 15 &&
+            unused4 <= 511 &&
+            fUnused2 <= 16383;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _hb {
     std::uint16_t cbFree;   /* +0x0000 (2) */
@@ -578,7 +619,12 @@ struct _hb {
     void    *hmem;     /* +0x000C (2) NATIVE: the C heap block */
     std::uint8_t  ht;       /* +0x000E (1) */
     std::uint8_t  unused1;  /* +0x000F (1) */
-}; /* size=0x10 */
+    /* NATIVE: unpacked planet arrays can exceed the 16-bit pooled slot limit. */
+    std::size_t cbNativeArray;
+    std::size_t CbBlock() const noexcept {
+        return cbNativeArray != 0 ? ibTop + cbNativeArray : cbBlock;
+    }
+}; // Native heap metadata; never serialized.
 
 struct _hdr {
     std::uint16_t cb : 10, /* +0x0000 (2) @bit0 */
@@ -586,10 +632,13 @@ struct _hdr {
 }; /* size=0x2 */
 
 struct _hs {
-    HullSlotType grhst;     /* +0x0000 (2) */
-    std::uint16_t     iItem : 8, /* +0x0002 (2) @bit0 */
-        cItem : 8;          /* @bit8 */
-}; /* size=0x4 */
+    HullSlotType grhst;
+    std::uint8_t iItem;
+    std::uint8_t cItem;
+    constexpr bool FValidFields() const noexcept {
+        return true;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _hul {
     HulDef   ihuldef;        /* +0x0000 (2) */
@@ -607,14 +656,20 @@ struct _hul {
 }; /* size=0x7b */
 
 struct _huldef {
-    HUL      hul;        /* +0x0000 (123) */
-    std::uint16_t init : 6,   /* +0x007B (2) @bit0 */
-        imdAttack : 4,   /* @bit6 */
-        imdCategory : 4, /* @bit10 */
-        unused : 2;      /* @bit14 */
-    std::uint16_t wrcCargo;   /* +0x007D (2) */
-    std::uint8_t  rgbrc[16];  /* +0x007F (16) */
-}; /* size=0x8f */
+    HUL      hul;
+    std::uint8_t init;
+    std::uint8_t imdAttack;
+    std::uint8_t imdCategory;
+    std::uint8_t unused;
+    std::uint16_t wrcCargo;
+    std::uint8_t  rgbrc[16];
+    constexpr bool FValidFields() const noexcept {
+        return init <= 63 &&
+            imdAttack <= 15 &&
+            imdCategory <= 15 &&
+            unused <= 3;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct alignas(2) _itemaction {
     std::uint16_t w;
@@ -683,17 +738,22 @@ struct _lsb {
 }; /* size=0x4 */
 
 struct _mdplr {
-    std::uint16_t reserved : 9, /* +0x0000 (2) @bit0 */
-        fAi : 1,           /* @bit9 */
-        lvlAi : 3,         /* @bit10 */
-        idAi : 3;          /* @bit13 */
+    std::uint16_t reserved;
+    bool fAi;
+    std::uint8_t lvlAi;
+    std::uint8_t idAi;
     std::uint16_t wMdPlr() const noexcept {
         return static_cast<std::uint16_t>(reserved | (fAi << 9) | (lvlAi << 10) | (idAi << 13));
     }
     void SetWMdPlr(std::uint16_t wMdPlr) noexcept {
         reserved = wMdPlr & 511; fAi = (wMdPlr >> 9) & 1; lvlAi = (wMdPlr >> 10) & 7; idAi = wMdPlr >> 13;
     }
-}; /* size=0x2 */
+    constexpr bool FValidFields() const noexcept {
+        return reserved <= 511 &&
+            lvlAi <= 7 &&
+            idAi <= 7;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _mines {
     std::int16_t  id;             /* +0x0000 (2) */
@@ -835,33 +895,34 @@ struct _pl {
 }; /* size=0x4 */
 
 struct _planet {
-    std::int16_t  id;              /* +0x0000 (2) */
-    std::int16_t  iPlayer;         /* +0x0002 (2) */
-    std::uint16_t det : 8,         /* +0x0004 (2) @bit0 */
-        fInclude : 1,         /* @bit8 */
-        fStarbase : 1,        /* @bit9 */
-        fHomeworld : 1,       /* @bit10 */
-        fFirstYear : 1,       /* @bit11 */
-        unusedC : 1,          /* @bit12 */
-        fWasInhabited : 1,    /* @bit13 */
-        unusedD : 2;          /* @bit14 */
-    std::uint8_t rgpctMinLevel[3]; /* +0x0006 (3) */
-    std::uint8_t rgMinConc[3];     /* +0x0009 (3) */
-    std::int8_t  rgEnvVar[3];      /* +0x000C (3) */
-    std::int8_t  rgEnvVarOrig[3];  /* +0x000F (3) */
-    std::uint16_t uPopGuess : 12, /* +0x0012 (2) @bit0 */
-        uDefGuess : 4;       /* @bit12 */
+    static constexpr std::uint16_t cInstallationsMax = 4095;
+    std::int16_t  id;
+    std::int16_t  iPlayer;
+    std::uint8_t det;
+    bool fInclude;
+    bool fStarbase;
+    bool fHomeworld;
+    bool fFirstYear;
+    bool unusedC;
+    bool fWasInhabited;
+    std::uint8_t unusedD;
+    std::uint8_t rgpctMinLevel[3];
+    std::uint8_t rgMinConc[3];
+    std::int8_t  rgEnvVar[3];
+    std::int8_t  rgEnvVarOrig[3];
+    std::uint16_t uPopGuess;
+    std::uint8_t uDefGuess;
     std::uint16_t uGuesses() const noexcept { return static_cast<std::uint16_t>(uPopGuess | (uDefGuess << 12)); }
     void SetUGuesses(std::uint16_t uGuesses) noexcept { uPopGuess = uGuesses & 4095; uDefGuess = uGuesses >> 12; }
-    std::uint32_t iDeltaPop : 8,  /* +0x0014 (4) @bit0 */
-        cMines : 12,         /* @bit8 */
-        cFactories : 12;     /* @bit20 */
-    std::uint32_t cDefenses : 12, /* +0x0018 (4) @bit0 */
-        iScanner : 5,        /* @bit12 */
-        unused5 : 5,         /* @bit17 */
-        fArtifact : 1,       /* @bit22 */
-        fNoResearch : 1,     /* @bit23 */
-        unused2 : 8;         /* @bit24 */
+    std::uint8_t iDeltaPop;
+    std::uint16_t cMines;
+    std::uint16_t cFactories;
+    std::uint16_t cDefenses;
+    std::uint8_t iScanner;
+    std::uint8_t unused5;
+    bool fArtifact;
+    bool fNoResearch;
+    std::uint8_t unused2;
     std::array<std::uint8_t, 8> rgbImp() const noexcept {
         const std::uint32_t ul1 = std::uint32_t(iDeltaPop) | (std::uint32_t(cMines) << 8) | (std::uint32_t(cFactories) << 20);
         const std::uint32_t ul2 = std::uint32_t(cDefenses) | (std::uint32_t(iScanner) << 12) | (std::uint32_t(unused5) << 17) |
@@ -876,13 +937,13 @@ struct _planet {
         cDefenses = ul2 & 4095; iScanner = (ul2 >> 12) & 31; unused5 = (ul2 >> 17) & 31;
         fArtifact = (ul2 >> 22) & 1; fNoResearch = (ul2 >> 23) & 1; unused2 = ul2 >> 24;
     }
-    std::int32_t rgwtMin[4]; /* +0x001C (16) */
-    std::uint16_t isb : 4,      /* +0x002C (2) @bit0 */
-        pctDp : 12;        /* @bit4 */
-    std::uint16_t idFling : 10, /* +0x002E (2) @bit0 */
-        iWarpFling : 4,    /* @bit10 */
-        fNoHeal : 1,       /* @bit14 */
-        unused3 : 1;       /* @bit15 */
+    std::int32_t rgwtMin[4];
+    std::uint8_t isb;
+    std::uint16_t pctDp;
+    std::uint16_t idFling;
+    std::uint8_t iWarpFling;
+    bool fNoHeal;
+    bool unused3;
     std::int32_t lStarbase() const noexcept {
         const std::uint32_t ul = std::uint32_t(isb) | (std::uint32_t(pctDp) << 4) | (std::uint32_t(idFling) << 16) |
             (std::uint32_t(iWarpFling) << 26) | (std::uint32_t(fNoHeal) << 30) | (std::uint32_t(unused3) << 31);
@@ -893,13 +954,29 @@ struct _planet {
         isb = ul & 15; pctDp = (ul >> 4) & 4095; idFling = (ul >> 16) & 1023;
         iWarpFling = (ul >> 26) & 15; fNoHeal = (ul >> 30) & 1; unused3 = ul >> 31;
     }
-    std::uint16_t idRoute : 10, /* +0x0030 (2) @bit0 */
-        unused4 : 6;       /* @bit10 */
+    std::uint16_t idRoute;
+    std::uint8_t unused4;
     std::uint16_t wRouting() const noexcept { return static_cast<std::uint16_t>(idRoute | (unused4 << 10)); }
     void SetWRouting(std::uint16_t wRouting) noexcept { idRoute = wRouting & 1023; unused4 = wRouting >> 10; }
-    std::int16_t turn;     /* +0x0032 (2) */
-    PLPROD *lpplprod; /* +0x0034 (4) */
-}; /* size=0x38 */
+    std::int16_t turn;
+    PLPROD *lpplprod;
+    constexpr bool FValidFields() const noexcept {
+        return unusedD <= 3 &&
+            uPopGuess <= 4095 &&
+            uDefGuess <= 15 &&
+            cMines <= cInstallationsMax &&
+            cFactories <= cInstallationsMax &&
+            cDefenses <= cInstallationsMax &&
+            iScanner <= 31 &&
+            unused5 <= 31 &&
+            isb <= 15 &&
+            pctDp <= 4095 &&
+            idFling <= 1023 &&
+            iWarpFling <= 15 &&
+            idRoute <= 1023 &&
+            unused4 <= 63;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _planetary {
     std::int16_t  id;             /* +0x0000 (2) */
@@ -913,34 +990,42 @@ struct _planetary {
 }; /* size=0x36 */
 
 struct _planetminimal {
-    std::int16_t  id;        /* +0x0000 (2) */
-    std::int16_t  iPlayer;   /* +0x0002 (2) */
-    std::uint16_t det : 8,   /* +0x0004 (2) @bit0 */
-        fInclude : 1,   /* @bit8 */
-        fStarbase : 1,  /* @bit9 */
-        unusedA : 1,    /* @bit10 */
-        fFirstYear : 1, /* @bit11 */
-        unusedB : 4;    /* @bit12 */
-}; /* size=0x6 */
+    std::int16_t  id;
+    std::int16_t  iPlayer;
+    std::uint8_t det;
+    bool fInclude;
+    bool fStarbase;
+    bool unusedA;
+    bool fFirstYear;
+    std::uint8_t unusedB;
+    constexpr bool FValidFields() const noexcept {
+        return unusedB <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _planetsome {
-    std::int16_t  id;               /* +0x0000 (2) */
-    std::int16_t  iPlayer;          /* +0x0002 (2) */
-    std::uint16_t det : 8,          /* +0x0004 (2) @bit0 */
-        fInclude : 1,          /* @bit8 */
-        fStarbase : 1,         /* @bit9 */
-        unusedA : 1,           /* @bit10 */
-        fFirstYear : 1,        /* @bit11 */
-        unusedB : 4;           /* @bit12 */
-    std::uint16_t rgpctMinLevel[3]; /* +0x0006 (6) */
-    std::int8_t   rgMinConc[3];     /* +0x000C (3) */
-    std::int8_t   rgEnvVar[3];      /* +0x000F (3) */
-    std::int8_t   rgEnvVarOrig[3];  /* +0x0012 (3) */
-    std::uint16_t uPopGuess : 12,
-        uDefGuess : 4;
+    std::int16_t  id;
+    std::int16_t  iPlayer;
+    std::uint8_t det;
+    bool fInclude;
+    bool fStarbase;
+    bool unusedA;
+    bool fFirstYear;
+    std::uint8_t unusedB;
+    std::uint16_t rgpctMinLevel[3];
+    std::int8_t   rgMinConc[3];
+    std::int8_t   rgEnvVar[3];
+    std::int8_t   rgEnvVarOrig[3];
+    std::uint16_t uPopGuess;
+    std::uint8_t uDefGuess;
     std::uint16_t uGuesses() const noexcept { return static_cast<std::uint16_t>(uPopGuess | (uDefGuess << 12)); }
     void SetUGuesses(std::uint16_t uGuesses) noexcept { uPopGuess = uGuesses & 4095; uDefGuess = uGuesses >> 12; }
-}; /* size=0x17 */
+    constexpr bool FValidFields() const noexcept {
+        return unusedB <= 15 &&
+            uPopGuess <= 4095 &&
+            uDefGuess <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _fleet {
     std::int16_t id;
@@ -959,19 +1044,19 @@ struct _fleet {
         id = static_cast<std::int16_t>((static_cast<std::uint32_t>(id) & 0x1fffu) | ((static_cast<std::uint32_t>(static_cast<std::uint16_t>(junkNew)) & 0x7u) << 13));
         return junk();
     }
-    std::int16_t  iPlayer;     /* +0x0002 (2) */
-    std::uint16_t det : 8,     /* +0x0004 (2) @bit0 */
-        fInclude : 1,     /* @bit8 */
-        fRepOrders : 1,   /* @bit9 */
-        fDead : 1,        /* @bit10 */
-        fDone : 1,        /* @bit11 */
-        fBombed : 1,      /* @bit12 */
-        fHereAllTurn : 1, /* @bit13 */
-        fNoHeal : 1,      /* @bit14 */
-        fMark : 1;        /* @bit15 */
-    std::int16_t idPlanet;     /* +0x0006 (2) */
-    POINT16 pt;           /* +0x0008 (4) */
-    std::int16_t rgcsh[16];    /* +0x000C (32) */
+    std::int16_t  iPlayer;
+    std::uint8_t det;
+    bool fInclude;
+    bool fRepOrders;
+    bool fDead;
+    bool fDone;
+    bool fBombed;
+    bool fHereAllTurn;
+    bool fNoHeal;
+    bool fMark;
+    std::int16_t idPlanet;
+    POINT16 pt;
+    std::int16_t rgcsh[16];
     DV rgdv[16];
     std::int32_t wtFleet() const noexcept {
         return static_cast<std::int32_t>(static_cast<std::uint32_t>(rgdv[0].dp) | (static_cast<std::uint32_t>(rgdv[1].dp) << 16));
@@ -980,12 +1065,12 @@ struct _fleet {
         rgdv[0].dp = static_cast<std::uint16_t>(wtFleetNew);
         rgdv[1].dp = static_cast<std::uint16_t>(static_cast<std::uint32_t>(wtFleetNew) >> 16);
     }
-    std::int32_t rgwtMin[5]; /* +0x004C (20) */
-    std::uint8_t iplan;      /* +0x0060 (1) */
-    std::uint8_t bUnused;    /* +0x0061 (1) */
-    std::int16_t cord;       /* +0x0062 (2) */
-    PLORD  *lpplord;    /* +0x0064 (4) */
-    FLEET  *lpflNext;   /* +0x0068 (4) */
+    std::int32_t rgwtMin[5];
+    std::uint8_t iplan;
+    std::uint8_t bUnused;
+    std::int16_t cord;
+    PLORD  *lpplord;
+    FLEET  *lpflNext;
     std::int32_t lPower;
     constexpr std::int16_t dMoveLeft() const noexcept { return static_cast<std::int16_t>((static_cast<std::uint32_t>(lPower) >> 0) & 0xffff); }
     constexpr std::int16_t SetDMoveLeft(std::int16_t dMoveLeftNew) noexcept {
@@ -997,7 +1082,7 @@ struct _fleet {
         lPower = static_cast<std::int32_t>((static_cast<std::uint32_t>(lPower) & 0xffffu) | ((static_cast<std::uint32_t>(static_cast<std::uint16_t>(dMoveUsedNew)) & 0xffffu) << 16));
         return dMoveUsed();
     }
-    std::int32_t lFuelUsed; /* +0x0070 (4) */
+    std::int32_t lFuelUsed;
     std::int32_t dirLong;
     constexpr std::uint16_t dirFltX() const noexcept { return static_cast<std::uint16_t>((static_cast<std::uint32_t>(dirLong) >> 0) & 0xff); }
     constexpr std::uint16_t SetDirFltX(std::uint16_t dirFltXNew) noexcept {
@@ -1039,21 +1124,27 @@ struct _fleet {
         dirLong = static_cast<std::int32_t>((static_cast<std::uint32_t>(dirLong) & 0xffffffu) | ((static_cast<std::uint32_t>(static_cast<std::uint16_t>(fUnusedNew)) & 0xffu) << 24));
         return fUnused();
     }
-    char *lpszName; /* +0x0078 (4) */
-}; /* size=0x7c */
+    char *lpszName;
+    constexpr bool FValidFields() const noexcept {
+        return true;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _fleetsome {
-    std::int16_t  id;        /* +0x0000 (2) */
-    std::int16_t  iPlayer;   /* +0x0002 (2) */
-    std::uint16_t det : 8,   /* +0x0004 (2) @bit0 */
-        fInclude : 1,   /* @bit8 */
-        fRepOrders : 1, /* @bit9 */
-        fDead : 1,      /* @bit10 */
-        fByteCsh : 1,   /* @bit11 */
-        unused : 4;     /* @bit12 */
-    std::int16_t idPlanet;   /* +0x0006 (2) */
-    POINT16 pt;         /* +0x0008 (4) */
-}; /* size=0xc */
+    std::int16_t  id;
+    std::int16_t  iPlayer;
+    std::uint8_t det;
+    bool fInclude;
+    bool fRepOrders;
+    bool fDead;
+    bool fByteCsh;
+    std::uint8_t unused;
+    std::int16_t idPlanet;
+    POINT16 pt;
+    constexpr bool FValidFields() const noexcept {
+        return unused <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _popupdata {
     GrPopupType grPopup;
@@ -1093,12 +1184,19 @@ struct _popupdata {
 }; /* Runtime popup state, never serialized. */
 
 struct _prod {
-    std::uint32_t cItem : 10, /* +0x0000 (4) @bit0 */
-        iItem : 7,       /* @bit10 */
-        grobj : 3,       /* @bit17 */
-        pct : 7,         /* @bit20 */
-        unused : 5;      /* @bit27 */
-}; /* size=0x4 */
+    std::uint16_t cItem;
+    std::uint8_t iItem;
+    std::uint8_t grobj;
+    std::uint8_t pct;
+    std::uint8_t unused;
+    constexpr bool FValidFields() const noexcept {
+        return cItem <= 1023 &&
+            iItem <= 127 &&
+            grobj <= 7 &&
+            pct <= 127 &&
+            unused <= 31;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct PLPROD {
     std::uint16_t cbItem : 8, /* +0x0000 (2) @bit0 */
@@ -1108,7 +1206,7 @@ struct PLPROD {
     std::uint8_t iprodMax;    /* +0x0002 (1) */
     std::uint8_t iprodMac;    /* +0x0003 (1) */
     // The adjacent PROD array has a separate lifetime, started by the typed
-    // pooled allocator. Keep the four-byte header and original slot stride.
+    // pooled allocator. Keep the four-byte header; slots use sizeof(PROD).
     PROD *rgprod() noexcept { return reinterpret_cast<PROD *>(reinterpret_cast<std::uint8_t *>(this) + 4); }
     const PROD *rgprod() const noexcept { return reinterpret_cast<const PROD *>(reinterpret_cast<const std::uint8_t *>(this) + 4); }
 }; /* size=0x4 */
@@ -1126,30 +1224,37 @@ inline constexpr PRODQ1 PqMake(std::uint16_t mdIdle, std::uint16_t cQuan) noexce
 }
 
 struct _btn {
-    RECT     rc;           /* +0x0000 (8) */
-    std::int16_t  bt;           /* +0x0008 (2) */
-    std::int16_t  iVal;         /* +0x000A (2) */
-    std::uint16_t fVisible : 1, /* +0x000C (2) @bit0 */
-        fDisabled : 1,     /* @bit1 */
-        iSide : 2,         /* @bit2 */
-        fUnused : 12;      /* @bit4 */
-}; /* size=0xe */
+    RECT     rc;
+    std::int16_t  bt;
+    std::int16_t  iVal;
+    bool fVisible;
+    bool fDisabled;
+    std::uint8_t iSide;
+    std::uint16_t fUnused;
+    constexpr bool FValidFields() const noexcept {
+        return iSide <= 3 &&
+            fUnused <= 4095;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _btnt {
-    HWND     hwnd;        /* +0x0000 (2) */
-    HDC      hdc;         /* +0x0002 (2) */
-    RECT     rc;          /* +0x0004 (8) */
-    std::int16_t  dTimer;      /* +0x000C (2) */
-    std::int16_t  btf;         /* +0x000E (2) */
-    const char *szText;   /* +0x0010 (2) */
-    std::int32_t  lTicks;      /* +0x0012 (4) */
-    std::uint16_t fFirst : 1,  /* +0x0016 (2) @bit0 */
-        fDown : 1,        /* @bit1 */
-        fInitDown : 1,    /* @bit2 */
-        fCreatedDC : 1,   /* @bit3 */
-        fNoEndRedraw : 1, /* @bit4 */
-        fUnused : 11;     /* @bit5 */
-}; /* size=0x18 */
+    HWND     hwnd;
+    HDC      hdc;
+    RECT     rc;
+    std::int16_t  dTimer;
+    std::int16_t  btf;
+    const char *szText;
+    std::int32_t  lTicks;
+    bool fFirst;
+    bool fDown;
+    bool fInitDown;
+    bool fCreatedDC;
+    bool fNoEndRedraw;
+    std::uint16_t fUnused;
+    constexpr bool FValidFields() const noexcept {
+        return fUnused <= 2047;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _drawcir {
     std::int16_t *rgx;        /* +0x0000 (2) */
@@ -1429,19 +1534,22 @@ struct _score {
 }; /* size=0x14 */
 
 struct _scorex {
-    std::uint16_t iPlayer : 5, /* +0x0000 (2) @bit0 */
-        fValid : 1,       /* @bit5 */
-        grbitVC : 8,      /* @bit6 */
-        fWinner : 1,      /* @bit14 */
-        fHistory : 1;     /* @bit15 */
+    std::uint8_t iPlayer;
+    bool fValid;
+    std::uint8_t grbitVC;
+    bool fWinner;
+    bool fHistory;
     std::uint16_t wWord() const noexcept {
         return static_cast<std::uint16_t>(iPlayer | (fValid << 5) | (grbitVC << 6) | (fWinner << 14) | (fHistory << 15));
     }
-    std::uint16_t turn; /* +0x0002 (2) */
+    std::uint16_t turn;
     std::int16_t iRank() const noexcept { return std::bit_cast<std::int16_t>(std::uint16_t{turn}); }
     void SetIRank(std::int16_t iRank) noexcept { turn = std::bit_cast<std::uint16_t>(iRank); }
-    SCORE score; /* +0x0004 (20) */
-}; /* size=0x18 */
+    SCORE score;
+    constexpr bool FValidFields() const noexcept {
+        return iPlayer <= 31;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _selSome {
     POINT16    pt;        /* +0x0000 (4) */
@@ -1453,27 +1561,30 @@ struct _selSome {
 }; /* size=0x1c */
 
 struct _shdef {
-    HUL hul; /* +0x0000 (123) */
-    std::uint16_t det : 8, /* Detail byte; encoded independently of native bitfield layout. */
-        fInclude : 1,
-        fFree : 1,
-        ishdef : 5,
-        fGift : 1;
+    HUL hul;
+    std::uint8_t det;
+    bool fInclude;
+    bool fFree;
+    std::uint8_t ishdef;
+    bool fGift;
     constexpr std::uint16_t wFlags() const noexcept {
         return static_cast<std::uint16_t>(det | (fInclude << 8) | (fFree << 9) | (ishdef << 10) | (fGift << 15));
     }
-    std::uint16_t turn;   /* +0x007D (2) */
-    std::uint32_t cBuilt; /* +0x007F (4) */
-    std::uint32_t cExist; /* +0x0083 (4) */
+    std::uint16_t turn;
+    std::uint32_t cBuilt;
+    std::uint32_t cExist;
     std::int32_t lPower; /* Combat power or squared starbase visibility. */
     std::int32_t lVisible() const noexcept { return lPower; }
     void SetLVisible(std::int32_t lVisibleNew) noexcept { lPower = lVisibleNew; }
-    std::uint16_t grbitPlr;    /* +0x008B (2) */
-    std::uint16_t dScanRange;  /* +0x008D (2) */
-    std::uint16_t dScanRange2; /* +0x008F (2) */
-    std::uint8_t  pctDetect;   /* +0x0091 (1) */
-    std::uint8_t  iSteal;      /* +0x0092 (1) */
-}; /* size=0x93 */
+    std::uint16_t grbitPlr;
+    std::uint16_t dScanRange;
+    std::uint16_t dScanRange2;
+    std::uint8_t  pctDetect;
+    std::uint8_t  iSteal;
+    constexpr bool FValidFields() const noexcept {
+        return ishdef <= 31;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _shield {
     std::int16_t  id;             /* +0x0000 (2) */
@@ -1667,21 +1778,26 @@ struct _sel {
  * strides need native alignment instead of the surrounding Win16 packing. */
 #pragma pack(push, 8)
 struct _tile {
-    std::int16_t      yTop;         /* +0x0000 (2) */
-    std::int16_t      dyFull;       /* +0x0002 (2) */
-    TileBits     grbit;        /* +0x0004 (2) */
-    TILEDRAWPROC pfn;          /* +0x0006 (4) */
-    std::uint16_t     iCol : 3,     /* +0x000A (2) @bit0 */
-        id : 4,                /* @bit3 */
-        fPopped : 1,           /* @bit7 */
-        fNullPtr : 1,          /* @bit8 */
-        fMinTitle : 1,         /* @bit9 */
-        fErase : 1,            /* @bit10 */
-        fFixCtls : 1,          /* @bit11 */
-        fMinDraw : 1;          /* @bit12 */
-    std::uint16_t      fUnused : 4; /* +0x000C (2) @bit0 */
-    HelpContextId idh;         /* +0x000E (2) */
-}; /* Win16 size=0x10; native alignment and pointer width determine size. */
+    std::int16_t      yTop;
+    std::int16_t      dyFull;
+    TileBits     grbit;
+    TILEDRAWPROC pfn;
+    std::uint8_t iCol;
+    std::uint8_t id;
+    bool fPopped;
+    bool fNullPtr;
+    bool fMinTitle;
+    bool fErase;
+    bool fFixCtls;
+    bool fMinDraw;
+    std::uint8_t fUnused;
+    HelpContextId idh;
+    constexpr bool FValidFields() const noexcept {
+        return iCol <= 7 &&
+            id <= 15 &&
+            fUnused <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 #pragma pack(pop)
 
 struct _timer {
@@ -1702,45 +1818,58 @@ struct _timer {
 }; /* size=0xa */
 
 struct _tok {
-    std::uint16_t id;            /* +0x0000 (2) */
-    std::uint8_t  iplr;          /* +0x0002 (1) */
-    std::uint8_t  grobj;         /* +0x0003 (1) */
-    std::uint8_t  ishdef;        /* +0x0004 (1) */
-    std::uint8_t  brc;           /* +0x0005 (1) */
-    std::uint8_t  initBase;      /* +0x0006 (1) */
-    std::uint8_t  initMin;       /* +0x0007 (1) */
-    std::uint8_t  initMac;       /* +0x0008 (1) */
-    std::uint8_t  itokTarget;    /* +0x0009 (1) */
-    std::uint8_t  pctCloak;      /* +0x000A (1) */
-    std::uint8_t  pctJam;        /* +0x000B (1) */
-    std::uint8_t  pctBC;         /* +0x000C (1) */
-    std::uint8_t  pctCap;        /* +0x000D (1) */
-    std::uint8_t  pctBeamDef;    /* +0x000E (1) */
-    std::uint16_t wt;            /* +0x000F (2) */
-    std::uint16_t dpShield;      /* +0x0011 (2) */
-    std::uint16_t csh;           /* +0x0013 (2) */
-    DV       dv;            /* +0x0015 (2) */
-    std::uint16_t mdTarget1 : 4, /* +0x0017 (2) @bit0 */
-        mdTarget2 : 4,      /* @bit4 */
-        mdTactic : 4,       /* @bit8 */
-        mdTarget0 : 4;      /* @bit12 */
-    std::uint16_t dxyLim : 4,    /* +0x0019 (2) @bit0 */
-        dxyMax : 4,         /* @bit4 */
-        spd : 4,            /* @bit8 */
-        cTarget : 4;        /* @bit12 */
-    std::uint16_t fActive : 1,
-        fDetector : 1,
-        fTorp : 1,
-        fRegen : 1,
-        fMoved : 1,
-        dzDis : 5,
-        dwt : 4,
-        dMovesLeft : 2;
+    std::uint16_t id;
+    std::uint8_t  iplr;
+    std::uint8_t  grobj;
+    std::uint8_t  ishdef;
+    std::uint8_t  brc;
+    std::uint8_t  initBase;
+    std::uint8_t  initMin;
+    std::uint8_t  initMac;
+    std::uint8_t  itokTarget;
+    std::uint8_t  pctCloak;
+    std::uint8_t  pctJam;
+    std::uint8_t  pctBC;
+    std::uint8_t  pctCap;
+    std::uint8_t  pctBeamDef;
+    std::uint16_t wt;
+    std::uint16_t dpShield;
+    std::uint16_t csh;
+    DV       dv;
+    std::uint8_t mdTarget1;
+    std::uint8_t mdTarget2;
+    std::uint8_t mdTactic;
+    std::uint8_t mdTarget0;
+    std::uint8_t dxyLim;
+    std::uint8_t dxyMax;
+    std::uint8_t spd;
+    std::uint8_t cTarget;
+    bool fActive;
+    bool fDetector;
+    bool fTorp;
+    bool fRegen;
+    bool fMoved;
+    std::uint8_t dzDis;
+    std::uint8_t dwt;
+    std::uint8_t dMovesLeft;
     constexpr std::uint16_t wFlags() const noexcept {
         return static_cast<std::uint16_t>(fActive | (fDetector << 1) | (fTorp << 2) | (fRegen << 3) |
                                      (fMoved << 4) | (dzDis << 5) | (dwt << 10) | (dMovesLeft << 14));
     }
-}; /* size=0x1d */
+    constexpr bool FValidFields() const noexcept {
+        return mdTarget1 <= 15 &&
+            mdTarget2 <= 15 &&
+            mdTactic <= 15 &&
+            mdTarget0 <= 15 &&
+            dxyLim <= 15 &&
+            dxyMax <= 15 &&
+            spd <= 15 &&
+            cTarget <= 15 &&
+            dzDis <= 31 &&
+            dwt <= 15 &&
+            dMovesLeft <= 3;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _btldata {
     std::uint16_t id;       /* +0x0000 (2) */
@@ -1767,34 +1896,42 @@ struct _torp {
 }; /* size=0x3c */
 
 struct _vers {
-    std::uint16_t verInc : 5, /* +0x0000 (2) @bit0 */
-        verMinor : 7,    /* @bit5 */
-        verMajor : 4;    /* @bit12 */
-}; /* size=0x2 */
+    std::uint8_t verInc;
+    std::uint8_t verMinor;
+    std::uint8_t verMajor;
+    constexpr bool FValidFields() const noexcept {
+        return verInc <= 31 &&
+            verMinor <= 127 &&
+            verMajor <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _wn {
-    RECT     rc;             /* +0x0000 (8) */
-    std::uint16_t fMaximized : 1, /* +0x0008 (2) @bit0 */
-        fMinimized : 1,      /* @bit1 */
-        fInitalized : 1,     /* @bit2 */
-        fUnused : 13;        /* @bit3 */
-}; /* size=0xa */
+    RECT     rc;
+    bool fMaximized;
+    bool fMinimized;
+    bool fInitalized;
+    std::uint16_t fUnused;
+    constexpr bool FValidFields() const noexcept {
+        return fUnused <= 8191;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _ini {
-    WN wnFrame; /* +0x0000 (10) */
-    std::uint16_t fStartupFile : 1, /* +0x000A (2) @bit0 */
-        fCmdLine : 1,          /* @bit1 */
-        fWait : 1,             /* @bit2 */
-        fGen : 1,              /* @bit3 */
-        fTry : 1,              /* @bit4 */
-        grobjSel : 4,          /* @bit5 */
-        fBatch : 1,            /* @bit9 */
-        fNewGame : 1,          /* @bit10 */
-        fDumpFleets : 1,       /* @bit11 */
-        fDumpPlanets : 1,      /* @bit12 */
-        fDumpMap : 1,          /* @bit13 */
-        fValidate : 1,         /* @bit14 */
-        fLogging : 1;          /* @bit15 */
+    WN wnFrame;
+    bool fStartupFile;
+    bool fCmdLine;
+    bool fWait;
+    bool fGen;
+    bool fTry;
+    std::uint8_t grobjSel;
+    bool fBatch;
+    bool fNewGame;
+    bool fDumpFleets;
+    bool fDumpPlanets;
+    bool fDumpMap;
+    bool fValidate;
+    bool fLogging;
     std::uint16_t wFlags() const noexcept {
         const std::uint16_t w = std::uint16_t(fStartupFile) | std::uint16_t(fCmdLine) << 1 | std::uint16_t(fWait) << 2 | std::uint16_t(fGen) << 3 |
             std::uint16_t(fTry) << 4 | std::uint16_t(grobjSel) << 5 | std::uint16_t(fBatch) << 9 | std::uint16_t(fNewGame) << 10 |
@@ -1818,13 +1955,16 @@ struct _ini {
         fValidate = (w >> 14) & 1u;
         fLogging = (w >> 15) & 1u;
     }
-    std::uint16_t turn;     /* +0x000C (2) */
-    std::int16_t  iObjSel;  /* +0x000E (2) */
-    std::int16_t  idPlayer; /* +0x0010 (2) */
-    std::int32_t  lid;      /* +0x0012 (4) */
-    std::int16_t  cTurnGen; /* +0x0016 (2) */
-    std::int16_t  iMsg;     /* +0x0018 (2) */
-}; /* size=0x1a */
+    std::uint16_t turn;
+    std::int16_t  iObjSel;
+    std::int16_t  idPlayer;
+    std::int32_t  lid;
+    std::int16_t  cTurnGen;
+    std::int16_t  iMsg;
+    constexpr bool FValidFields() const noexcept {
+        return grobjSel <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 // Runtime scratch follows its native payload alignment when root packing is
 // retained for private allocation geometry. No file codec consumes this storage.
@@ -1862,12 +2002,16 @@ static_assert(std::is_trivially_copyable_v<XFER> && std::is_standard_layout_v<XF
 static_assert(alignof(XFER) >= cbXferAlign && offsetof(XFER, storage) % cbXferAlign == 0);
 
 struct _xferfull {
-    std::uint16_t id1;        /* +0x0000 (2) */
-    std::uint16_t id2;        /* +0x0002 (2) */
-    std::uint8_t  grobj1 : 4, /* +0x0004 (1) @bit0 */
-        grobj2 : 4;      /* @bit4 */
-    std::int32_t rgcQuan[5];  /* +0x0005 (20) */
-}; /* size=0x19 */
+    std::uint16_t id1;
+    std::uint16_t id2;
+    std::uint8_t grobj1;
+    std::uint8_t grobj2;
+    std::int32_t rgcQuan[5];
+    constexpr bool FValidFields() const noexcept {
+        return grobj1 <= 15 &&
+            grobj2 <= 15;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct alignas(2) _ziporder {
     TASKXPORT txp;        /* +0x0000 (10) */
@@ -1882,17 +2026,17 @@ struct _zipprodq1 {
 }; /* size=0x1a */
 
 struct _player {
-    std::int8_t   iPlayer;     /* +0x0000 (1) */
-    std::int8_t   cShDef;      /* +0x0001 (1) */
-    std::int16_t  cPlanet;     /* +0x0002 (2) */
-    std::uint16_t cFleet : 12, /* +0x0004 (2) @bit0 */
-        cshdefSB : 4;     /* @bit12 */
-    std::uint16_t det : 3, /* +0x0006 (2) @bit0 */
-        iPlrBmp : 5,  /* @bit3 */
-        fInclude : 1, /* @bit8 */
-        fAi : 1,      /* @bit9 */
-        lvlAi : 3,    /* @bit10 */
-        idAi : 3;     /* @bit13 */
+    std::int8_t   iPlayer;
+    std::int8_t   cShDef;
+    std::int16_t  cPlanet;
+    std::uint16_t cFleet;
+    std::uint8_t cshdefSB;
+    std::uint8_t det;
+    std::uint8_t iPlrBmp;
+    bool fInclude;
+    bool fAi;
+    std::uint8_t lvlAi;
+    std::uint8_t idAi;
     std::uint16_t wMdPlr() const noexcept {
         return static_cast<std::uint16_t>(det | (iPlrBmp << 3) | (fInclude << 8) | (fAi << 9) | (lvlAi << 10) | (idAi << 13));
     }
@@ -1902,17 +2046,17 @@ struct _player {
     }
     std::uint16_t mdPlayer() const noexcept { return wMdPlr() >> 9; }
     std::uint16_t reserved() const noexcept { return wMdPlr() & 511; }
-    std::int16_t  idPlanetHome;   /* +0x0008 (2) */
-    std::uint16_t wScore;         /* +0x000A (2) */
-    std::int32_t  lSalt;          /* +0x000C (4) */
-    std::int8_t   rgEnvVar[3];    /* +0x0010 (3) */
-    std::int8_t   rgEnvVarMin[3]; /* +0x0013 (3) */
-    std::int8_t   rgEnvVarMax[3]; /* +0x0016 (3) */
-    std::int8_t   pctIdealGrowth; /* +0x0019 (1) */
-    std::int8_t   rgTech[6];      /* +0x001A (6) */
-    std::uint32_t rgResSpent[6];  /* +0x0020 (24) */
-    std::int8_t   pctResearch;    /* +0x0038 (1) */
-    std::int8_t iTechCur; /* +0x0039 (1) */
+    std::int16_t  idPlanetHome;
+    std::uint16_t wScore;
+    std::int32_t  lSalt;
+    std::int8_t   rgEnvVar[3];
+    std::int8_t   rgEnvVarMin[3];
+    std::int8_t   rgEnvVarMax[3];
+    std::int8_t   pctIdealGrowth;
+    std::int8_t   rgTech[6];
+    std::uint32_t rgResSpent[6];
+    std::int8_t   pctResearch;
+    std::int8_t iTechCur;
     std::uint8_t iTechNow() const noexcept { return static_cast<std::uint8_t>(iTechCur) & 15; }
     // Keep the signed high nibble of the historical iTechCur >> 4.
     std::int8_t iTechNext() const noexcept {
@@ -1925,16 +2069,16 @@ struct _player {
     void SetITechNext(std::int8_t iTechNext) noexcept {
         iTechCur = std::bit_cast<std::int8_t>(std::uint8_t((static_cast<std::uint8_t>(iTechCur) & 15u) | ((static_cast<std::uint8_t>(iTechNext) & 15) << 4)));
     }
-    std::int32_t       lResLastYear; /* +0x003A (4) */
-    std::int8_t        rgAttr[16];   /* +0x003E (16) */
-    RaceTraitBits grbitAttr;    /* +0x004E (4) */
-    GrbitTrader   grbitTrader;  /* +0x0052 (2) */
-    std::uint16_t fDead : 1, /* +0x0054 (2) @bit0 */
-        fCrippled : 1,  /* @bit1 */
-        fUnused : 1,    /* @bit2 */
-        fLearned : 1,   /* @bit3 */
-        fHacker : 1,    /* @bit4 */
-        unused : 11;    /* @bit5 */
+    std::int32_t       lResLastYear;
+    std::int8_t        rgAttr[16];
+    RaceTraitBits grbitAttr;
+    GrbitTrader   grbitTrader;
+    bool fDead;
+    bool fCrippled;
+    bool fUnused;
+    bool fLearned;
+    bool fHacker;
+    std::uint16_t unused;
     std::uint16_t wFlags() const noexcept {
         return static_cast<std::uint16_t>(fDead | (fCrippled << 1) | (fUnused << 2) | (fLearned << 3) | (fHacker << 4) | (unused << 5));
     }
@@ -1942,27 +2086,36 @@ struct _player {
         fDead = wFlags & 1; fCrippled = (wFlags >> 1) & 1; fUnused = (wFlags >> 2) & 1;
         fLearned = (wFlags >> 3) & 1; fHacker = (wFlags >> 4) & 1; unused = wFlags >> 5;
     }
-    ZIPPRODQ1 zpq1;             /* +0x0056 (26) */
-    std::int8_t    rgmdRelation[16]; /* +0x0070 (16) */
-    char      szName[32];       /* +0x0080 (32) */
-    char      szNames[32];      /* +0x00A0 (32) */
-}; /* size=0xc0 */
+    ZIPPRODQ1 zpq1;
+    std::int8_t    rgmdRelation[16];
+    char      szName[32];
+    char      szNames[32];
+    constexpr bool FValidFields() const noexcept {
+        return cFleet <= 4095 &&
+            cshdefSB <= 15 &&
+            det <= 7 &&
+            iPlrBmp <= 31 &&
+            lvlAi <= 7 &&
+            idAi <= 7 &&
+            unused <= 2047;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _tutor {
-    std::uint16_t fVisible : 1, /* +0x0000 (2) @bit0 */
-        fGameSaved : 1,    /* @bit1 */
-        fChange : 1,       /* @bit2 */
-        fTurnDone : 1,     /* @bit3 */
-        fTutorDone : 1,    /* @bit4 */
-        fNoErrors : 1,     /* @bit5 */
-        cError : 3,        /* @bit6 */
-        fAutoComplete : 1, /* @bit9 */
-        fProgress : 1,     /* @bit10 */
-        fTBVis : 1,        /* @bit11 */
-        fValidQ : 1,       /* @bit12 */
-        fFreeing : 1,      /* @bit13 */
-        fShowHidMsg : 1,   /* @bit14 */
-        unused : 1;        /* @bit15 */
+    bool fVisible;
+    bool fGameSaved;
+    bool fChange;
+    bool fTurnDone;
+    bool fTutorDone;
+    bool fNoErrors;
+    std::uint8_t cError;
+    bool fAutoComplete;
+    bool fProgress;
+    bool fTBVis;
+    bool fValidQ;
+    bool fFreeing;
+    bool fShowHidMsg;
+    bool unused;
     std::int16_t wFlags() const noexcept {
         const std::uint16_t w = std::uint16_t(fVisible) | std::uint16_t(fGameSaved) << 1 | std::uint16_t(fChange) << 2 | std::uint16_t(fTurnDone) << 3 |
             std::uint16_t(fTutorDone) << 4 | std::uint16_t(fNoErrors) << 5 | std::uint16_t(cError) << 6 | std::uint16_t(fAutoComplete) << 9 |
@@ -1987,16 +2140,19 @@ struct _tutor {
         fShowHidMsg = (w >> 14) & 1u;
         unused = (w >> 15) & 1u;
     }
-    TutorId       idt;       /* +0x0002 (2) */
-    TutorId       idtBold;   /* +0x0004 (2) */
-    HelpContextId idh;       /* +0x0006 (2) */
-    std::int16_t       idsError;  /* +0x0008 (2) */
-    ScanZoom      iScanZoom; /* +0x000A (2) */
-    std::int16_t       icolFSort; /* +0x000C (2) */
-    std::uint16_t      grbitScan; /* +0x000E (2) */
-    HWND          hwnd;      /* +0x0010 (2) */
-    ZIPPRODQ1     zpq;       /* +0x0012 (26) */
-}; /* size=0x2c */
+    TutorId       idt;
+    TutorId       idtBold;
+    HelpContextId idh;
+    std::int16_t       idsError;
+    ScanZoom      iScanZoom;
+    std::int16_t       icolFSort;
+    std::uint16_t      grbitScan;
+    HWND          hwnd;
+    ZIPPRODQ1     zpq;
+    constexpr bool FValidFields() const noexcept {
+        return cError <= 7;
+    }
+}; // Runtime fields; serialized sizes are defined by the codecs.
 
 struct _zipprodq {
     char    szName[13]; /* +0x0000 (13) */

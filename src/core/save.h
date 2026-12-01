@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_SAVE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
+#endif
 
 void    WriteOrders(APPSESSION &app, FLEET *lpfl);
 void    WriteRtPlr(APPSESSION &app, PLAYER *pplr);
@@ -11,6 +13,11 @@ void    WriteRtPlr(APPSESSION &app, PLAYER *pplr);
 // failure. A successful byte count excludes unused staging bytes.
 std::optional<std::size_t> CbEncodeRtShDef(APPSESSION &app, const SHDEF *lpshdef, std::span<std::byte> rgbOut);
 void    WriteRtShDef(APPSESSION &app, SHDEF *lpshdef);
+// Requires a loaded host/player state and a valid player or iplrNone. Mutates
+// visibility, generated-turn orders and messages; performs no record/file I/O.
+// Call once per save attempt, then restore host visibility with SetVisiblePlanFleet.
+// Battle disclosure is still applied per replay by WriteBattles, after opening.
+void    PrepareDataFile(APPSESSION &app, std::int16_t iPlayer);
 std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::int16_t iPlayer, std::int16_t fAppend);
 std::int16_t FAppendFile(APPSESSION &app, std::int16_t iPlayer);
 void    WriteBattles(APPSESSION &app, std::int16_t iPlayer);

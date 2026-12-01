@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_MINEUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 LRESULT  MineWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 void             InvalidateMineralBars(APPSESSION &app);

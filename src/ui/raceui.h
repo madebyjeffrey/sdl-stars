@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_RACEUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <string_view>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 std::int16_t          RaceCreationWizard(APPSESSION &app, HWND hwndParent, std::int16_t fReadOnly, std::int16_t fDontWrite);
 INT_PTR  RaceWizardDlg1(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);

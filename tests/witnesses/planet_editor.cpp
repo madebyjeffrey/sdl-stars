@@ -1,15 +1,34 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cassert>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cstdio>
 #include <cstdlib>
-#include "common.h"
-#include "liststorage.h"
-#include "presentation_io.h"
-#include "production_io.h"
 static PLANET planets[4];
 static struct {
     void  *p;
@@ -160,18 +179,18 @@ static void reset(APPSESSION &app) {
     app.state.sel.pl.id = 0;
 }
 static PLPROD *queue(APPSESSION &app, unsigned capacity, unsigned count, uint32_t seed) {
-    PLPROD *p = LpplAlloc<PLPROD>(app, 4, capacity, htOrd);
+    PLPROD *p = LpplAlloc<PLPROD>(app, sizeof(PROD), capacity, htOrd);
     p->iprodMac = count;
     for (unsigned i = 0; i < capacity; i++) {
         uint32_t w = seed + i;
-        memcpy(&p->rgprod()[i], &w, 4);
+        FDecodeProd(std::as_bytes(std::span(&w, 1)), p->rgprod()[i]);
     }
     return p;
 }
 static uint32_t word(PLPROD *p, unsigned i) {
     uint32_t w;
-    assert(within(&p->rgprod()[i], 4));
-    memcpy(&w, &p->rgprod()[i], 4);
+    assert(within(&p->rgprod()[i], sizeof(PROD)));
+    assert(FEncodeProd(p->rgprod()[i], std::as_writable_bytes(std::span(&w, 1))));
     return w;
 }
 static void begin(void) {
@@ -180,7 +199,19 @@ static void begin(void) {
     requested = 0;
 }
 static void prefix(PLANET *p, unsigned byte, int id) {
-    memset(p, byte, 52);
+    memset(p, byte, offsetof(PLANET, lpplprod));
+    // Pattern-filled native bool objects must still have valid representations.
+    p->fInclude = (byte & 1) != 0;
+    p->fStarbase = (byte & 1) != 0;
+    p->fHomeworld = (byte & 1) != 0;
+    p->fFirstYear = (byte & 1) != 0;
+    p->unusedC = (byte & 1) != 0;
+    p->fWasInhabited = (byte & 1) != 0;
+    p->fArtifact = (byte & 1) != 0;
+    p->fNoResearch = (byte & 1) != 0;
+    p->fNoHeal = (byte & 1) != 0;
+    p->unused3 = (byte & 1) != 0;
+
     p->id = id;
 }
 int main(void) {
@@ -208,13 +239,13 @@ int main(void) {
     productionIO.pfnRefresh = TestFillSelProdLB;
     PRODUCTIONIOSCOPE productionScope(productionIO);
     app.state.lpPlanets = planets;
-    static_assert(offsetof(PLANET, lpplprod) == 52, "native packed prefix");
-    static_assert(sizeof(PLANET) == 52 + sizeof(void *), "pointer after prefix");
-    static_assert(sizeof(PROD) == 4 && sizeof(PLPROD) == 4 && sizeof(PL) == 4, "queue widths");
+    static_assert(offsetof(PLANET, lpplprod) + sizeof(void *) == sizeof(PLANET), "native packed prefix");
+    static_assert(sizeof(PLANET) == offsetof(PLANET, lpplprod) + sizeof(void *), "pointer after prefix");
+    static_assert(cbWireProd == 4 && sizeof(PLPROD) == 4 && sizeof(PL) == 4, "queue widths");
     CHECK(CbHeapAlign(htOrd) == alignof(max_align_t) && CbHeapAlign(htBattle) == 2);
     for (unsigned count = 0; count <= 1; count++) {
-        unsigned payload = CbHeapItem(app, 4 + 4 * count, htOrd) - 2;
-        CHECK(payload >= 4 + 4 * count && (payload - 4) / 4 < 254);
+        unsigned payload = CbHeapItem(app, 4 + sizeof(PROD) * count, htOrd) - 2;
+        CHECK(payload >= 4 + sizeof(PROD) * count && (payload - 4) / sizeof(PROD) < 254);
     }
     for (unsigned n = 0; n < 256; n++)
         for (unsigned cap = 0; cap < 256; cap++)
@@ -235,7 +266,7 @@ int main(void) {
                 PLPROD  *source = src->lpplprod;
                 begin();
                 int result = write ? FLookupPlanet(app, -1, dst == &app.state.sel.pl ? dst : src) : FDupPlanet(app, src, dst);
-                CHECK(result == 1 && memcmp(src, dst, 52) == 0 && src->lpplprod == source && dst->lpplprod != source);
+                CHECK(result == 1 && memcmp(src, dst, offsetof(PLANET, lpplprod)) == 0 && src->lpplprod == source && dst->lpplprod != source);
                 CHECK(dst->lpplprod->iprodMac == n && dst->lpplprod->iprodMax == (cap < n ? want % 256 : cap));
                 CHECK(reallocations == (cap < n) && allocations == 0 && frees == 0);
                 CHECK(word(source, 0) == 0xf1234000u || n == 0); // physical source is nonempty except n=0/255 special cases
@@ -244,7 +275,7 @@ int main(void) {
                 if (cap > n)
                     CHECK(word(dst->lpplprod, n) == 0xa1234000u + n);
                 if (cap < n)
-                    CHECK(requested == 4 + 4 * want);
+                    CHECK(requested == 4 + sizeof(PROD) * want);
                 if (write)
                     CHECK(strcmp(trace, cap < n ? "I;Log;R;" : "I;Log;") == 0);
             }
@@ -260,7 +291,7 @@ int main(void) {
                 PLPROD *source = src->lpplprod;
                 begin();
                 CHECK((write ? FLookupPlanet(app, -1, src) : FDupPlanet(app, src, dst)) == 1);
-                CHECK(memcmp(src, dst, 52) == 0 && src->lpplprod == source);
+                CHECK(memcmp(src, dst, offsetof(PLANET, lpplprod)) == 0 && src->lpplprod == source);
                 CHECK(frees == (!hasSource && hasDest));
                 CHECK(allocations == (hasSource && !hasDest));
                 if (hasSource) {
@@ -304,8 +335,8 @@ int main(void) {
             src->lpplprod = queue(app, 5, 3, 71);
             dst->lpplprod = grow ? queue(app, 1, 1, 81) : NULL;
             PLPROD       *before = dst->lpplprod;
-            unsigned char previous[52];
-            memcpy(previous, dst, 52);
+            unsigned char previous[offsetof(PLANET, lpplprod)];
+            memcpy(previous, dst, offsetof(PLANET, lpplprod));
             begin();
             failAllocation = 1;
             int escaped = 0;
@@ -319,7 +350,7 @@ int main(void) {
                 escaped = error.stage;
             }
             CHECK(escaped == 1 && dst->lpplprod == before);
-            CHECK(memcmp(dst, write ? previous : (void *)src, 52) == 0);
+            CHECK(memcmp(dst, write ? previous : (void *)src, offsetof(PLANET, lpplprod)) == 0);
             CHECK(strcmp(trace, write ? (grow ? "I;Log;R;" : "I;Log;A;") : (grow ? "R;" : "A;")) == 0);
         }
     for (int stage = 1; stage <= 3; stage++) {
@@ -337,7 +368,7 @@ int main(void) {
             escaped = error.stage;
         }
         CHECK(escaped == 4);
-        CHECK((memcmp(&planets[0], &app.state.sel.pl, 52) == 0) == (stage == 3));
+        CHECK((memcmp(&planets[0], &app.state.sel.pl, offsetof(PLANET, lpplprod)) == 0) == (stage == 3));
     }
     reset(app);
     planets[0].lpplprod = queue(app, 0, 0, 1);
@@ -349,7 +380,7 @@ int main(void) {
         app.state.sel.pl.lpplprod = queue(app, n, n, 77);
         begin();
         CHECK(FLookupPlanet(app, -1, &app.state.sel.pl) == 1 && planets[0].lpplprod->iprodMac == n);
-        CHECK(planets[0].lpplprod->iprodMax == (n + 2) % 256 && requested == 4 + 4 * (n + 2));
+        CHECK(planets[0].lpplprod->iprodMax == (n + 2) % 256 && requested == 4 + sizeof(PROD) * (n + 2));
         FreePl(app, app.state.sel.pl.lpplprod);
         app.state.sel.pl.lpplprod = NULL;
         begin();
@@ -360,7 +391,7 @@ int main(void) {
         } catch (const FIXTUREESCAPE &error) {
             trapped = error.stage;
         }
-        CHECK(trapped == 3 && requested == 4 + 4 * ((n + 2) % 256) && guardBytes == 4 * n);
+        CHECK(trapped == 3 && requested == 4 + sizeof(PROD) * ((n + 2) % 256) && guardBytes == sizeof(PROD) * n);
     }
     reset(app);
     planets[0].lpplprod = queue(app, 256, 2, 1);
@@ -372,7 +403,7 @@ int main(void) {
     } catch (const FIXTUREESCAPE &error) {
         escaped = error.stage;
     }
-    CHECK(escaped == 3 && requested == 4 && app.state.sel.pl.lpplprod && app.state.sel.pl.lpplprod->iprodMax == 0 && guardBytes == 8);
+    CHECK(escaped == 3 && requested == 4 && app.state.sel.pl.lpplprod && app.state.sel.pl.lpplprod->iprodMax == 0 && guardBytes == 2 * sizeof(PROD));
     reset(app);
     planets[0].lpplprod = queue(app, 2, 2, 1);
     app.state.sel.pl.lpplprod = planets[0].lpplprod;
@@ -384,7 +415,7 @@ int main(void) {
     } catch (const FIXTUREESCAPE &error) {
         escaped = error.stage;
     }
-    CHECK(escaped == 2 && guardBytes == 8);
+    CHECK(escaped == 2 && guardBytes == 2 * sizeof(PROD));
     reset(app);
     begin();
     escaped = 0;
@@ -394,7 +425,7 @@ int main(void) {
     } catch (const FIXTUREESCAPE &error) {
         escaped = error.stage;
     }
-    CHECK(escaped == 2 && guardBytes == 52);
+    CHECK(escaped == 2 && guardBytes == offsetof(PLANET, lpplprod));
     reset(app);
     planets[0].lpplprod = queue(app, 1, 1, 17);
     app.state.sel.pl.lpplprod = queue(app, 2, 1, 99);

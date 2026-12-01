@@ -1,16 +1,35 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "record_io.h"
-#include "file_selection_ui.h"
-#include "ownership.h"
-#include <stars_compat.h>
+import stars.core;
+import stars.errors;
+import stars.foundation;
+import stars.win32;
 
 std::int16_t RaceCreationWizard(APPSESSION &app, HWND hwndParent, std::int16_t fReadOnly, std::int16_t fDontWrite) {
     WizardButton mdRet;
@@ -163,8 +182,8 @@ INT_PTR  RaceWizardDlg1(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
             for (i = 0; i < 7; i++) {
                 app.state.vplr.iPlrBmp = vrgplrDef[i].iPlrBmp;
                 std::byte rgb[cbWirePlayer], rgbDef[cbWirePlayer];
-                FEncodePlayer(app.state.vplr, rgb); FEncodePlayer(vrgplrDef[i], rgbDef);
-                if (std::memcmp(rgb, rgbDef, ibWirePlayerNames) == 0)
+                if (FEncodePlayer(app.state.vplr, rgb) && FEncodePlayer(vrgplrDef[i], rgbDef) &&
+                    std::memcmp(rgb, rgbDef, ibWirePlayerNames) == 0)
                     break;
             }
             app.state.vplr.iPlrBmp = iPlrBmp;
@@ -1446,6 +1465,7 @@ std::int16_t FSaveRace(APPSESSION &app, std::string_view szFileSuggest, PLAYER *
             AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsStarsUnableSaveRaceDataFilePlease, {}).data(), win32::MB_ICONHAND);
             return 0;
         }
+        NATIVECLEANUPSCOPE abortJson([&]() noexcept { AbortJsonSaveStream(app); });
         WriteRtPlr(app, pplr);
         icksum = IRaceChecksum(pplr);
         WriteRtEof(app, icksum);

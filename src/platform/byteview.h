@@ -2,7 +2,9 @@
 #define STARS_BYTEVIEW_H
 
 #include "wire.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cassert>
+#endif
 
 // Borrow an arena's bytes only for this operation. The position may denote an
 // end boundary; reading a field requires only that field's physical bytes.

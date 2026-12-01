@@ -938,10 +938,10 @@ Logs: `dist/m08-m11-spec-final.log`, `dist/m08-m11-model-third.log`,
 Initial drafts failed on a reserved parameter name, explicit membership/witness
 proofs and range-division facts; some witness obligations timed out. Renaming,
 explicit proof steps and the final 60-second focused limit resolved them.
-A failed strict terraforming-bound claim exposed a real source distinction:
-clamping at 1/99 can produce a present endpoint equal to the current environment.
-The corrected non-strict property and Markdown now preserve that behavior.
-No assumptions, axioms, disabled verification or runtime fixes were introduced.
+A failed strict terraforming-bound claim exposed a source distinction at that
+revision. Clamping at 1/99 could produce an endpoint equal to the current
+environment, and the historical property allowed it. The current model uses
+strict endpoints after the [#159 repair](M08-terraform-selection.md#endpoints-and-habitat-evaluation).
 
 Model verification establishes properties of these definitions, not C refinement
 or complete UI coverage. The per-module inventories retain the full-host,

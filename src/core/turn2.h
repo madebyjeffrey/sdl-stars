@@ -2,10 +2,12 @@
 #define STARS_DECOMPILED_TURN2_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
 #include <string>
 #include <span>
+#endif
 
 void    Produce(APPSESSION &app);
 std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *pprodPartial, std::span<std::int32_t, 4> rgRes, std::int16_t fAlchemy, std::int16_t *pmdStatus, std::int16_t fCalcOnly, std::int16_t *pcAlchemy = nullptr);

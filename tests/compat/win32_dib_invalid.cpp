@@ -1,6 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <bit>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Exercise explicit bounds unavailable in the public Win32 buffer signatures. */
-#include "internal.h"
-#include "resourcecodec.h"
+import stars.win32;
 #include <array>
 #include <limits>
 #include <stdio.h>

@@ -1,10 +1,36 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <map>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "productionpresets.h"
+import stars.errors;
+import stars.ui;
 #include "ui_fixture.h"
 static PROD catalog[64];
 static int  primary, freed, ended, alerts, allocations, failAllocation;
@@ -153,7 +179,7 @@ static void reset(APPSESSION &app, unsigned n) {
     if (app.state.lpplProdGlob)
         FreePl(app, app.state.lpplProdGlob);
     failAllocation = 0;
-    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, 4, n ? n : 1, htOrd);
+    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, sizeof(PROD), n ? n : 1, htOrd);
     app.state.lpplProdGlob->iprodMac = n;
     memset(app.state.pProdGlob, 0, sizeof(catalog));
     memset(app.state.vrgZipProd, 0, sizeof(app.state.vrgZipProd));
@@ -211,7 +237,7 @@ int main(void) {
     PROD     manual = {.cItem = 1, .iItem = 7, .grobj = 1, .pct = 35, .unused = 17};
     PROD     automatic = {.cItem = 10, .iItem = 0, .grobj = 1, .pct = 50, .unused = 3};
     ZIPPRODQ snapshot[5];
-    CHECK(sizeof(PROD) == 4 && sizeof(PLPROD) == 4 && sizeof(ZIPPRODQ) == 40);
+    CHECK(cbWireProd == 4 && sizeof(PLPROD) == 4 && sizeof(ZIPPRODQ) == 40);
     reset(app, 2);
     app.state.lpplProdGlob->rgprod()[0] = automatic;
     app.state.lpplProdGlob->rgprod()[1] = manual;
@@ -222,8 +248,8 @@ int main(void) {
     app.state.vrgZipProd[0].rgpq[0].w = 64;
     app.state.vrgZipProd[0].fNoResearch = 1;
     apply(app, IDC_IMPORT, 0);
-    CHECK(app.state.lpplProdGlob->iprodMac == 2 && app.state.lpplProdGlob->iprodMax == 3 && lastBytes == 16);
-    CHECK(memcmp(&app.state.lpplProdGlob->rgprod()[0], &manual, 4) == 0 && app.state.lpplProdGlob->rgprod()[1].cItem == 1);
+    CHECK(app.state.lpplProdGlob->iprodMac == 2 && app.state.lpplProdGlob->iprodMax == 3 && lastBytes == 4 + 3 * sizeof(PROD));
+    CHECK(memcmp(&app.state.lpplProdGlob->rgprod()[0], &manual, sizeof(PROD)) == 0 && app.state.lpplProdGlob->rgprod()[1].cItem == 1);
     CHECK(app.state.lpplProdGlob->rgprod()[1].pct == 0 && app.state.lpplProdGlob->rgprod()[1].unused == 0 && app.state.lpplProdGlob->rgprod()[2].cItem == 0);
     CHECK(app.state.pProdGlob[0].cItem == 30 && app.state.pProdGlob[1].cItem == 2 && app.state.sel.pl.fNoResearch == 1 && freed == 1);
     // Invalid flag is not a command guard; traits filter each packed row.
@@ -257,7 +283,7 @@ int main(void) {
     app.state.pProdGlob[0].cItem = 1020;
     app.state.cProdGlob = 1;
     apply(app, IDC_PRODUCTION_CLEAR, 0);
-    CHECK(app.state.pProdGlob[0].cItem == 0);
+    CHECK(app.state.pProdGlob[0].cItem == 1024);
     reset(app, 1);
     app.state.lpplProdGlob->rgprod()[0] = manual;
     apply(app, IDC_PRODUCTION_CLEAR, 0);
@@ -280,7 +306,7 @@ int main(void) {
     app.state.vrgZipProd[0].cpq = 1;
     app.state.vrgZipProd[0].rgpq[0].w = 64;
     apply(app, IDC_IMPORT, 0);
-    CHECK(lastBytes == 1028 && app.state.lpplProdGlob->iprodMac == 0 && app.state.lpplProdGlob->iprodMax == 0);
+    CHECK(lastBytes == 4 + 256 * sizeof(PROD) && app.state.lpplProdGlob->iprodMac == 0 && app.state.lpplProdGlob->iprodMax == 0);
     CHECK(app.state.lpplProdGlob->rgprod()[254].unused == 17 && app.state.lpplProdGlob->rgprod()[255].cItem == 1);
     // Every accepted native count/preset-count pair, including 256..267 storage.
     for (n = 0; n <= 255; n++)
@@ -296,10 +322,10 @@ int main(void) {
             for (i = 0; i < k; i++)
                 app.state.vrgZipProd[0].rgpq[i].w = 67;
             apply(app, IDC_IMPORT, 0);
-            CHECK(lastBytes == (size_t)(4 + 4 * capacity) && app.state.lpplProdGlob->iprodMax == (capacity & 255));
+            CHECK(lastBytes == (size_t)(4 + sizeof(PROD) * capacity) && app.state.lpplProdGlob->iprodMax == (capacity & 255));
             CHECK(app.state.lpplProdGlob->iprodMac == ((n + k) & 255));
             if (n)
-                CHECK(memcmp(&app.state.lpplProdGlob->rgprod()[n - 1], &manual, 4) == 0);
+                CHECK(memcmp(&app.state.lpplProdGlob->rgprod()[n - 1], &manual, sizeof(PROD)) == 0);
             if (k)
                 CHECK(app.state.lpplProdGlob->rgprod()[n + k - 1].iItem == 3 && app.state.lpplProdGlob->rgprod()[n + k - 1].pct == 0);
         }

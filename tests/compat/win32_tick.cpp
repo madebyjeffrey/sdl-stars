@@ -1,6 +1,14 @@
-#include "../../compat/win32/src/time_io.h"
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.win32;
 #include <limits>
-#include <windows.h>
 #include <SDL3/SDL.h>
 
 static Uint64 dwTicks;

@@ -1,9 +1,28 @@
-#include "common.h"
-#include "appstate.h"
-#include "text_io.h"
-#include "heap_io.h"
-#include "alert_io.h"
-#include "liststorage.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <limits>
 
@@ -18,6 +37,42 @@ void NATIVEGAMEHEAPS::Close() noexcept {
         lphb = nullptr;
         FreeHb(app, lphbFree);
     }
+}
+
+NATIVEGAMECHECKPOINT::NATIVEGAMECHECKPOINT(APPSESSION &owner) : app(owner), state(owner.state) {
+    // Construct everything that can allocate before enabling deferred frees.
+    if (app.heaps.lpCheckpoint || app.state.hf != -1 || app.state.saveStream || app.state.lpSaveFamily)
+        StarsThrowError(starsErrorFile, idsCantOpenFile);
+    for (auto *lphbRoot : app.state.rglphb)
+        for (auto *lphb = lphbRoot; lphb; lphb = lphb->lphbNext) {
+            const auto *rgb = static_cast<const std::byte *>(lphb->hmem);
+            rgHeaps.push_back({lphb, {rgb, rgb + lphb->CbBlock()}, false});
+        }
+    app.heaps.lpCheckpoint = this;
+}
+NATIVEGAMECHECKPOINT::~NATIVEGAMECHECKPOINT() noexcept {
+    if (!fCommitted) {
+        AbortJsonSaveStream(app);
+        if (app.state.hf != -1) { CloseFile(app.state.hf); app.state.hf = -1; }
+        app.heaps.Close();
+        for (auto &heap : rgHeaps) std::memcpy(heap.lphb, heap.rgb.data(), heap.rgb.size());
+        static_assert(std::is_nothrow_move_assignable_v<APPGAMEVALUES>);
+        static_cast<APPGAMEVALUES &>(app.state) = std::move(state);
+    }
+    app.heaps.lpCheckpoint = nullptr;
+}
+bool NATIVEGAMECHECKPOINT::FOriginal(HB *lphb) const noexcept {
+    return std::any_of(rgHeaps.begin(), rgHeaps.end(), [=](const HEAPSNAPSHOT &heap) { return heap.lphb == lphb; });
+}
+bool NATIVEGAMECHECKPOINT::FRetain(HB *lphb) noexcept {
+    for (auto &heap : rgHeaps)
+        if (heap.lphb == lphb) { heap.fRetired = true; return true; }
+    return false;
+}
+void NATIVEGAMECHECKPOINT::Commit() noexcept {
+    for (auto &heap : rgHeaps) if (heap.fRetired) std::free(heap.lphb);
+    fCommitted = true;
+    app.heaps.lpCheckpoint = nullptr;
 }
 
 std::uint16_t CbHeapAlign(HeapType ht) {
@@ -101,7 +156,15 @@ HB *LphbReAlloc(APPSESSION &app, HB *lphb) {
         plphb = &lphbT->lphbNext;
     }
     /* NATIVE: GlobalReAlloc zero-filled the bytes it added. */
-    hmem = std::realloc(hmem, static_cast<std::size_t>((lphb->cbBlock + cbGrow)));
+    if (app.heaps.lpCheckpoint && app.heaps.lpCheckpoint->FOriginal(lphb)) {
+        hmem = std::malloc(static_cast<std::size_t>(cbCur) + cbGrow);
+        if (hmem) {
+            std::memcpy(hmem, lphb->hmem, cbCur);
+            app.heaps.lpCheckpoint->FRetain(lphb);
+        }
+    } else {
+        hmem = std::realloc(hmem, static_cast<std::size_t>(cbCur) + cbGrow);
+    }
     if (!hmem) {
     LReAllocOOM:
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
@@ -133,7 +196,7 @@ void FreeHb(APPSESSION &app, HB *lphb) noexcept {
         for (; lphb; lphb = lphbNext) {
             lphbNext = lphb->lphbNext;
             hmem = lphb->hmem;
-            std::free(hmem);
+            if (!app.heaps.lpCheckpoint || !app.heaps.lpCheckpoint->FRetain(lphb)) std::free(hmem);
         }
     }
     return;
@@ -142,6 +205,14 @@ void FreeHb(APPSESSION &app, HB *lphb) noexcept {
 void ResetHb(APPSESSION &app, HeapType ht) {
     HB *lphb;
 
+    if (ht == htPlanets) {
+        for (lphb = app.state.rglphb[ht]; lphb; lphb = lphb->lphbNext) {
+            if (lphb->cbNativeArray != 0) {
+                FreeHb(app, app.state.rglphb[ht]);
+                return;
+            }
+        }
+    }
     for (lphb = app.state.rglphb[ht]; lphb; lphb = lphb->lphbNext) {
         lphb->ibTop = CbHbHeader(ht);
         lphb->cbSlop = lphb->cbBlock - CbHbHeader(ht);
@@ -204,12 +275,46 @@ HB *LphbFromLpHt(APPSESSION &app, void *lp, HeapType ht) {
     if (static_cast<std::int16_t>(ht) < htOrd || static_cast<std::int16_t>(ht) >= htCount) {
         return nullptr;
     }
-    for (lphb = app.state.rglphb[ht]; lphb && (reinterpret_cast<std::uintptr_t>(lp) <= reinterpret_cast<std::uintptr_t>(lphb->hmem) || reinterpret_cast<std::uintptr_t>(lp) - reinterpret_cast<std::uintptr_t>(lphb->hmem) >= lphb->cbBlock); lphb = lphb->lphbNext) {
+    for (lphb = app.state.rglphb[ht]; lphb && (reinterpret_cast<std::uintptr_t>(lp) <= reinterpret_cast<std::uintptr_t>(lphb->hmem) || reinterpret_cast<std::uintptr_t>(lp) - reinterpret_cast<std::uintptr_t>(lphb->hmem) >= lphb->CbBlock()); lphb = lphb->lphbNext) {
     }
     if (!lphb) {
         return nullptr;
     }
     return lphb;
+}
+
+// Dedicated native arrays share heap ownership and rollback, but never use the
+// pooled slot's two-byte length. Keep ordinary pooled allocation rules intact.
+void *LpAllocNativeArray(APPSESSION &app, std::size_t cb, HeapType ht) {
+    const std::size_t ib = CbHbHeader(ht) + 2;
+    HB *lphb;
+    void *lp;
+
+    if (ht != htPlanets || cb > (std::numeric_limits<std::size_t>::max)() - ib)
+        StarsThrowError(starsErrorMemory, idsMemory);
+    lp = std::calloc(1, ib + cb);
+    if (!lp) StarsThrowError(starsErrorMemory, idsMemory);
+    lphb = ::new (lp) HB{};
+    lphb->hmem = lp;
+    lphb->ht = ht;
+    lphb->ibTop = static_cast<std::uint16_t>(ib);
+    lphb->cbBlock = static_cast<std::uint16_t>(ib);
+    lphb->cbNativeArray = cb;
+    lphb->lphbNext = app.state.rglphb[ht];
+    app.state.rglphb[ht] = lphb;
+    return static_cast<std::byte *>(lp) + ib;
+}
+
+void *LpReAllocNativeArray(APPSESSION &app, void *lp, std::size_t cb, HeapType ht) {
+    HB *lphb = LphbFromLpHt(app, lp, ht);
+    const std::size_t cbOld = lphb->cbNativeArray != 0 ? lphb->cbNativeArray : HeapIO().pfnExtent(app, lp);
+    void *lpNew;
+
+    if (cb <= cbOld) return lp;
+    lpNew = LpAllocNativeArray(app, cb, ht);
+    std::memcpy(lpNew, lp, cbOld);
+    FreeLp(app, lp, ht);
+    return lpNew;
 }
 
 void *LpReAlloc(APPSESSION &app, void *lp, std::uint16_t cb, HeapType ht) {
@@ -255,6 +360,13 @@ void FreeLp(APPSESSION &app, void *lp, HeapType ht) {
 
     if (lp) {
         lphb = LphbFromLpHt(app, lp, ht);
+        if (lphb->cbNativeArray != 0) {
+            HB **lplphb = &app.state.rglphb[ht];
+            while (*lplphb != lphb) lplphb = &(*lplphb)->lphbNext;
+            *lplphb = lphb->lphbNext;
+            if (!app.heaps.lpCheckpoint || !app.heaps.lpCheckpoint->FRetain(lphb)) std::free(lphb);
+            return;
+        }
         lpb = static_cast<std::byte *>(lphb->hmem) +
               (reinterpret_cast<std::uintptr_t>(lp) - reinterpret_cast<std::uintptr_t>(lphb->hmem));
         cbFree = RawLoad16(std::span<const std::byte>{lpb - 2, std::size_t{2}}) + 2;
@@ -361,8 +473,8 @@ static std::span<std::byte> RgbOrderStorage(APPSESSION &app, PLORD *lpplord, std
     if (!lphb) return {};
     ib = static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(lpplord) - reinterpret_cast<std::uintptr_t>(lphb->hmem)) +
          4 + static_cast<std::int64_t>(iord) * static_cast<std::int64_t>(sizeof(ORDER)) + ibExtra;
-    if (ib < 0 || static_cast<std::uint64_t>(ib) > lphb->cbBlock) return {};
-    return std::span(static_cast<std::byte *>(lphb->hmem), lphb->cbBlock).subspan(static_cast<std::size_t>(ib));
+    if (ib < 0 || static_cast<std::uint64_t>(ib) > lphb->CbBlock()) return {};
+    return std::span(static_cast<std::byte *>(lphb->hmem), lphb->CbBlock()).subspan(static_cast<std::size_t>(ib));
 }
 
 bool FApplyOrderBytes(APPSESSION &app, PLORD *lpplord, std::int16_t iord, std::span<const std::uint8_t> rgb, bool fZero) {
@@ -417,13 +529,13 @@ static NATIVEBYTEWINDOW BbwFromLpHt(APPSESSION &app, void *lp, HeapType ht) noex
     p = reinterpret_cast<std::uintptr_t>(lp);
     for (lphb = app.state.rglphb[ht]; lphb; lphb = lphb->lphbNext) {
         base = reinterpret_cast<std::uintptr_t>(lphb->hmem);
-        if (p >= base && p - base < lphb->cbBlock)
-            return {std::span(static_cast<std::byte *>(lphb->hmem), lphb->cbBlock), static_cast<std::ptrdiff_t>(p - base)};
+        if (p >= base && p - base < lphb->CbBlock())
+            return {std::span(static_cast<std::byte *>(lphb->hmem), lphb->CbBlock()), static_cast<std::ptrdiff_t>(p - base)};
     }
     for (lphb = app.state.rglphb[ht]; lphb; lphb = lphb->lphbNext) {
         base = reinterpret_cast<std::uintptr_t>(lphb->hmem);
-        if (p >= base && p - base == lphb->cbBlock)
-            return {std::span(static_cast<std::byte *>(lphb->hmem), lphb->cbBlock), static_cast<std::ptrdiff_t>(p - base)};
+        if (p >= base && p - base == lphb->CbBlock())
+            return {std::span(static_cast<std::byte *>(lphb->hmem), lphb->CbBlock()), static_cast<std::ptrdiff_t>(p - base)};
     }
     assert(false && "byte view has no owning allocation");
     return {};

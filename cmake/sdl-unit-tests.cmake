@@ -10,8 +10,7 @@ if(STARS_BUILD_TESTS)
         get_filename_component(STARS_CLIENT_TEST_NAME "${STARS_CLIENT_UNIT_SOURCE}" NAME_WE)
         set(STARS_CLIENT_TEST_TARGET "sdl_${STARS_CLIENT_TEST_NAME}")
         add_executable(${STARS_CLIENT_TEST_TARGET} "${STARS_CLIENT_UNIT_SOURCE}" tests/unit/stars_test.cpp)
-        target_link_libraries(${STARS_CLIENT_TEST_TARGET} PRIVATE stars_core stars-ui-compat-check
-            stars_options stars_win32 SDL3::SDL3)
+        target_link_libraries(${STARS_CLIENT_TEST_TARGET} PRIVATE stars_desktop)
         target_include_directories(${STARS_CLIENT_TEST_TARGET} PRIVATE "${PROJECT_SOURCE_DIR}/tests/unit")
         target_compile_definitions(${STARS_CLIENT_TEST_TARGET} PRIVATE
             STARS_TEST_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/unit/golden")
@@ -38,7 +37,7 @@ if(STARS_BUILD_TESTS)
 
     add_custom_target(stars-sdl-unit-tests DEPENDS ${STARS_CLIENT_TEST_TARGETS})
     add_executable(stars_scenario tests/scenarios/scenarios.cpp tests/unit/stars_test.cpp)
-    target_link_libraries(stars_scenario PRIVATE stars_core stars-ui-compat-check stars_options stars_win32 SDL3::SDL3)
+    target_link_libraries(stars_scenario PRIVATE stars_desktop)
     target_include_directories(stars_scenario PRIVATE "${PROJECT_SOURCE_DIR}/tests/unit")
 
     set_target_properties(stars_scenario PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${STARS_CLIENT_TEST_DIR}")

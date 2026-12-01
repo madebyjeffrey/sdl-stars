@@ -1,14 +1,27 @@
 /* String, multi-selection and owner-draw list contracts shared with the SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static int cMeasure, cDraw, cDelete, cChange;
 static BOOL fDestroyDraw, fDestroyChange, fResetDraw;
+static BOOL fWheelPaint;
 static ULONG_PTR dataDraw, dataDelete;
 static UINT stateDraw;
 static int cFocusDraw, cEmptyDraw;
@@ -37,7 +50,7 @@ static LRESULT CALLBACK ParentProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         if (lpds->itemID == 0) { dataDraw = lpds->itemData; stateDraw = lpds->itemState; }
         if (fDestroyDraw) { fDestroyDraw = 0; DestroyWindow(lpds->hwndItem); return 1; }
         if (fResetDraw) { fResetDraw = 0; SendMessageA(lpds->hwndItem, LB_RESETCONTENT, 0, 0); return 1; }
-        FillRect(lpds->hDC, &lpds->rcItem, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        FillRect(lpds->hDC, &lpds->rcItem, (HBRUSH)GetStockObject(fWheelPaint && (lpds->itemID & 1) ? WHITE_BRUSH : BLACK_BRUSH));
         return 1;
     }
     if (msg == WM_DELETEITEM) {
@@ -56,6 +69,66 @@ static HWND NewList(HWND hwnd, int id, DWORD style) {
     return CreateWindowExA(0, "ListBox", "", WS_CHILD | WS_VISIBLE | WS_BORDER | LBS_NOINTEGRALHEIGHT | style,
                         10 + (id % 3) * 130, 10, 120, 80, hwnd, (HMENU)(UINT_PTR)id, NULL, NULL);
 }
+#if !defined(_WIN32) || defined(STARS_UI_SDL)
+static int CheckOwnerBevel(HWND hwnd) {
+    RECT rc;
+    HDC hdc = GetDC(hwnd);
+    CHECK(hdc && GetClientRect(hwnd, &rc));
+    CHECK(GetPixel(hdc, 0, 10) == GetSysColor(COLOR_BTNSHADOW));
+    CHECK(GetPixel(hdc, 1, 10) == GetSysColor(COLOR_3DDKSHADOW));
+    CHECK(GetPixel(hdc, 30, 0) == GetSysColor(COLOR_BTNSHADOW));
+    CHECK(GetPixel(hdc, 30, 1) == GetSysColor(COLOR_3DDKSHADOW));
+    CHECK(GetPixel(hdc, rc.right - 1, 10) == GetSysColor(COLOR_BTNHIGHLIGHT));
+    CHECK(GetPixel(hdc, rc.right - 2, 10) == GetSysColor(COLOR_3DLIGHT));
+    CHECK(GetPixel(hdc, 30, rc.bottom - 1) == GetSysColor(COLOR_BTNHIGHLIGHT));
+    CHECK(GetPixel(hdc, 30, rc.bottom - 2) == GetSysColor(COLOR_3DLIGHT));
+    CHECK(ReleaseDC(hwnd, hdc));
+    return 0;
+}
+static int TestOwnerBevel(HWND hwndParent) {
+    int edge, i;
+    HWND hwnd;
+    for (edge = 0; edge < 2; edge++) {
+        hwnd = CreateWindowExA(edge ? WS_EX_CLIENTEDGE : 0, "ListBox", "",
+            WS_CHILD | WS_VISIBLE | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | (edge ? 0 : WS_BORDER),
+            10, 10, 120, 80, hwndParent, (HMENU)(UINT_PTR)113, NULL, NULL);
+        CHECK(hwnd);
+        for (i = 0; i < 4; i++) CHECK(SendMessageA(hwnd, LB_ADDSTRING, 0, (LPARAM)"bevel") == i);
+        CHECK(UpdateWindow(hwnd) && CheckOwnerBevel(hwnd) == 0);
+        // Inspect immediate owner-draw updates before a queued full repaint can
+        // conceal selection/focus drawing over the control's recessed frame.
+        SetFocus(hwnd); CHECK(CheckOwnerBevel(hwnd) == 0);
+        SendMessageA(hwnd, LB_SETCURSEL, 3, 0); CHECK(CheckOwnerBevel(hwnd) == 0);
+        SetFocus(hwndParent); CHECK(CheckOwnerBevel(hwnd) == 0);
+        CHECK(DestroyWindow(hwnd));
+    }
+    return 0;
+}
+static int TestSmoothWheel(HWND hwndParent) {
+    HWND hwnd = NewList(hwndParent, 112, LBS_OWNERDRAWFIXED | LBS_HASSTRINGS);
+    HDC hdc;
+    RECT rc;
+    int i;
+    CHECK(hwnd && SendMessageA(hwnd, LB_SETITEMHEIGHT, 0, 64) == 0);
+    for (i = 0; i < 12; i++) CHECK(SendMessageA(hwnd, LB_ADDSTRING, 0, (LPARAM)"tile") == i);
+    SendMessageA(hwnd, LB_SETTOPINDEX, 4, 0);
+    fWheelPaint = 1;
+    SendMessageA(hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)-15), 0);
+    CHECK(SendMessageA(hwnd, LB_GETITEMRECT, 4, (LPARAM)&rc) == 1 && rc.top == -6 && rc.bottom == 58);
+    CHECK(UpdateWindow(hwnd));
+    hdc = GetDC(hwnd); CHECK(hdc);
+    CHECK(GetPixel(hdc, 30, 56) == RGB(0, 0, 0));
+    CHECK(GetPixel(hdc, 30, 60) == RGB(255, 255, 255));
+    CHECK(ReleaseDC(hwnd, hdc));
+    // Hit testing must follow the drawn partial row, including drag selection.
+    SendMessageA(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(30, 60));
+    CHECK(SendMessageA(hwnd, LB_GETCURSEL, 0, 0) == 5);
+    SendMessageA(hwnd, WM_LBUTTONUP, 0, MAKELPARAM(30, 60));
+    fWheelPaint = 0;
+    CHECK(DestroyWindow(hwnd));
+    return 0;
+}
+#endif
 static int TestOwnerSelection(HWND hwndParent) {
     HWND hwnd = NewList(hwndParent, 111, LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS);
     int i, c;
@@ -211,6 +284,10 @@ int main(void) {
     CHECK(TestOwnerFocus(hwnd) == 0);
     CHECK(TestExtendedList(hwnd) == 0);
     CHECK(TestListScroll(hwnd) == 0);
+#if !defined(_WIN32) || defined(STARS_UI_SDL)
+    CHECK(TestOwnerBevel(hwnd) == 0);
+    CHECK(TestSmoothWheel(hwnd) == 0);
+#endif
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
     CHECK(TestCtrlDrag(hwnd) == 0);
 #endif

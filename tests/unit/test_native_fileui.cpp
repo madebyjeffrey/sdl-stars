@@ -1,25 +1,32 @@
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
 #include "stars_test.h"
-#include <stars_compat.h>
+import stars.win32;
 #include <SDL3/SDL_stdinc.h>
-#include "appstate.h"
-#include "uistate.h"
-#include "callbackcontext.h"
-#include "control_io.h"
-#include "createui.h"
-#include "init.h"
-#include "mdi.h"
-#include "scan.h"
-#include "stars.h"
-#include "librarypublication.h"
-#include "planetui.h"
-#include "buildui.h"
-#include "mineui.h"
-#include "msgui.h"
-#include "tutor.h"
-#include "tutor2.h"
-#include "utilgenui.h"
-#include "text_io.h"
+import stars.core;
+import stars.ui;
+import stars.errors;
 #include <algorithm>
 #include <array>
 #include <string_view>
@@ -474,7 +481,39 @@ static void TestTutorialFragmentSpan(void) {
     StarsCompatProcessExit();
 }
 
-TEST_LIST = {{"scanner location label renders complete text within source capacities", TestScannerLocationLabel},
+static std::string szSavedFormat;
+static BOOL WriteSavePreference(LPCSTR section, LPCSTR key, LPCSTR value, LPCSTR) {
+    if (std::string_view(section) != "Files" || std::string_view(key) != "SaveFormat") return 0;
+    szSavedFormat = value; return 1;
+}
+static DWORD ReadSavePreference(LPCSTR section, LPCSTR key, LPCSTR fallback, LPSTR out, DWORD size, LPCSTR) {
+    const auto text = std::string_view(section) == "Files" && std::string_view(key) == "SaveFormat" ? std::string_view(szSavedFormat) : std::string_view(fallback);
+    const auto count = CchCopyUtf8(std::span(out, static_cast<std::size_t>(size)), text);
+    return count < 0 ? 0 : static_cast<DWORD>(count);
+}
+static void TestSaveFormatPreference() {
+    APPSESSION &app = ui::app;
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(InitMDIApp(app));
+    TEST_ASSERT(InitInstance(app, win32::SW_HIDE));
+    PROFILETEXTIO io; io.pfnWriteString = WriteSavePreference; io.pfnReadString = ReadSavePreference;
+    PROFILETEXTIOSCOPE profiles(io);
+    for (int i = 0; i < 3; i++) {
+        CommandHandler(app, app.lpui->hwndFrame, IDM_SAVE_FORMAT_BINARY + i);
+        TEST_CHECK(app.state.saveFormat == static_cast<SAVEFORMAT>(i));
+        app.state.saveFormat = SAVEFORMAT::binary;
+        ReadIniSettings(app);
+        TEST_CHECK(app.state.saveFormat == static_cast<SAVEFORMAT>(i));
+    }
+    TEST_CHECK(ParseCmdLine(app, "--save-format=json").fValid && app.state.saveFormat == SAVEFORMAT::json);
+    TEST_CHECK(szSavedFormat == "cbor");
+    app.state.saveFormat = SAVEFORMAT::binary;
+    StarsCompatProcessExit();
+}
+
+TEST_LIST = {{"save-format menu persists a preference and permits CLI override", TestSaveFormatPreference},
+             {"scanner location label renders complete text within source capacities", TestScannerLocationLabel},
              {"new-game blank title fits its field and preserves the complete basename", TestNewGameTitleBounds},
              {"text fitting preserves exact glyph limits and UTF-8 field tails", TestTextFitViews},
              {"tutorial fragment decoding stays within caller spans", TestTutorialFragmentSpan},

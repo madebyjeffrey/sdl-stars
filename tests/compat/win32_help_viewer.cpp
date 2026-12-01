@@ -1,6 +1,15 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 /* Manual check of the packaged guide through the real desktop URL launcher. */
 #include <limits>
-#include <windows.h>
+import stars.win32;
 #include <SDL3/SDL.h>
 #include <errno.h>
 #include <stdint.h>

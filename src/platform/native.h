@@ -6,6 +6,7 @@ class APPSESSION;
 // Helpers the Win32 build needs where Stars' Win16 types and behavior differ
 // from Win32. See docs/NATIVE-PORT.md.
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <climits>
 #include <cstdlib>
@@ -14,6 +15,7 @@ class APPSESSION;
 #include <span>
 #include <string_view>
 #include <type_traits>
+#endif
 #include "encoding.h"
 #include "nativeformat.h"
 #include "fileio.h"
@@ -63,7 +65,9 @@ void qsort16(APPSESSION &app, std::span<std::uint16_t> rgid, int (*compare)(APPS
 
 // The registry owns successful tokens; failure returns hf == -1 and reports
 // missing only for ENOENT. The result is transient, never a saved record.
-[[nodiscard]] NATIVEFILEOPENRESULT HfOpenFile(std::string_view szFile, NATIVEFILEOPENOPTIONS nfo);
+[[nodiscard]] std::int16_t HfTemporaryFile();
+NATIVEFILEOWNER NfoTakeFile(std::int16_t hf);
+NATIVEFILEOPENRESULT HfOpenFile(std::string_view szFile, NATIVEFILEOPENOPTIONS nfo);
 std::optional<std::size_t> CbReadFile(std::int16_t hf, std::span<std::byte> rg);
 std::optional<std::size_t> CbWriteFile(std::int16_t hf, std::span<const std::byte> rg);
 // Seek from the named origin and return the new position.

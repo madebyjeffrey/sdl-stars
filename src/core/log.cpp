@@ -1,15 +1,30 @@
-#include "common.h"
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <array>
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "presentation_io.h"
-#include "turn_io.h"
-#include "heap_io.h"
-#include "planet_query_io.h"
-#include "alert_io.h"
-#include "record_io.h"
 
 void WriteMemResearch(APPSESSION &app, std::int16_t wResearch) {
     std::uint8_t rgb[cbWireResearch];
@@ -337,15 +352,16 @@ void LogChangePlanet(APPSESSION &app, PLANET *ppl, PLANET *pplNew) {
                 NATIVEBYTEWRITER(rgbProdId).FWriteI16Le(lxNew.id);
                 WriteMemRt(app, rtLogPlanetProdQ, std::as_bytes(std::span{rgbProdId}).first(cbWireChgProdQ));
             } else if (pplNew->lpplprod && (!ppl->lpplprod || ppl->lpplprod->iprodMac != pplNew->lpplprod->iprodMac ||
-                                            std::memcmp(ppl->lpplprod->rgprod(), pplNew->lpplprod->rgprod(), ppl->lpplprod->iprodMac * 4) != 0)) {
+                                            std::memcmp(ppl->lpplprod->rgprod(), pplNew->lpplprod->rgprod(), ppl->lpplprod->iprodMac * sizeof(PROD)) != 0)) {
                 const auto hdrPrev = FGetPrevLogRt(app, std::span(reinterpret_cast<std::uint8_t *>(app.state.rgbCur), sizeof(app.state.rgbCur)));
                 if (hdrPrev && hdrPrev->rt == rtLogPlanetProdQ &&
                     FDecodeRtChgProdQ(std::as_bytes(std::span(app.state.rgbCur)), rtcpq) && rtcpq.id == ppl->id) {
                     app.state.imemLogCur = app.state.imemLogPrev;
                 }
                 NATIVEBYTEWRITER(std::as_writable_bytes(std::span(app.state.rgbCur))).FWriteI16Le(ppl->id);
-                FEncodeProdQueue(std::span(pplNew->lpplprod->rgprod(), pplNew->lpplprod->iprodMac),
-                                 std::as_writable_bytes(std::span(app.state.rgbCur)).subspan(cbWireChgProdQ));
+                if (!FEncodeProdQueue(std::span(pplNew->lpplprod->rgprod(), pplNew->lpplprod->iprodMac),
+                                      std::as_writable_bytes(std::span(app.state.rgbCur)).subspan(cbWireChgProdQ)))
+                    StarsThrowError(starsErrorFile, idsGameFileAppearsCorruptUnableLoadFile);
                 WriteMemRt(app, rtLogPlanetProdQ, std::as_bytes(std::span{app.state.rgbCur}).first(static_cast<std::size_t>(pplNew->lpplprod->iprodMac * 4 + 2)));
             }
             if (static_cast<std::uint32_t>(ppl->fNoResearch) != pplNew->fNoResearch || ppl->idFling != pplNew->idFling || ppl->iWarpFling != pplNew->iWarpFling ||
@@ -704,7 +720,7 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
             i = static_cast<std::uint32_t>((cb - 2)) / 4;
             if (i > 0) {
                 if (!lppl->lpplprod) {
-                    lppl->lpplprod = LpplAlloc<PLPROD>(app, 4, i + 2, htOrd);
+                    lppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), i + 2, htOrd);
                 } else if (lppl->lpplprod->iprodMax < i) {
                     lppl->lpplprod = LpplReAlloc(app, lppl->lpplprod, i + 2);
                 }
@@ -812,7 +828,7 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
             DestroyAllIshdef(app, i, app.state.idPlayer);
             lpshdef->fFree = 1;
             if (i >= 16) {
-                app.state.rgplr[iLook].cshdefSB += 15;
+                app.state.rgplr[iLook].cshdefSB--;
             } else {
                 app.state.rgplr[iLook].cShDef--;
             }
@@ -828,7 +844,7 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
             if (i >= 16) {
                 if (FReadShDef(app, std::span<const std::uint8_t>(lpb + cbWireChgShDef, static_cast<std::size_t>(cb - cbWireChgShDef)), app.state.rglpshdefSB[iLook], app.state.idPlayer))
                     break;
-                app.state.rgplr[iLook].cshdefSB += 15;
+                app.state.rgplr[iLook].cshdefSB--;
                 return 0;
             }
             if (FReadShDef(app, std::span<const std::uint8_t>(lpb + cbWireChgShDef, static_cast<std::size_t>(cb - cbWireChgShDef)), app.state.rglpshdef[iLook], app.state.idPlayer))
@@ -919,7 +935,10 @@ std::int16_t FRunLogRecord(APPSESSION &app, RecordType rt, std::int16_t cb, std:
                                 if (iPass == 1)
                                     goto StealCargo;
                                 if (!lpxfCur) {
-                                    for (lpxfCur = app.state.lpxf; lpxfCur < lpxfMax && std::memcmp(lpxfCur, lpb, 5) != 0; lpxfCur++) {
+                                    for (lpxfCur = app.state.lpxf; lpxfCur < lpxfMax && (lpxfCur->id1 != CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).id1() ||
+                                         lpxfCur->id2 != CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).id2() ||
+                                         lpxfCur->grobj1 != CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj1() ||
+                                         lpxfCur->grobj2 != CxvFromPrefix(std::as_writable_bytes(std::span{lpb, std::size_t{5}})).grobj2()); lpxfCur++) {
                                     }
                                     if (lpxfCur == lpxfMax) {
                                         app.state.cXferFull++;
@@ -1346,25 +1365,17 @@ Done:
     }
 }
 
-std::int16_t FWriteLogFile(APPSESSION &app, std::string_view pszFileBase, std::int16_t iPlayer) {
-    std::int16_t  iCur;
-    std::uint8_t *lprts;
-    RTLOGHDR rtlh;
-    std::uint8_t rgbLogHdr[cbWireLogHdr];
-    MSGPLR  *lpmp;
-    std::int16_t  cb;
-    std::array<char, sizeof(APPGAMESTATE::szBase)> szBase{};
+// Persist the current production template in the command log before opening
+// the orders file. This may mark the game dirty and call presentation code.
+static void PrepareLogFile(APPSESSION &app, std::int16_t iPlayer) {
+    std::int16_t cb;
 
-    iCur = 0;
-    // Template logging can call UI code before the file is created.
-    if (pszFileBase.empty() || CchCopyUtf8(std::span{szBase}, pszFileBase) < 0) {
-        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableCreateLogFile, {}).data(), win32::MB_ICONHAND);
-        return 0;
-    }
     if (iPlayer == app.state.idPlayer && !app.state.rgplr[iPlayer].fAi && app.state.hdrPrev.rt != rtLogPlayerZpq1) {
         cb = 26 - (12 - app.state.vrgZipProd[0].cpq) * 2;
         std::byte rgbPlayer[16 * cbWirePlayer], rgbZip[5 * cbWireZipProdQ];
-        for (int i = 0; i < 16; i++) FEncodePlayer(app.state.rgplr[i], std::span(rgbPlayer).subspan(i * cbWirePlayer));
+        for (int i = 0; i < 16; i++)
+            if (!FEncodePlayer(app.state.rgplr[i], std::span(rgbPlayer).subspan(i * cbWirePlayer)))
+                StarsThrowError(starsErrorFile, idsGameFileAppearsCorruptUnableLoadFile);
         for (int i = 0; i < 5; i++) FEncodeZipProdQ(app.state.vrgZipProd[i], std::span(rgbZip).subspan(i * cbWireZipProdQ));
         // Historical over-counts can compare into adjacent initialized template/
         // player storage. Preserve that physical image rather than clamp to 26.
@@ -1374,6 +1385,52 @@ std::int16_t FWriteLogFile(APPSESSION &app, std::string_view pszFileBase, std::i
             WriteMemZpqRt(app, cb);
         }
     }
+}
+
+static void WriteLogFileRecords(APPSESSION &app) {
+    std::int16_t iCur = 0;
+    std::uint8_t *lprts;
+    RTLOGHDR rtlh;
+    std::uint8_t rgbLogHdr[cbWireLogHdr];
+    MSGPLR *lpmp;
+
+    rtlh.cbLog = app.state.imemLogCur;
+    /* Preserve the unused 15-byte metadata area in the orders-file header. */
+    std::ranges::fill(rtlh.rgbUnused, 0);
+    FEncodeLogHdr(rtlh, std::as_writable_bytes(std::span(rgbLogHdr)));
+    RecordIO().pfnWriteRt(app, static_cast<RecordType>(9), std::as_bytes(std::span{rgbLogHdr}).first(static_cast<std::size_t>(cbWireLogHdr)));
+    for (; iCur < app.state.imemLogCur; iCur += HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).cb() + 2) {
+        lprts = app.state.lpLog + iCur;
+        RecordIO().pfnWriteRt(app, static_cast<RecordType>(HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).rt()), std::span<const std::byte>{LbwFromLp(app, app.state.lpLog + (2 + iCur)).Rgb()}.first(static_cast<std::size_t>(HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).cb())));
+    }
+    iCur = app.state.vcmsgplrOut;
+    lpmp = app.state.vlpmsgplrOut;
+    while (iCur-- != 0) {
+        WriteRtPlrMsg(app, lpmp);
+        lpmp = lpmp->lpmsgplrNext;
+    }
+    RecordIO().pfnWriteRt(app, rtEOF, std::span<const std::byte>{});
+}
+
+SAVEDOCUMENT CaptureOrdersSave(APPSESSION &app, std::int16_t iPlayer) {
+    StarsRecoveryScope recovery;
+    if (iPlayer < 0 || iPlayer >= app.state.game.cPlayer) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    PrepareLogFile(app, iPlayer);
+    return CaptureSaveDocument(app, [&] {
+        WriteBOF(app, iPlayer, dtLog, 0);
+        WriteLogFileRecords(app);
+    });
+}
+
+std::int16_t FWriteLogFile(APPSESSION &app, std::string_view pszFileBase, std::int16_t iPlayer) {
+    std::array<char, sizeof(APPGAMESTATE::szBase)> szBase{};
+
+    // Template logging can call UI code before the file is created.
+    if (pszFileBase.empty() || CchCopyUtf8(std::span{szBase}, pszFileBase) < 0) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableCreateLogFile, {}).data(), win32::MB_ICONHAND);
+        return 0;
+    }
+    PrepareLogFile(app, iPlayer);
     CchCopyUtf8(std::span{app.state.szBase}, std::string_view{szBase.data()});
     if (!RecordIO().pfnFCreateFile(app, dtLog, iPlayer, std::nullopt)) {
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableCreateLogFile, {}).data(), win32::MB_ICONHAND);
@@ -1381,33 +1438,19 @@ std::int16_t FWriteLogFile(APPSESSION &app, std::string_view pszFileBase, std::i
     }
     StarsRecoveryScope scopeRecovery;
     try {
-        rtlh.cbLog = app.state.imemLogCur;
-        /* Preserve the unused 15-byte metadata area in the orders-file header. */
-        std::ranges::fill(rtlh.rgbUnused, 0);
-        FEncodeLogHdr(rtlh, std::as_writable_bytes(std::span(rgbLogHdr)));
-        RecordIO().pfnWriteRt(app, static_cast<RecordType>(9), std::as_bytes(std::span{rgbLogHdr}).first(static_cast<std::size_t>(cbWireLogHdr)));
-        for (; iCur < app.state.imemLogCur; iCur += HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).cb() + 2) {
-            lprts = app.state.lpLog + iCur;
-            RecordIO().pfnWriteRt(app, static_cast<RecordType>(HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).rt()), std::span<const std::byte>{LbwFromLp(app, app.state.lpLog + (2 + iCur)).Rgb()}.first(static_cast<std::size_t>(HdvFromPrefix(std::span<std::uint8_t, cbWireHdr>{lprts, cbWireHdr}).cb())));
-        }
-        iCur = app.state.vcmsgplrOut;
-        lpmp = app.state.vlpmsgplrOut;
-        while (iCur-- != 0) {
-            WriteRtPlrMsg(app, lpmp);
-            lpmp = lpmp->lpmsgplrNext;
-        }
-        RecordIO().pfnWriteRt(app, rtEOF, std::span<const std::byte>{});
+        WriteLogFileRecords(app);
         RecordIO().pfnStreamClose(app);
         RecordIO().pfnDirtyGame(app, 0);
         app.state.gd.fWriteTurnNum = 1;
         return 1;
     } catch (const StarsError &) {
+        AbortJsonSaveStream(app);
         RecordIO().pfnStreamClose(app);
         return 0;
     }
 }
 
-std::int16_t FWriteHistFile(APPSESSION &app, std::int16_t iPlayer) {
+static bool FWriteHistoryRecords(APPSESSION &app, std::int16_t iPlayer) {
     PLANET   *lppl;
     std::int16_t   i;
     std::uint16_t  cTurnBase;
@@ -1417,76 +1460,91 @@ std::int16_t FWriteHistFile(APPSESSION &app, std::int16_t iPlayer) {
     std::byte rgbHistHdr[cbWireHistHdr];
     std::uint8_t  *lpb;
 
+    rthh.cPlanet = app.state.cPlanet;
+    rthh.cPlanetExtra = app.state.rgplr[iPlayer].cFleet;
+    if (!FEncodeRtHistHdr(rthh, rgbHistHdr)) return false;
+    RecordIO().pfnWriteRt(app, rtHistHdr, std::as_bytes(std::span{rgbHistHdr}).first(static_cast<std::size_t>(cbWireHistHdr)));
+    i = 0;
+    lppl = app.state.lpPlanets;
+    while (i < app.state.cPlanet) {
+        WritePlanet(app, lppl, static_cast<RecordType>(lppl->det < detSome ? 15 : rtPlanetB), 1);
+        i++;
+        lppl++;
+    }
+    RecordIO().pfnWriteRt(app, rtMsgFilt, std::as_bytes(std::span{app.state.bitfMsgFiltered}).first(static_cast<std::size_t>(app.state.cbbitfMsg)));
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (i != iPlayer && app.state.rgplr[i].det != detNone) {
+            WriteRtPlr(app, &app.state.rgplr[i]);
+        }
+    }
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgplr[i].fInclude && i != iPlayer) {
+            lpshdef = app.state.rglpshdef[i];
+            for (j = 0; j < 16; j++) {
+                if (!lpshdef[j].fFree) {
+                    WriteRtShDef(app, lpshdef + j);
+                }
+            }
+        }
+    }
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgplr[i].fInclude && i != iPlayer) {
+            lpshdef = app.state.rglpshdefSB[i];
+            for (j = 0; j < 10; j++) {
+                if (!lpshdef[j].fFree) {
+                    WriteRtShDef(app, lpshdef + j);
+                }
+            }
+        }
+    }
+    if (app.state.game.turn <= 100) {
+        cTurnBase = 0;
+    } else {
+        cTurnBase = app.state.game.turn - 100;
+    }
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgsxPlr[i]) {
+            for (j = 0; j < app.state.rgcsxPlr[i]; j++) {
+                if (app.state.rgsxPlr[i][j].turn >= cTurnBase) {
+                    WriteRtScore(app, app.state.rgsxPlr[i] + j);
+                }
+            }
+        }
+    }
+    if (app.state.vlpbAiData && AhvFromLp(app, app.state.vlpbAiData).cbAiHist() > 2) {
+        i = AhvFromLp(app, app.state.vlpbAiData).cbAiHist();
+        lpb = app.state.vlpbAiData;
+        for (; i >= 1024; i -= 1023) {
+            RecordIO().pfnWriteRt(app, rtAiData, std::span<const std::byte>{AbwFromLp(app, lpb).Rgb()}.first(static_cast<std::size_t>(1023)));
+            lpb += 1023;
+        }
+        RecordIO().pfnWriteRt(app, rtAiData, std::span<const std::byte>{AbwFromLp(app, lpb).Rgb()}.first(static_cast<std::size_t>(i)));
+    }
+    RecordIO().pfnWriteRt(app, rtEOF, std::span<const std::byte>{});
+    return true;
+}
+
+SAVEDOCUMENT CaptureHistorySave(APPSESSION &app, std::int16_t iPlayer) {
+    StarsRecoveryScope recovery;
+    if (iPlayer < 0 || iPlayer >= app.state.game.cPlayer) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    return CaptureSaveDocument(app, [&] {
+        WriteBOF(app, iPlayer, dtHist, 0);
+        if (!FWriteHistoryRecords(app, iPlayer)) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    });
+}
+
+std::int16_t FWriteHistFile(APPSESSION &app, std::int16_t iPlayer) {
     if (!RecordIO().pfnFCreateFile(app, dtHist, iPlayer, std::nullopt)) {
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableCreateHistoryFile, {}).data(), win32::MB_ICONHAND);
         return 0;
     }
     StarsRecoveryScope scopeRecovery;
     try {
-        rthh.cPlanet = app.state.cPlanet;
-        rthh.cPlanetExtra = app.state.rgplr[iPlayer].cFleet;
-        if (!FEncodeRtHistHdr(rthh, rgbHistHdr)) { RecordIO().pfnStreamClose(app); return 0; }
-        RecordIO().pfnWriteRt(app, rtHistHdr, std::as_bytes(std::span{rgbHistHdr}).first(static_cast<std::size_t>(cbWireHistHdr)));
-        i = 0;
-        lppl = app.state.lpPlanets;
-        while (i < app.state.cPlanet) {
-            WritePlanet(app, lppl, static_cast<RecordType>(lppl->det < detSome ? 15 : rtPlanetB), 1);
-            i++;
-            lppl++;
-        }
-        RecordIO().pfnWriteRt(app, rtMsgFilt, std::as_bytes(std::span{app.state.bitfMsgFiltered}).first(static_cast<std::size_t>(app.state.cbbitfMsg)));
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (i != iPlayer && app.state.rgplr[i].det != detNone) {
-                WriteRtPlr(app, &app.state.rgplr[i]);
-            }
-        }
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgplr[i].fInclude && i != iPlayer) {
-                lpshdef = app.state.rglpshdef[i];
-                for (j = 0; j < 16; j++) {
-                    if (!lpshdef[j].fFree) {
-                        WriteRtShDef(app, lpshdef + j);
-                    }
-                }
-            }
-        }
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgplr[i].fInclude && i != iPlayer) {
-                lpshdef = app.state.rglpshdefSB[i];
-                for (j = 0; j < 10; j++) {
-                    if (!lpshdef[j].fFree) {
-                        WriteRtShDef(app, lpshdef + j);
-                    }
-                }
-            }
-        }
-        if (app.state.game.turn <= 100) {
-            cTurnBase = 0;
-        } else {
-            cTurnBase = app.state.game.turn - 100;
-        }
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgsxPlr[i]) {
-                for (j = 0; j < app.state.rgcsxPlr[i]; j++) {
-                    if (app.state.rgsxPlr[i][j].turn >= cTurnBase) {
-                        WriteRtScore(app, app.state.rgsxPlr[i] + j);
-                    }
-                }
-            }
-        }
-        if (app.state.vlpbAiData && AhvFromLp(app, app.state.vlpbAiData).cbAiHist() > 2) {
-            i = AhvFromLp(app, app.state.vlpbAiData).cbAiHist();
-            lpb = app.state.vlpbAiData;
-            for (; i >= 1024; i -= 1023) {
-                RecordIO().pfnWriteRt(app, rtAiData, std::span<const std::byte>{AbwFromLp(app, lpb).Rgb()}.first(static_cast<std::size_t>(1023)));
-                lpb += 1023;
-            }
-            RecordIO().pfnWriteRt(app, rtAiData, std::span<const std::byte>{AbwFromLp(app, lpb).Rgb()}.first(static_cast<std::size_t>(i)));
-        }
-        RecordIO().pfnWriteRt(app, rtEOF, std::span<const std::byte>{});
+        if (!FWriteHistoryRecords(app, iPlayer)) { AbortJsonSaveStream(app); RecordIO().pfnStreamClose(app); return 0; }
         RecordIO().pfnStreamClose(app);
         return 1;
     } catch (const StarsError &) {
+        AbortJsonSaveStream(app);
         RecordIO().pfnStreamClose(app);
         return 0;
     }

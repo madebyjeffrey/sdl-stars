@@ -1,8 +1,31 @@
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "control_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.controls;
+import stars.core;
+import stars.errors;
 #include <memory>
 #include <new>
 
@@ -20,22 +43,11 @@ static PLANETPANE *LpPlanetPane(HWND hwnd) {
     return reinterpret_cast<PLANETPANE *>(win32::GetWindowLongPtrA(hwnd, win32::GWLP_USERDATA));
 }
 
-static void SetPlanetPaneScroll(HWND hwnd, int iAxis, SCROLLINFO *lpsi) {
-    SCROLLINFO si = {sizeof(si), win32::SIF_RANGE | win32::SIF_PAGE | win32::SIF_POS, 0, 0, 0, 0, 0};
-
-    if (!win32::GetScrollInfo(hwnd, iAxis, &si) || si.nMin != lpsi->nMin || si.nMax != lpsi->nMax ||
-        si.nPage != lpsi->nPage || si.nPos != lpsi->nPos)
-        win32::SetScrollInfo(hwnd, iAxis, lpsi, 1);
-}
-
 static void RefitPlanetPane(APPSESSION &app, HWND hwnd) {
     PLANETPANE *lp = LpPlanetPane(hwnd);
     TILE *rgtile;
-    RECT rc, rcOuter, rcContent;
-    POINT pt;
-    SCROLLINFO si = {sizeof(si), win32::SIF_RANGE | win32::SIF_PAGE | win32::SIF_POS, 0, 0, 0, 0, 0};
-    int dx = 198, dy = 0, cTile, i, dxOuter, dyOuter, dxBar, dyBar;
-    bool fVertical, fHorizontal;
+    RECT rcContent;
+    int dx = 198, dy = 0, cTile, i;
 
     if (!lp || lp->fRefitting || !win32::IsWindow(lp->hwndContent)) return;
     lp->fRefitting = 1; lp->fPending = 0;
@@ -47,39 +59,26 @@ static void RefitPlanetPane(APPSESSION &app, HWND hwnd) {
             dy = (((dy) > (rgtile[i].yTop + (rgtile[i].fPopped ? rgtile[i].dyFull : app.state.dyArial8 + 3) + 4)) ? (dy) : (rgtile[i].yTop + (rgtile[i].fPopped ? rgtile[i].dyFull : app.state.dyArial8 + 3) + 4));
         }
     }
-    win32::GetWindowRect(hwnd, &rcOuter);
-    dxOuter = rcOuter.right - rcOuter.left; dyOuter = rcOuter.bottom - rcOuter.top;
-    if (dx != lp->dxContent || dy != lp->dyContent || dxOuter != lp->dxOuter || dyOuter != lp->dyOuter) {
-        dxBar = win32::GetSystemMetrics(win32::SM_CXVSCROLL); dyBar = win32::GetSystemMetrics(win32::SM_CYHSCROLL);
-        fHorizontal = dx > dxOuter; fVertical = dy > dyOuter;
-        // One bar can make the other necessary. Start with the full viewport
-        // rather than its old client size, so both bars can disappear again.
-        for (i = 0; i < 2; i++) {
-            fHorizontal = dx > dxOuter - (fVertical ? dxBar : 0);
-            fVertical = dy > dyOuter - (fHorizontal ? dyBar : 0);
-        }
-        win32::ShowScrollBar(hwnd, win32::SB_VERT, fVertical);
-        win32::ShowScrollBar(hwnd, win32::SB_HORZ, fHorizontal);
-        lp->dxContent = dx; lp->dyContent = dy; lp->dxOuter = dxOuter; lp->dyOuter = dyOuter;
-    }
-    ControlIO().pfnGetClientRect(hwnd, &rc);
     if (lp->idSelection != app.state.sel.id || lp->grobjSelection != app.state.sel.grobj) {
         lp->x = lp->y = 0; lp->dWheel = 0;
         lp->idSelection = app.state.sel.id; lp->grobjSelection = app.state.sel.grobj;
     }
-    lp->x = (((0) > (StarsMin(lp->x, dx - rc.right))) ? (0) : (StarsMin(lp->x, dx - rc.right))); lp->y = (((0) > (StarsMin(lp->y, dy - rc.bottom))) ? (0) : (StarsMin(lp->y, dy - rc.bottom)));
-    si.nMax = StarsMax(0, dx - 1); si.nPage = StarsMax(1, rc.right); si.nPos = lp->x;
-    SetPlanetPaneScroll(hwnd, win32::SB_HORZ, &si);
-    si.nMax = StarsMax(0, dy - 1); si.nPage = StarsMax(1, rc.bottom); si.nPos = lp->y;
-    SetPlanetPaneScroll(hwnd, win32::SB_VERT, &si);
     win32::GetWindowRect(lp->hwndContent, &rcContent);
-    pt = POINT{rcContent.left, rcContent.top};
-    win32::ScreenToClient(hwnd, &pt);
-    if (rcContent.right - rcContent.left != StarsMax(dx, rc.right) || rcContent.bottom - rcContent.top != StarsMax(dy, rc.bottom)) {
-        for (i = 0; i < cTile; i++) rgtile[i].fFixCtls = 1;
-        ui::MoveWindow(lp->hwndContent, -lp->x, -lp->y, StarsMax(dx, rc.right), StarsMax(dy, rc.bottom), 1);
-    } else if (pt.x != -lp->x || pt.y != -lp->y) {
-        ControlIO().pfnSetWindowPos(lp->hwndContent, nullptr, -lp->x, -lp->y, 0, 0, win32::SWP_NOSIZE | win32::SWP_NOZORDER | win32::SWP_NOACTIVATE);
+    {
+        const controls::ScrollPanel panel(hwnd);
+        panel.SetContent(controls::ControlRef(lp->hwndContent), false);
+        // The planet window retains its game-specific wheel and tile policies.
+        // Mark controls before Fit sends the content's synchronous resize.
+        RECT rcViewport{};
+        ControlIO().pfnGetClientRect(hwnd, &rcViewport);
+        if (rcContent.right - rcContent.left != std::max(dx, rcViewport.right) ||
+            rcContent.bottom - rcContent.top != std::max(dy, rcViewport.bottom) || dx != lp->dxContent || dy != lp->dyContent)
+            for (i = 0; i < cTile; ++i) rgtile[i].fFixCtls = 1;
+        lp->dxContent = dx; lp->dyContent = dy;
+        panel.Fit({dx, dy}, {lp->x, lp->y});
+        if (!panel.FAlive()) return;
+        const auto position = panel.Position();
+        lp->x = position.x; lp->y = position.y;
     }
     lp->fRefitting = 0;
 }

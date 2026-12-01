@@ -2,10 +2,12 @@
 #define STARS_DECOMPILED_UTIL_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <array>
 #include <optional>
 #include <string_view>
+#endif
 
 extern std::uint32_t rgcrDrawStars2b[5];
 extern std::uint32_t rgcrDrawStars2a[5];

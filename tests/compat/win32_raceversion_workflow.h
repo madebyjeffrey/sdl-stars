@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Save through the actual wizard, then inspect immutable earlier versions. */
 static BOOL FCheckRaceVersionWorkflow(APPSESSION &app) {
     static int iRun, iPage, iPhase, cPrompts;

@@ -1,7 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* UTF-8 path controls keep byte identity while editing whole code points. */
-#include "internal.h"
-#include "filesystem.h"
-#include <stars_compat.h>
+import stars.win32;
+import stars.filesystem;
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>

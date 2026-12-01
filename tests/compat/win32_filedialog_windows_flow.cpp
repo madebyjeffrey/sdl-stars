@@ -1,9 +1,26 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Test native backend selection and shared wrapper contracts without desktop input. */
-#include "internal.h"
-#include "../../compat/win32/src/windows_chooser_io.h"
+import stars.win32;
 
-#include <stars_compat.h>
-#include "filedialog_windows_bridge.h"
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -11,7 +28,7 @@
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static HWND hwndOwner;
 static char szChosen[PATH_MAX];
-static int iAction, fSaveExpected, cCalls, fBad;
+static int iAction, fSaveExpected, cCalls, cPathErrors, fBad;
 
 win32::files::FILESELECTIONRESULT StarsTest_IChooseWindowsFile(
     void *lpWindow, const win32::files::FILESELECTIONREQUEST &request,
@@ -45,6 +62,7 @@ int main(void) {
     char szCwd[PATH_MAX], szAfter[PATH_MAX], szFile[PATH_MAX], szTitle[128];
     NATIVEFILE *lpfile;
     win32::MSG msg;
+    std::uint16_t cbRequired;
     int i;
 
     WINDOWSCHOOSERIO io_windowschooserio;
@@ -74,6 +92,21 @@ int main(void) {
         CHECK(win32::IsWindowEnabled(hwndOwner) && hwndOwner->cNativeFileDialogs == 0);
     }
     fSaveExpected = 0;
+    {
+        COMPATCHOICEIO ioChoice;
+        ioChoice.pfnMessageBoxA = [](HWND hwnd, LPCSTR pszText, LPCSTR pszTitle, UINT) {
+            if (hwnd != hwndOwner || std::string_view{pszTitle} != "File selection" ||
+                std::string_view{pszText}.find("path is too long") == std::string_view::npos) fBad = 1;
+            cPathErrors++;
+            return win32::IDOK;
+        };
+        COMPATCHOICEIOSCOPE choiceScope(ioChoice);
+        szFile[0] = '\0'; of.nMaxFile = sizeof(cbRequired); of.nFilterIndex = 1;
+        CHECK(!win32::GetOpenFileNameA(&of) && win32::CommDlgExtendedError() == win32::FNERR_BUFFERTOOSMALL);
+        std::memcpy(&cbRequired, szFile, sizeof(cbRequired));
+        CHECK(cbRequired == std::strlen(szChosen) + 1 && of.nFilterIndex == 1 && cPathErrors == 1);
+    }
+    of.nMaxFile = sizeof(szFile);
     for (iAction = 1; iAction <= 3; iAction++) {
         strcpy(szFile, "unchanged.m1"); of.nFilterIndex = 1;
         CHECK(!win32::GetOpenFileNameA(&of) && win32::CommDlgExtendedError() == 0);
@@ -81,7 +114,7 @@ int main(void) {
         if (iAction < 3) CHECK(win32::IsWindowEnabled(hwndOwner) && hwndOwner->cNativeFileDialogs == 0);
         if (iAction == 2) CHECK(win32::PeekMessageA(&msg, NULL, win32::WM_QUIT, win32::WM_QUIT, win32::PM_REMOVE) && msg.wParam == 73);
     }
-    CHECK(!win32::IsWindow(hwndOwner) && !fBad && cCalls == 5);
+    CHECK(!win32::IsWindow(hwndOwner) && !fBad && cCalls == 6);
     CHECK(CchNativeCwd(std::span{szAfter}) && strcmp(szAfter, szCwd) == 0);
     CHECK(IUnlinkNativePath(szChosen) == 0);
     StarsCompatShutdown();

@@ -193,6 +193,78 @@ numeric parameter (#111).
 the existing notice for skipped fleets. It now sends that notice independently
 of the battle report and links to one of the player's delayed fleets (#123).
 
+## Late deliveries change the load dispatched by Set Amount — fixed
+
+Set Amount checks for excess cargo again after the unload pass. It checks
+suppliers before their depots when multiple fleets are returning surplus
+cargo along a chain (#124).
+
+## The colonization queue can lose a fleet after 1,000 landings — fixed
+
+`FQueueColonistDrop` rejected a new landing after 1,000 queued entries.
+`SatisfyOrdersPass` dismantled the fleet anyway. The host now grows the
+queue for waypoint orders and replayed cargo transfers. Matching entries
+still accumulate by fleet and destination, and landings resolve in their
+original order (#151).
+
+## Large ground landings can overflow the casualty calculation — fixed
+
+`DropColonists` used 32-bit products before dividing by the total force.
+An uncontested 5,000,000-colonist landing could leave just 100 colonists.
+The products now use 64-bit arithmetic and retain the existing rounding
+order (#152).
+
+## Mineral packet damage can overflow at a large colony — fixed
+
+`MoveThings` multiplied the population by packet damage in 32-bit arithmetic.
+An impact that destroyed a smaller colony could leave a larger colony alive.
+The casualty calculation and comparison now use 64-bit arithmetic (#153).
+
+## A newly eliminated empire can outrank the survivor — fixed
+
+`UpdatePlayerScores` formerly stored technology points before setting the
+empire's eliminated flag. The points could push the dead player into first
+place and send the sole survivor a defeat notice. A newly eliminated empire
+now enters the ranking with the same zero-asset score as one already marked
+dead. Game-over notices identify the sole surviving seat directly, including
+a survivor with no colonies or technology points. Mutual extinction sends
+a defeat notice to every seat (#154).
+
+## Large fleets can stop sweeping minefields — fixed
+
+`CMineSweepFromLpfl` now accumulates sweep power with 64-bit arithmetic
+and caps the final value at the existing signed return limit. Larger fleets
+continue to sweep even when their combined power exceeds that limit (#155).
+
+## Terraforming can choose an unchanged climate endpoint — fixed
+
+`FCanTerraformLppl` now clamps each candidate to the legal climate range
+before comparing it with the current value. This excludes unchanged
+endpoints from `IBestTerraform` and its distance-normalized ranking.
+Paid and remote terraforming can improve another axis at the limit (#159).
+
+## Malformed production entries can spend or block resources — fixed
+
+`CBuildProdItem` starts with a zero-initialized quote. Unsupported object
+classes and design indices have zero costs, and `FBuildObject` checks
+the ship and starbase slot bound before using a queued design index.
+The next valid order can build with the same budget as in the control
+queue (#162).
+
+## A canceled ship or base consumes production materials — fixed
+
+During hosting, `GetProductionCosts` checks the same required shipyard
+and design availability as `FBuildObject`. A canceled job keeps its
+existing cancellation behavior and leaves the current year's resources
+and minerals available to the following order (#150).
+
+## Forced hosting ignores a truncated current submission — fixed
+
+`FGenerateTurn` rejected failed order replay after a successful load but
+advanced if the orders file itself failed to load. A read failure now aborts
+generation with the same rollback as a replay failure. `VerifyTurns` also
+reports an orders load failure as corruption (#149).
+
 ## Scanner location label overflows its stack buffer — fixed on develop
 
 `DrawScannerSBar` appended a location name of up to 359 UTF-8 bytes to the
@@ -376,6 +448,36 @@ transaction's lock before checking its roster and orders. The batch test
 keeps the pending game's draft in both list orders. The single-game test
 redelivers a previous submission and verifies that the host waits for current
 orders before advancing.
+
+`log.cpp`, `FCheckLogFile`: the `-v` receipt report accepted an unsubmitted
+draft because it inspected the orders outside turn generation (#115). It now
+checks the submission flag after validating the file, so invalid drafts
+receive their file error and valid drafts are partially done. The
+conditional-host tests also cover the existing readiness check for orders
+from a different universe or generation (#116) and for an eliminated seat
+with no orders (#117).
+
+`FRunCmdLine` now returns failure status 2 when a later batch pathname is
+rejected. Previously it returned the prior game's successful generation
+status even though it skipped the remaining games (#143).
+
+## Host validation reported success without a host save
+
+`turn.cpp`, `FRunCmdLine`: `-v` exited successfully after a failed host
+load without writing a validation report. It now exits with status 2 for a
+missing or unreadable save (#144). A readable save still produces the report.
+
+## Conditional hosting checks orders before loading the host — fixed
+
+`turn.cpp`, `FRunCmdLine`: advancing to the next batch entry cleared the
+player count before the readiness check. The host interpreted the empty
+roster as ready and advanced the game even with outstanding orders (#94).
+The same readiness check could advance a single game with a stale submitted
+orders file (#100). The conditional path now loads each host before checking
+its roster and keeps the game-family lock through generation. The batch
+regression exercises both list orders with a submitted game and a game with
+an unsubmitted draft. The single-game regression redelivers the previous year's
+submission and verifies that the host waits for the missing current orders.
 
 `log.cpp`, `FCheckLogFile`: the `-v` receipt report accepted an unsubmitted
 draft because it inspected the orders outside turn generation (#115). It now
@@ -772,6 +874,29 @@ Fill Up to and Wait for (#103).
 fuel. It now uses `FDestIsWP0` to select the current transport waypoint.
 The report tests check Task, Destination, and ETA for waits in all five
 cargo slots followed by a patrol (#104).
+
+## Progress Timeline popup ignores input on macOS — fixed on develop
+
+`PopupMenu` assigned the frame as owner even when the menu opened from a
+modal dialog. The macOS SDL input filter rejected events for the resulting
+popup. The invoking window's root now owns the menu and the tracker returns
+the selected command directly. The timeline workflow selects charts with
+both the pointer and keyboard (#99).
+
+## Scanner measuring tape ignores middle-button release — fixed on develop
+
+`ScannerWndProc` starts the measuring tape for either middle-button down or
+Shift+right-button down. `FGetRMouseMove` previously waited for a right-button
+release in both cases. The tracker now receives the release message for the
+button that started the drag. The scanner workflows open Research after
+each type of drag to verify input is released (#101).
+
+## Load Exactly is missing from fleet report tasks — fixed on develop
+
+`PszGetTaskName` skipped amount formatting for `iActionLoadExact`, displaying
+a dash. It now formats the amount in kT for cargo and mg for fuel using the
+same path as Unload Exactly. The fleet export and report unit tests check the
+task label and quantities (#102).
 
 ## Temperature-label encoding — fixed on develop
 

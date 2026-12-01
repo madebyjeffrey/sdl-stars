@@ -1,9 +1,13 @@
 #ifndef STARS_COMPAT_PLATFORM_H
 #define STARS_COMPAT_PLATFORM_H
 #include "fileio.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdlib>
+#endif
 #ifdef _WIN32
+#ifndef STARS_MODULE_INTERFACE
 #include <SDL3/SDL.h>
+#endif
 #endif
 
 inline const char *PszCompatEnvironment(const char *pszName) {

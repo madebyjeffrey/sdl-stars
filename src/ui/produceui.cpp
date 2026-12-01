@@ -1,16 +1,34 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.controls;
 #include <algorithm>
 #include <iterator>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "productionpresets.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "production_io.h"
-#include "presentation_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
+import stars.core;
+import stars.errors;
 
 std::int16_t ChangeProduction(APPSESSION &app, std::int16_t fClear) {
     PROD     rgprod[64];
@@ -62,7 +80,6 @@ INT_PTR  ProductionDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     std::int16_t            dx;
     std::int16_t            dyLB;
     std::int16_t            rgidProdBtns[10];
-    DRAWITEMSTRUCT    *lpdis;
     MEASUREITEMSTRUCT *lpmis;
     POINT16            pt;
     std::int16_t            cMax;
@@ -70,8 +87,18 @@ INT_PTR  ProductionDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     std::optional<std::string_view> rgszZip[6];
     HCURSOR            hcs;
 
+    if (const auto result = controls::RouteEvents(hwnd, message, wParam, lParam)) return *result;
+
     switch (message) {
     case win32::WM_INITDIALOG:
+        for (const int id : {IDC_PRODUCTION_AVAILABLE_ITEMS, IDC_PRODUCTION_QUEUE}) {
+            controls::ControlRef(hwnd).Events()->OnDraw(controls::ListBox(hwnd, id), [&app](const DRAWITEMSTRUCT &item) {
+                DRAWITEMSTRUCT dis = item;
+                if (dis.itemID == -1) HandleFocusState(app, &dis, -2);
+                else if (dis.itemAction == win32::ODA_DRAWENTIRE || dis.itemAction == win32::ODA_SELECT || dis.itemAction == win32::ODA_FOCUS)
+                    DrawCBEntireItem(app, &dis, 4);
+            });
+        }
         rgidProdBtns[0] = 1070;
         rgidProdBtns[1] = 1071;
         rgidProdBtns[2] = 1;
@@ -128,19 +155,6 @@ INT_PTR  ProductionDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
             app.lpui->ptStickyProduceDlg.y = 0;
         }
         ControlIO().pfnStickyDlgPos(hwnd, &app.lpui->ptStickyProduceDlg, 1);
-        return 1;
-    case win32::WM_DRAWITEM:
-        lpdis = reinterpret_cast<DRAWITEMSTRUCT *>(lParam);
-        if (lpdis->itemID == -1) {
-            HandleFocusState(app, lpdis, -2);
-        } else {
-            switch (lpdis->itemAction) {
-            case win32::ODA_DRAWENTIRE:
-            case win32::ODA_SELECT:
-            case win32::ODA_FOCUS:
-                DrawCBEntireItem(app, lpdis, 4);
-            }
-        }
         return 1;
     case win32::WM_MEASUREITEM:
         lpmis = reinterpret_cast<MEASUREITEMSTRUCT *>(lParam);
@@ -371,7 +385,7 @@ void ProdCommandHandler(APPSESSION &app, HWND hwnd, WPARAM wParam, LPARAM lParam
             if (cMax < 1) {
                 cMax = 1;
             }
-            lpplprodT = LpplAlloc<PLPROD>(app, 4, cMax, htOrd);
+            lpplprodT = LpplAlloc<PLPROD>(app, sizeof(PROD), cMax, htOrd);
             std::fill_n(lpplprodT->rgprod(), cMax, PROD{});
             iDst = 0;
             for (iSrc = 0; iSrc < app.state.lpplProdGlob->iprodMac; iSrc++) {

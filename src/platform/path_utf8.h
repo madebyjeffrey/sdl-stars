@@ -1,10 +1,12 @@
 #ifndef STARS_PATH_UTF8_H
 #define STARS_PATH_UTF8_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <utility>
+#endif
 
 // C++20 distinguishes UTF-8 code units from the application's char bytes.
 // Copy values into char8_t storage without aliasing char as char8_t.

@@ -341,3 +341,40 @@ cd tests/savecli && go test ./...
 ```
 
 Run the tutorial separately from all Wine verification runs.
+
+## Interchangeable save formats
+
+Build `stars-host`, then exercise the production binary/JSON adapters against
+an existing generated corpus (including backups and checkpoint families):
+
+```sh
+python3 tests/scaffold/save_formats.py roundtrip \
+  --host dist/host-release/bin/stars-host \
+  --corpus dist/scaffold/regression/native \
+  --report dist/scaffold/regression/save-roundtrips.json
+```
+
+The report lists byte-exact successes, failures and covered record types. Inputs
+are never modified. Current 2.85 race files are included; legacy race fixtures
+must first go through their existing conversion path.
+
+To run every scenario and checkpoint with JSON input/output during gameplay:
+
+```sh
+python3 tests/scaffold/save_formats.py regression \
+  --host dist/host-release/bin/stars-host --cli dist/stars-save \
+  --work dist/scaffold/regression/json
+```
+
+The gameplay wrapper requires a POSIX executable-script launcher (macOS/Linux).
+Use a fresh work directory. The wrapper converts launch inputs to JSON, runs the
+host with JSON selected, then converts the resulting checkpoints back to binary
+for the independent save CLI's ordinary baseline comparison. JSON remains in use
+between turns within a multi-turn launch. Both representation conversion and
+subsequent game behavior are covered; the reference inputs are unchanged.
+
+The format suite now checks both JSON schema 2 and tagged CBOR for every corpus
+file. Use `save_formats.py regression --format cbor` (the same other arguments)
+to exercise CBOR during the complete gameplay suite. The default is JSON.
+Run corpus conversion with one worker when several files belong to the same
+family: cooperating converters intentionally reject competing family access.

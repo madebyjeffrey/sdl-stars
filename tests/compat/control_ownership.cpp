@@ -1,8 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 // Notification callbacks can destroy a control while its outer operation owns
 // borrowed state. Logical destruction is immediate; storage lasts to frame exit.
-#include "internal.h"
-#include <stars_compat.h>
-#include <commctrl.h>
+import stars.win32;
 #include <cstdio>
 
 #define CHECK(f) do { if (!(f)) { std::fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)

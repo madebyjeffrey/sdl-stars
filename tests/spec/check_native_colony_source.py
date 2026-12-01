@@ -116,7 +116,7 @@ def growth(c, update):
 def absolute(c, player, factories):
     primary,_,_,factop,mineop,_,_,_=fields(c,player)
     count=max(10,div(checked(capacity(c,player)*(factop if factories else mineop),'absolute product'),100))
-    return 0 if primary==8 else signed(count,16)
+    return 0 if primary==8 else min(4095,count)
 
 
 def operable(c, player, factories):

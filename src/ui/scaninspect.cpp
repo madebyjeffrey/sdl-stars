@@ -1,16 +1,34 @@
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Semantic inspection belongs to the scanner UI, not the generic HWND runtime. */
-#include "win.h"
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "scaninspect.h"
+import stars.core;
+import stars.errors;
 #include <limits>
 #include <new>
 #include <string_view>
-#include <stars_compat.h>
+import stars.win32;
 
 static HWND hwndScanInspector;
 static SCANSNAPSHOT snapScanInspector;

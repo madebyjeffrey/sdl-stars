@@ -1,13 +1,33 @@
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.controls;
+import stars.core;
+import stars.errors;
 
 INT_PTR  ResearchDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     std::array<char, cchCatalogText> szCatalogPsz{};
@@ -35,7 +55,8 @@ INT_PTR  ResearchDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     case win32::WM_INITDIALOG:
         app.lpui->pctResGlob = app.state.rgplr[app.state.idPlayer].pctResearch;
         app.lpui->iResTechNow = static_cast<TechFieldType>(app.state.rgplr[app.state.idPlayer].iTechNow());
-        win32::CheckRadioButton(hwnd, IDC_RESEARCH_ENERGY, IDC_RESEARCH_BIOTECH, app.lpui->iResTechNow + 1073);
+        controls::RadioGroup(hwnd, IDC_RESEARCH_ENERGY, IDC_RESEARCH_BIOTECH).Select(
+            app.lpui->iResTechNow < TechFieldCount ? std::optional<int>(app.lpui->iResTechNow) : std::nullopt);
         hdc = win32::GetDC(hwnd);
         hfontSav = static_cast<HFONT>(win32::SelectObject(hdc, app.lpui->rghfontArial8[1]));
         c = TextIO().pfnCchGetString(app, idsCurrent, std::span{app.state.szWork});
@@ -751,24 +772,24 @@ INT_PTR  BrowserDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     return 0;
 }
 
-LRESULT  BrowserWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
-    APPSESSION &app = AppCompatCallbackContext();
+namespace {
+class TechnologyBrowserControl final : public controls::CustomControl {
+    APPSESSION &app;
+public:
+    explicit TechnologyBrowserControl(APPSESSION &app) : app(app) {}
+    void Paint(controls::ControlRef, HDC hdc, RECT rc) override {
+        DisplayComponentInfo(app, hdc, rc.right, rc.bottom, &app.lpui->vpartBrowser);
+    }
+    std::optional<LRESULT> Message(controls::ControlRef control, UINT message, WPARAM wParam, LPARAM lParam) override;
+};
 
-    HDC         hdc;
-    POINT16     pt;
-    std::int16_t     i;
-    PAINTSTRUCT ps;
-    RECT        rc;
+std::optional<LRESULT> TechnologyBrowserControl::Message(controls::ControlRef control, UINT message, WPARAM wParam, LPARAM lParam) {
+    HWND hwnd = control.Hwnd();
+    POINT16 pt;
+    std::int16_t i;
+    RECT rc;
 
     switch (message) {
-    case win32::WM_CREATE:
-        return 0;
-    case win32::WM_PAINT:
-        hdc = win32::BeginPaint(hwnd, &ps);
-        ControlIO().pfnGetClientRect(hwnd, &rc);
-        DisplayComponentInfo(app, hdc, rc.right, rc.bottom, &app.lpui->vpartBrowser);
-        win32::EndPaint(hwnd, &ps);
-        return 0;
     case win32::WM_SETCURSOR:
         pt = GetCursorPos16().pt;
         pt = ScreenToClient16(hwnd, pt).pt;
@@ -803,8 +824,18 @@ LRESULT  BrowserWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
         return 1;
     default:
     Default:
-        return ui::DefWindowProc(hwnd, message, wParam, lParam);
+        return std::nullopt;
     }
+}
+
+}
+
+LRESULT  BrowserWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (message == win32::WM_CREATE) {
+        controls::ControlRef(hwnd).SetCustom(std::make_shared<TechnologyBrowserControl>(AppCompatCallbackContext()));
+        return 0;
+    }
+    return ui::DefWindowProc(hwnd, message, wParam, lParam);
 }
 
 void DisplayComponentInfo(APPSESSION &app, HDC hdc, std::int16_t dx, std::int16_t dy, PART *ppart) {

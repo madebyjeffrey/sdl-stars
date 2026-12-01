@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_MINE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
+#endif
 
 struct MINEFIELDCOUNTSRESULT {
     std::int16_t ithFound;

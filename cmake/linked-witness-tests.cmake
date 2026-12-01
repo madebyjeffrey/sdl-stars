@@ -3,7 +3,7 @@
 function(stars_add_linked_witness name source script)
     set(STARS_LINKED_WITNESS_TARGETS ${STARS_LINKED_WITNESS_TARGETS} stars-witness-${name} PARENT_SCOPE)
     add_executable(stars-witness-${name} "${PROJECT_SOURCE_DIR}/${source}")
-    target_link_libraries(stars-witness-${name} PRIVATE stars_core stars-ui-compat-check stars_options stars_win32 SDL3::SDL3)
+    target_link_libraries(stars-witness-${name} PRIVATE stars_desktop)
     target_include_directories(stars-witness-${name} PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
     target_compile_options(stars-witness-${name} PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
     add_test(NAME witness_${name} COMMAND "${CMAKE_COMMAND}" -E env
@@ -39,8 +39,5 @@ stars_add_linked_witness(production-lifecycle tests/witnesses/production_lifecyc
 stars_add_linked_witness(production-presets tests/witnesses/production_presets.cpp tests/spec/check_production_presets_source.py)
 stars_add_linked_witness(transport-presets tests/witnesses/transport_presets.cpp tests/spec/check_transport_presets_source.py)
 stars_add_linked_witness(library-publication tests/witnesses/library_publication.cpp tests/spec/check_library_publication_source.py)
-add_executable(stars-witness-library-copy "${PROJECT_SOURCE_DIR}/tests/witnesses/library_copy.cpp")
-target_link_libraries(stars-witness-library-copy PRIVATE stars_core stars-ui-compat-check stars_options stars_win32 SDL3::SDL3)
-target_compile_options(stars-witness-library-copy PRIVATE -Wall -Wextra -Wpedantic -Werror -UNDEBUG)
 add_dependencies(stars-witness-library-publication stars-witness-library-copy)
 add_custom_target(stars-linked-witnesses DEPENDS ${STARS_LINKED_WITNESS_TARGETS} stars-witness-library-copy stars-profile-save)

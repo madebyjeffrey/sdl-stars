@@ -1,16 +1,27 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <bit>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Basic GDI with logical-to-device translation. Rasterization stays deterministic on a CPU
  * canvas; SDL's renderer uploads/presents each window through its own texture.
  * No native-sized state in this module reaches game files.
  */
-#include "internal.h"
-#include "encoding.h"
+import stars.win32;
+import stars.encoding;
 #include <algorithm>
 #include <iterator>
-#include "display_io.h"
-#include "input_io.h"
-#include "render_io.h"
-#include "resourcecodec.h"
-#include "ownership.h"
+import stars.foundation;
 #include <cmath>
 #include <limits>
 #include <new>
@@ -39,7 +50,6 @@ struct COMPATOBJECT {
 };
 
 struct win32::HDC__ {
-    NATIVEOWNER<COMPATPRINT, CompatDeletePrinter> lpprint;
     HDC hdcToken;
     HWND hwnd;
     RECT rcClip;
@@ -268,7 +278,7 @@ HGDIOBJ win32::SelectObject(HDC hdc, HGDIOBJ h) {
     if (!lpdc || !lpobj)
         return nullptr;
     if (lpobj->iKind == objBitmap) {
-        if (!lpdc->fMemory || lpdc->lpprint || (lpobj->fStock && lpobj != lpdc->lpbitmapDefault) ||
+        if (!lpdc->fMemory || (lpobj->fStock && lpobj != lpdc->lpbitmapDefault) ||
             (lpobj != lpdc->lpbitmap && lpobj->cSelected != 0))
             return nullptr;
         lplp = &lpdc->lpbitmap;
@@ -295,7 +305,7 @@ int ICompatCanvasScale(HWND hwnd) {
     if (!lpRoot || !pszDriver || std::strcmp(pszDriver, "cocoa")) return 1;
     if (hwnd != lpRoot && lpRoot->lpCanvas.get()) return StarsMax(1, lpRoot->iCanvasScale);
     if (!SDL_GetWindowSize(lpRoot->lpWindow.get(), &cx, &cy) || cx <= 0 || cy <= 0 ||
-        !SDL_GetWindowSizeInPixels(lpRoot->lpWindow.get(), &cxPixel, &cyPixel)) return 1;
+        !CompatRenderIO().pfnGetWindowSizeInPixels(lpRoot->lpWindow.get(), &cxPixel, &cyPixel)) return 1;
     iScale = cxPixel / cx;
     return iScale >= 1 && iScale <= 4 && cxPixel == cx * iScale && cyPixel == cy * iScale ? iScale : 1;
 }
@@ -445,9 +455,13 @@ static bool FPendingPaintTree(HWND hwnd) {
     return 0;
 }
 
-bool FCompatPaintTree(HWND hwnd) {
+bool FCompatPaintTree(HWND hwnd, bool fInvalidate) {
     HWND lp, lpNext;
 
+    if (FStarsErrorPending() || !win32::IsWindow(hwnd)) return 0;
+    // First exposure cannot trust validation performed while ancestors were
+    // hidden. Invalidate the whole tree before painting any part of the frame.
+    if (fInvalidate) InvalidateCompatCanvasTree(hwnd);
     if (FStarsErrorPending() || !win32::UpdateWindow(hwnd) || !win32::IsWindow(hwnd) || FStarsErrorPending()) return 0;
     for (lp = win32::GetWindow(hwnd, win32::GW_CHILD); lp; lp = lpNext) {
         lpNext = win32::GetWindow(lp, win32::GW_HWNDNEXT);
@@ -640,7 +654,6 @@ int win32::GetObjectA(HANDLE h, int cb, LPVOID lpv) {
 static void CloseDC(HDC lpdc) {
     HDC *lplp = &lpDCs;
 
-    lpdc->lpprint.reset();
     lpdc->lppen->cSelected--;
     lpdc->lpbrush->cSelected--;
     lpdc->lpfont->cSelected--;
@@ -662,32 +675,8 @@ BOOL win32::DeleteDC(HDC hdc) {
 
     if (!lpdc || !lpdc->fMemory)
         return 0;
-    if (lpdc->lpprint && FCompatPrinterBusy(lpdc->lpprint.get())) { win32::SetLastError(win32::ERROR_BUSY); return 0; }
     CloseDC(lpdc);
     return 1;
-}
-
-HDC HdcCompatPrinter(COMPATPRINT *lpprint, int cx, int cy) {
-    COMPATOBJECT *lpbitmap = LpNewBitmap(cx, cy, 0);
-    HDC hdc, lpdc;
-    if (!lpbitmap) return nullptr;
-    hdc = HdcNew(nullptr, false);
-    if (!hdc) { win32::DeleteObject(lpbitmap); return nullptr; }
-    lpdc = lpDCs;
-    lpdc->lpprint.reset(lpprint);
-    lpdc->fMemory = 1;
-    lpdc->lpbitmap = lpdc->lpbitmapDefault = lpbitmap;
-    lpbitmap->fStock = 1; lpbitmap->cSelected = 1;
-    SDL_FillSurfaceRect(lpbitmap->lpSurface.get(), nullptr, SDL_MapSurfaceRGB(lpbitmap->lpSurface.get(), 255, 255, 255));
-    return hdc;
-}
-COMPATPRINT *LpCompatPrinter(HDC hdc) {
-    HDC lpdc = LpDC(hdc);
-    return lpdc ? lpdc->lpprint.get() : nullptr;
-}
-SDL_Surface *LpCompatPrinterSurface(HDC hdc) {
-    HDC lpdc = LpDC(hdc);
-    return lpdc && lpdc->lpprint ? lpdc->lpbitmap->lpSurface.get() : nullptr;
 }
 
 HDC win32::GetDC(HWND hwnd) {
@@ -1683,7 +1672,6 @@ int win32::GetDeviceCaps(HDC hdc, int index) {
     const SDL_DisplayMode *lpMode;
     SDL_DisplayID id;
     if (!lpdc) return 0;
-    if (lpdc->lpprint) return ICompatPrinterCaps(lpdc->lpprint.get(), index);
     if (index == win32::LOGPIXELSX || index == win32::LOGPIXELSY) return 96;
     if (index == win32::PLANES) return 1;
     if (index == win32::BITSPIXEL) return 32;

@@ -1,16 +1,30 @@
-#include "common.h"
-#include <algorithm>
+#include <array>
 #include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
 #include <limits>
-#include "appstate.h"
-#include "colony_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+#include <algorithm>
 
 static void SendProductionAlchemyNotice(APPSESSION &app, PLANET *lppl, std::int16_t cAlchemy) {
     if (cAlchemy != 0 && app.state.gd.fGeneratingTurn) {
@@ -248,7 +262,8 @@ std::int16_t CBuildProdItem(APPSESSION &app, PLANET *lppl, PROD *lpprod, PROD *p
     std::int32_t  pctInitial;
     std::int32_t  pctTooBig;
     std::int32_t  pct;
-    std::int32_t  rgCost[4];
+    // The quote leaves its input values unchanged for reserved planetary IDs.
+    std::int32_t  rgCost[4]{};
     std::int16_t  fMineralBlocked;
     std::int32_t  AddCost;
 
@@ -559,7 +574,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
         switch (iItem) {
         case iobjFactory:
         case mdIdleFactory:
-            cAllowed = ColonyIO().pfnMaxFactories(app, lppl, lppl->iPlayer) - lppl->cFactories;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxFactories(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cFactories;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt <= 0)
                 return 0;
@@ -575,7 +590,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             break;
         case iobjMine:
         case mdIdleMine:
-            cAllowed = ColonyIO().pfnMaxMines(app, lppl, lppl->iPlayer) - lppl->cMines;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxMines(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cMines;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt > 0) {
                 lppl->cMines += cBuilt;
@@ -585,7 +600,7 @@ std::int16_t FBuildObject(APPSESSION &app, PLANET *lppl, GrobjClass grobj, std::
             return 0;
         case iobjDefense:
         case mdIdleDefense:
-            cAllowed = ColonyIO().pfnMaxDefenses(app, lppl, lppl->iPlayer) - lppl->cDefenses;
+            cAllowed = (std::clamp<int>)(ColonyIO().pfnMaxDefenses(app, lppl, lppl->iPlayer), 0, PLANET::cInstallationsMax) - lppl->cDefenses;
             cBuilt = cBuilt >= cAllowed ? cAllowed : cBuilt;
             if (cBuilt > 0) {
                 lppl->cDefenses += cBuilt;
@@ -1002,7 +1017,7 @@ void DropColonists(APPSESSION &app) {
                         cpq = app.state.rgplr[iMax].zpq1.cpq;
                         pl.fNoResearch = app.state.rgplr[iMax].zpq1.fNoResearch;
                         if (cpq > 0) {
-                            pl.lpplprod = LpplAlloc<PLPROD>(app, 4, app.state.rgplr[iMax].zpq1.cpq, htOrd);
+                            pl.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), app.state.rgplr[iMax].zpq1.cpq, htOrd);
                             prod = {};
                             prod.grobj = grobjPlanet;
                             iDst = 0;
@@ -1639,12 +1654,12 @@ void UpdatePlayerScores(APPSESSION &app) {
     std::uint16_t wWinners2;
     std::int32_t  rglScore[16];
     std::int16_t  iScoreMax;
+    std::int16_t  iSurvivor;
     std::int16_t  j;
     std::uint16_t wWinners;
     std::int16_t  imsg;
     std::int32_t  lScore2nd;
     std::int32_t  lScoreMax;
-    std::int16_t  iSurvivor;
 
     cDead = 0;
     cFirst = 0;

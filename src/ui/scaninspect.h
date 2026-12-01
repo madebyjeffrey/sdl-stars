@@ -2,11 +2,13 @@
 #define STARS_SCAN_INSPECT_H
 
 #include "win.h"
-#include <windows.h>
+#include "windows.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <optional>
+#endif
 
 /* UI-thread, copied player-client data. Object keys are (game, turn, player,
  * kind, id), not array indices or pointers. Re-capture after loading a turn.

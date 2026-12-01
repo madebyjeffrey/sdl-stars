@@ -1,8 +1,24 @@
-#include <windows.h>
-#include <callbackcontext.h>
-#include <stars_compat.h>
-#include "internal.h"
-#include "time_io.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.win32;
+import stars.errors;
 #include <stdio.h>
 
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "callback context line %d: %s\n", __LINE__, #f); return 1; } } while (0)

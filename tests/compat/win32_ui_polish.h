@@ -1,5 +1,5 @@
-#include "appstate.h"
-#include "uistate.h"
+import stars.core;
+import stars.ui;
 /* Product navigation checks use a copied year-10 game with actual messages. */
 static BOOL FCheckMessageWheel(APPSESSION &app) {
     int iFirst, iNext;

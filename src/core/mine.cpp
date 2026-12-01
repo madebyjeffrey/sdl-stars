@@ -1,8 +1,30 @@
-#include "common.h"
-#include "appstate.h"
-#include "colony_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 
 MINEFIELDCOUNTSRESULT GetMineFieldCounts(APPSESSION &app, std::uint16_t id) {
     std::int16_t cthTotal;

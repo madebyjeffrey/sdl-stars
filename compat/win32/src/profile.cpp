@@ -1,8 +1,22 @@
-#include "locking.h"
+#include <SDL3/SDL.h>
+#include <array>
+#include <atomic>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.foundation;
 #include <algorithm>
-#include "ownership.h"
 /* File-backed UTF-8 profiles. Preserve unrelated lines when updating settings. */
-#include <windows.h>
+import stars.win32;
 #include <cctype>
 #include <cerrno>
 #include <cstdlib>
@@ -15,12 +29,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utility>
-#include "platform.h"
-#include "encoding.h"
-#include "native.h"
+import stars.encoding;
+import stars.native;
 
-#include "profile_io.h"
-#include "profile_text_io.h"
 
 static NATIVEFLAGLOCK fProfileLock;
 

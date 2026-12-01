@@ -2,8 +2,10 @@
 #define STARS_PREFERENCESUI_H
 
 class APPSESSION;
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <string_view>
+#endif
 void ReadIniPresets(APPSESSION &app, std::string_view szIniFile);
 void WriteIniPresets(APPSESSION &app, std::string_view szIniFile);
 void ReadIniSelection(APPSESSION &app, std::string_view szSelection);

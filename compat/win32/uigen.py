@@ -200,7 +200,7 @@ def compile_resources(root):
 def generate(root, output):
     resources = compile_resources(root)
     output.mkdir(parents=True, exist_ok=True)
-    source = ['/* Generated from canonical res/stars.rc. */', '#include "internal.h"']
+    source = ['/* Generated from canonical res/stars.rc. */', '#include <SDL3/SDL.h>', '#include <cstddef>', '#include <cstdint>', 'import stars.win32;']
     manifest = ['/* Generated standard Win32 resource bytes for SDK comparison. */']
     for i, (_, _, data) in enumerate(resources):
         body = [f'static constinit const BYTE rgbUIResource{i}[] = {{']

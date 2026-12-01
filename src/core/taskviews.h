@@ -1,8 +1,10 @@
 #ifndef STARS_TASKVIEWS_H
 #define STARS_TASKVIEWS_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <type_traits>
+#endif
 
 // These call-scoped aliases refer to real task words. They carry no storage in
 // ORDER and copy values on assignment, never reference bindings.

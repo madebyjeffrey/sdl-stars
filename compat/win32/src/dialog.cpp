@@ -1,7 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Resource-backed dialogs share the existing window, control and message paths. */
-#include "cleanup.h"
+import stars.win32;
 #include <limits>
-#include <stars_compat.h>
 #include <cstring>
 
 struct COMPATDLGCREATE { DLGPROC lpfn; HFONT hfont; int cxUnit, cyUnit; BOOL fModal; };
@@ -16,23 +33,26 @@ void CompatDestroyDialog(HWND hwnd) {
     if (hwnd->hfontDialog) win32::DeleteObject(hwnd->hfontDialog);
     hwnd->hfontDialog = nullptr;
 }
-static HWND HwndDialogTab(HWND hwnd, HWND hwndCurrent, BOOL fBack) {
-    HWND lp, hwndFirst = nullptr, hwndLast = nullptr, hwndPrevious = nullptr;
-    BOOL fFound;
-    while (hwndCurrent && win32::IsChild(hwnd, hwndCurrent) && win32::GetParent(hwndCurrent) != hwnd)
-        hwndCurrent = win32::GetParent(hwndCurrent);
-    fFound = hwndCurrent == nullptr;
-    for (lp = win32::GetWindow(hwnd, win32::GW_CHILD); lp; lp = win32::GetWindow(lp, win32::GW_HWNDNEXT)) {
-        if (!lp->fVisible || !win32::IsWindowEnabled(lp) || !(lp->dwStyle & win32::WS_TABSTOP)) continue;
-        if (!hwndFirst) hwndFirst = lp;
-        hwndLast = lp;
-        if (lp == hwndCurrent) {
-            if (fBack && hwndPrevious) return hwndPrevious;
-            fFound = 1;
-        } else if (fFound && !fBack) return lp;
-        hwndPrevious = lp;
+static void CollectDialogTabs(HWND hwnd, std::vector<HWND> &rgTab) {
+    for (HWND lp = win32::GetWindow(hwnd, win32::GW_CHILD); lp; lp = win32::GetWindow(lp, win32::GW_HWNDNEXT)) {
+        if (!lp->fVisible || !win32::IsWindowEnabled(lp)) continue;
+        if (lp->dwExStyle & win32::WS_EX_CONTROLPARENT) CollectDialogTabs(lp, rgTab);
+        else if (lp->dwStyle & win32::WS_TABSTOP) rgTab.push_back(lp);
     }
-    return fBack ? hwndLast : hwndFirst;
+}
+static HWND HwndDialogTab(HWND hwnd, HWND hwndCurrent, BOOL fBack) {
+    std::vector<HWND> rgTab;
+    CollectDialogTabs(hwnd, rgTab);
+    if (rgTab.empty()) return nullptr;
+    while (hwndCurrent && hwndCurrent != hwnd) {
+        const auto it = std::find(rgTab.begin(), rgTab.end(), hwndCurrent);
+        if (it != rgTab.end()) {
+            if (fBack) return it == rgTab.begin() ? rgTab.back() : *(it - 1);
+            return it + 1 == rgTab.end() ? rgTab.front() : *(it + 1);
+        }
+        hwndCurrent = win32::GetParent(hwndCurrent);
+    }
+    return fBack ? rgTab.back() : rgTab.front();
 }
 LRESULT  CompatDialogProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     HWND lp = LpCompatWindow(hwnd);
@@ -188,15 +208,7 @@ static HWND HwndCreateDialog(HINSTANCE hinst, LPCSTR psz, HWND hwndOwner, DLGPRO
         if (fModal || (dlg.dwStyle & win32::WS_VISIBLE)) {
             // Prepare the initialized dialog before exposing its native window;
             // otherwise the compositor first displays the empty black canvas.
-            win32::InvalidateRect(hwnd, nullptr, 1);
-            win32::UpdateWindow(hwnd);
-            if (!win32::IsWindow(hwnd)) { hwnd = nullptr; goto done; }
-            if (!fModal && FStarsErrorPending()) goto fail;
-            for (hwndChild = win32::GetWindow(hwnd, win32::GW_CHILD); hwndChild; hwndChild = win32::GetWindow(hwndChild, win32::GW_HWNDNEXT)) {
-                win32::UpdateWindow(hwndChild);
-                if (!win32::IsWindow(hwnd)) { hwnd = nullptr; goto done; }
-                if (!fModal && FStarsErrorPending()) goto fail;
-            }
+            if (!FCompatPaintTree(hwnd, true)) goto fail;
             hwnd->fDeferPresent = 0;
             if (!FCompatPresent(hwnd)) goto fail;
             if (!hwnd->fEndDialog) {

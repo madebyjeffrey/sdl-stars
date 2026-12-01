@@ -1,11 +1,13 @@
 #ifndef STARS_ENCODING_H
 #define STARS_ENCODING_H
+#ifndef STARS_MODULE_INTERFACE
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <optional>
 #include <span>
 #include <string_view>
+#endif
 // All decoded application text and supported paths are UTF-8.
 // Strict copies/conversions return bytes written, -1 malformed or -3 capacity.
 // A failed operation leaves an empty destination.

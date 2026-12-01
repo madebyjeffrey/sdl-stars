@@ -1,6 +1,23 @@
-#include "filedialog_backend.h"
-#include "windows_chooser_io.h"
-#include "filedialog_windows_bridge.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.win32;
 
 using namespace win32::files;
 

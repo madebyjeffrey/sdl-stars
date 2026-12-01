@@ -1,6 +1,7 @@
 #ifndef STARS_APPSTATE_H
 #define STARS_APPSTATE_H
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -8,12 +9,15 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#endif
 #include "filesession.h"
 
 // Original debug names remain owned fields; callers receive the owner explicitly.
 // Packed runtime types retain the stronger alignment of their former globals.
-struct APPGAMESTATE {
-    APPGAMESTATE() noexcept;
+struct APPGAMEVALUES {
+    SAVEFORMAT saveFormat = SAVEFORMAT::binary;
+    bool fSaveFamilyWrite = false;
+    bool fSaveCodec = false; // explicit binary codecs bypass automatic stream adaptation
     alignas(std::max_align_t) std::int32_t lFileSeed1 = 0;
     alignas(std::max_align_t) std::int32_t lFileSeed2 = 0;
     alignas(std::max_align_t) BTLPLAN *rglpbtlplan[16] = {};
@@ -85,7 +89,7 @@ struct APPGAMESTATE {
     alignas(std::max_align_t) std::int16_t  *vrgiflMerge = nullptr;
     alignas(std::max_align_t) std::int16_t  *vrgiplrPopScore = nullptr;
     alignas(std::max_align_t) std::int16_t   bitTbl[8] = {1, 2, 4, 8, 16, 32, 64, 128};
-    alignas(std::max_align_t) std::int16_t   cColDrop = 0; // The race wizard uses this field for the selected trait.
+    alignas(std::max_align_t) std::int16_t   cColDrop = 0; // The race wizard reuses this historical field for its selected trait.
     alignas(std::max_align_t) std::int16_t   cFleet = 0;
     alignas(std::max_align_t) std::int16_t   cMsg = 0;
     alignas(std::max_align_t) std::int16_t   cPlanet = 0;
@@ -172,6 +176,35 @@ struct APPGAMESTATE {
     alignas(std::max_align_t) ZIPORDER  vrgZip[4] = {};
 };
 
+// Copyable simulation values are separate from open streams/transactions.
+struct APPGAMESTATE : APPGAMEVALUES {
+    APPGAMESTATE() noexcept;
+    std::optional<SAVESTREAM> saveStream;
+    std::unique_ptr<NATIVEFAMILY> lpSaveFamily;
+};
+
+// Old allocations remain at their original addresses until commit, so a failed
+// turn can restore borrowed gameplay pointers as well as values and RNG state.
+class NATIVEGAMECHECKPOINT {
+    struct HEAPSNAPSHOT {
+        HB *lphb;
+        std::vector<std::byte> rgb;
+        bool fRetired = false;
+    };
+    APPSESSION &app;
+    APPGAMEVALUES state;
+    std::vector<HEAPSNAPSHOT> rgHeaps;
+    bool fCommitted = false;
+public:
+    explicit NATIVEGAMECHECKPOINT(APPSESSION &app);
+    ~NATIVEGAMECHECKPOINT() noexcept;
+    NATIVEGAMECHECKPOINT(const NATIVEGAMECHECKPOINT &) = delete;
+    NATIVEGAMECHECKPOINT &operator=(const NATIVEGAMECHECKPOINT &) = delete;
+    bool FRetain(HB *lphb) noexcept;
+    bool FOriginal(HB *lphb) const noexcept;
+    void Commit() noexcept;
+};
+
 struct APPUISTATE;
 
 class APPSESSION {
@@ -195,6 +228,8 @@ public:
     }
     void Close() noexcept {
         files.Close();
+        state.saveStream.reset();
+        state.lpSaveFamily.reset();
         heaps.Close();
         if (fFilesBound) {
             PBindNativeFileSession(previous);

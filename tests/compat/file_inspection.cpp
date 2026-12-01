@@ -1,4 +1,23 @@
-#include "libraryinspect.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cerrno>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.file_inspection;
 #include <cstdio>
 #include <string_view>
 
@@ -13,7 +32,7 @@ int main(int argc, char **argv) {
     LIBRARYFILEINSPECTREQUEST request;
     if (argc != 4) return 64;
     if (std::string_view{argv[2]} == "hdr" || std::string_view{argv[2]} == "bof") {
-        NATIVEFILE *pf = PfNativeOpen(argv[1], NATIVEFILEMODE::read);
+        NATIVEFILE *pf = PfOpenNativeFile(argv[1], NATIVEFILEMODE::read);
         bool fRead;
         std::optional<std::int64_t> ib;
         if (!pf) return 65;

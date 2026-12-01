@@ -1,14 +1,33 @@
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "choice_io.h"
-#include "alert_io.h"
-#include "ownership.h"
-#include "resourcecodec.h"
-#include <stars_compat.h>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.core;
+import stars.errors;
+import stars.win32;
+import stars.foundation;
 #include <algorithm>
 #include <limits>
 
@@ -666,6 +685,9 @@ MOUSEMOVERESULT FGetMouseMove() {
             return {msg.message != win32::WM_LBUTTONUP,
                     POINT16{static_cast<std::int16_t>(LOWORD(msg.lParam)), static_cast<std::int16_t>(HIWORD(msg.lParam))}};
         }
+        // SDL keeps synthesizing paint until it is validated. Discarding it
+        // leaves child scrollbars dirty and prevents presenting drag previews.
+        if (msg.message == win32::WM_PAINT) ui::DispatchMessage(&msg);
     }
     return {true, std::nullopt};
 }
@@ -678,6 +700,7 @@ MOUSEMOVERESULT FGetRMouseMove(UINT msgUp) {
             return {msg.message != msgUp,
                     POINT16{static_cast<std::int16_t>(LOWORD(msg.lParam)), static_cast<std::int16_t>(HIWORD(msg.lParam))}};
         }
+        if (msg.message == win32::WM_PAINT) ui::DispatchMessage(&msg);
     }
     return {true, std::nullopt};
 }
@@ -1311,32 +1334,6 @@ void DrawProgressGauge(APPSESSION &app, HDC hdcOrig, std::int16_t fFull, std::in
         }
     }
     return;
-}
-
-HFONTPRINTERRESULT HfontPrinterCreate(APPSESSION &app, HDC hdc, std::int16_t iSize) {
-    NATIVEOWNER<LOGFONT, win32::LocalFree> plfOwner;
-    HFONT      hfontNew;
-    LOGFONT   *plf;
-    TEXTMETRIC tm;
-    HFONT      hfontSav;
-    HFONTPRINTERRESULT result;
-
-    plf = static_cast<LOGFONT *>(win32::LocalAlloc(64, sizeof(LOGFONT)));
-    plfOwner.reset(plf);
-    *plf = {};
-    plf->lfHeight = -win32::MulDiv(iSize, win32::GetDeviceCaps(hdc, win32::LOGPIXELSY), 72);
-    CchCopyUtf8Prefix(std::span{plf->lfFaceName}, app.lpui->rgszArial[1]);
-    hfontNew = win32::CreateFontIndirectA(plf);
-    result.hfont = hfontNew;
-    result.dyFont = std::nullopt;
-    if (hfontNew) {
-        hfontSav = static_cast<HFONT>(win32::SelectObject(hdc, hfontNew));
-        win32::GetTextMetricsA(hdc, &tm);
-        result.dyFont = static_cast<std::int16_t>(tm.tmHeight + tm.tmExternalLeading);
-        win32::SelectObject(hdc, hfontSav);
-    }
-    plfOwner.reset();
-    return result;
 }
 
 // IdAlertBox shows an AlertSz message in a message box and returns the

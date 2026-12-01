@@ -1,6 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* SDL display coordinates plus classic UI metrics for the source wrapper. */
-#include "internal.h"
-#include "display_io.h"
+import stars.win32;
 #include <limits>
 #include <unistd.h>
 

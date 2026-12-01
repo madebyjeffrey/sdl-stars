@@ -3,7 +3,9 @@
 
 #include "common.h"
 #include "aiviews.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 extern CybertronRecipe vrgCyberIshAip[];
 extern std::uint8_t         vrgCyberAip[cvrgCyberAip];

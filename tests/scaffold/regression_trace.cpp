@@ -1,3 +1,29 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 // Regression trace, linked into native builds configured with
 // -DSTARS_TEST_TRACE=ON. Typed module effects bind these linked C++ observers.
 // They call the real operation once and, when the
@@ -19,10 +45,8 @@
 #else
 #define StarsTestReturnAddress() NULL
 #endif
-#include "win.h"
-#include "appstate.h"
-#include "../../src/core/random_io.h"
-#include "../../src/core/capacity_io.h"
+import stars.ui;
+import stars.core;
 
 
 

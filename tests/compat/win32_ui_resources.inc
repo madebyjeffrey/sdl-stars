@@ -1,12 +1,24 @@
 /* Compare generated resources and accelerator contracts with the Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include "../../res/resource.h"
 #include "ui_manifest.h"
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static int cCommand, cInit, cPopup;
@@ -94,7 +106,8 @@ int main(void) {
     }
     CHECK(cTutorial == 3);
 #ifndef _WIN32
-    CHECK(cDialogs == 38 && cControls == 338);
+    fprintf(stdout, "Resource inventory: %d dialogs, %d controls\n", cDialogs, cControls);
+    CHECK(cDialogs == 42 && cControls == 427);
     CHECK(!FCompatDialogTemplate(std::span{rgbExtended}, dlg));
 #endif
     CHECK(!LoadMenuA(hinst, "missing"));

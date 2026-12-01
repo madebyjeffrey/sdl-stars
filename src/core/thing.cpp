@@ -1,8 +1,29 @@
-#include "common.h"
-#include "appstate.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "random_io.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 
 THING *LpthNew(APPSESSION &app, std::int16_t iplr, ThingType ith) {

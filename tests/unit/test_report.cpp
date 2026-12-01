@@ -1,13 +1,36 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 
 #include "stars_test.h"
-#include "text_io.h"
-#include "research_io.h"
 #include <string>
 
 static void test_ReportLabels_owned_results(void) {
@@ -166,11 +189,13 @@ static void test_ETALabel_contract(void) {
     CchCopyUtf8Prefix(std::span{app.state.szWork}, "untouched");
     fl.cord = 1;
     const auto etaNone = PszGetETA(app, nullptr, &fl);
+    TEST_CHECK(FDestIsWP0(&fl));
     TEST_CHECK(etaNone.view() == "-- " && etaNone.cYears == 0 && etaNone.cch == 3);
     TEST_CHECK(std::string_view(app.state.szWork) == "untouched");
     fl.cord = 2;
     storage.rgord[1].pt.x = 100; storage.rgord[1].iWarp = 5;
     const auto etaTravel = PszGetETA(app, nullptr, &fl);
+    TEST_CHECK(!FDestIsWP0(&fl));
     TEST_CHECK(etaTravel.view() == "4y" && etaTravel.cYears == 4 && etaTravel.cch == 2);
     const auto szETA = PszGetETA(app, nullptr, &fl);
     storage.rgord[1].iWarp = 0;
@@ -179,6 +204,7 @@ static void test_ETALabel_contract(void) {
     storage.rgord[0].fValidTask = 1;
     for (const auto task : {grTaskMerge, grTaskScrap, grTaskLayMines}) {
         storage.rgord[0].grTask = task;
+        TEST_CHECK(FDestIsWP0(&fl));
         const auto etaBlocked = PszGetETA(app, nullptr, &fl);
         TEST_CHECK(etaBlocked.view() == "-- " && etaBlocked.cYears == 0 && etaBlocked.cch == 3);
         TEST_CHECK(std::string_view(app.state.szWork) == "Never");
@@ -203,6 +229,46 @@ static void test_ETALabel_contract(void) {
     TEST_CHECK(!FDestIsWP0(&fl) && PszGetETA(app, nullptr, &fl).cYears == 4);
     TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == "Patrol  150ly");
     TEST_CHECK(std::string_view(szETA.sz.data()) == "4y");
+    storage.rgord[1].iWarp = 5;
+    storage.rgord[0].grTask = grTaskColonize;
+    storage.rgord[0].grobj = grobjPlanet;
+    TEST_CHECK(FDestIsWP0(&fl) && PszGetETA(app, nullptr, &fl).cYears == 0);
+    storage.rgord[0].grobj = grobjOther;
+    TEST_CHECK(!FDestIsWP0(&fl) && PszGetETA(app, nullptr, &fl).cYears == 4);
+    storage.rgord[1].fValidTask = 1;
+    storage.rgord[1].grTask = grTaskPatrol;
+    storage.rgord[1].tptl().iDist = 2;
+    storage.rgord[0].grTask = grTaskXfer;
+    for (int i = 0; i < 5; ++i) {
+        auto &ia = storage.rgord[0].txp.rgia[i];
+        ia.SetIAction(iActionWaitPercent);
+        ia.SetCQuan(60);
+        TEST_CHECK(FDestIsWP0(&fl));
+        TEST_CHECK(PszGetDestName(app, &fl, nullptr).view() == "(Delayed)");
+        const auto eta = PszGetETA(app, nullptr, &fl);
+        TEST_CHECK(eta.view() == "-- " && eta.cYears == 0);
+        const auto szWait = PszGetTaskName(app, &fl);
+        TEST_CHECK_(szWait.icr == i && szWait.sz.view() == "Wait for 60%", "cargo slot %d: got [%s]", i, szWait.sz.data());
+        ia = {};
+    }
+    TEST_CHECK(!FDestIsWP0(&fl) && PszGetETA(app, nullptr, &fl).cYears == 4);
+    TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == "Patrol  150ly");
+    const struct { XferActionType action; const char *psz; } rgPreset[] = {
+        {iActionLoadAll, "QuikLoad"}, {iActionUnloadAll, "QuikDrop"}, {iActionWaitPercent, "WaitLoad"}};
+    fl.cord = 1;
+    storage.rgord[0].txp.rgia[4].SetIAction(iActionLoadDunnage);
+    for (const auto &preset : rgPreset) {
+        for (int i = 0; i < 3; ++i)
+            storage.rgord[0].txp.rgia[i].SetIAction(preset.action);
+        TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == preset.psz);
+    }
+    storage.rgord[0].grTask = grTaskPatrol;
+    storage.rgord[0].tptl().iDist = 0;
+    TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == "Patrol  50ly");
+    storage.rgord[0].tptl().iDist = 10;
+    TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == "Patrol  550ly");
+    storage.rgord[0].tptl().iDist = 11;
+    TEST_CHECK(PszGetTaskName(app, &fl).sz.view() == "Patrol");
 }
 
 // The planet dump passed the 32-bit mine and factory counts as two 16-bit

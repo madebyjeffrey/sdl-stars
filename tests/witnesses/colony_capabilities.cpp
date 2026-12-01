@@ -1,13 +1,39 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
 #endif
 #include "terraform_fixture.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 static int32_t   capcfg[110];
 static int       extraCalls, extraPlayer, extraTrace[16][4], selectedScanner;
 static SPECIALSB fakeSpecial[16];
@@ -94,7 +120,8 @@ static void ready(APPSESSION &app) {
     app.state.idPlayer = (int16_t)cfg[3];
     planet.iPlayer = (int16_t)cfg[4];
     planet.fStarbase = capcfg[55];
-    planet.isb = capcfg[56];
+    // The reference vectors encode the former four-bit stored index.
+    planet.isb = static_cast<std::uint8_t>(capcfg[56] & 15);
     for (int i = 0; i < 3; i++) {
         planet.rgEnvVar[i] = (int8_t)cfg[8 + i];
         planet.rgEnvVarOrig[i] = (int8_t)cfg[11 + i];
@@ -257,7 +284,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 6; i++)
             capcfg[32 + i] = 26;
         ready(app);
-        planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+        planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
         planet.lpplprod->iprodMac = 1;
         planet.lpplprod->rgprod()[0] = row(3, mdIdleTerraform, grobjPlanet, 0);
         Produce(app);
@@ -271,9 +298,9 @@ int main(int argc, char **argv) {
     capcfg[17] = -75;
     capcfg[20] = -25;
     ready(app);
-    // The clamped minimum is on the wrong side of the raw current value.
+    // Clamping cannot turn a lower endpoint into an increase.
     CHECK(IpctCanTerraformLppl(app, &planet) == 0);
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(3, mdIdleTerraform, grobjPlanet, 0);
     Produce(app);

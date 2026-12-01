@@ -1,11 +1,23 @@
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
 #include <cassert>
 #include <cerrno>
 #include <cstdio>
 #include <string_view>
-#include "library_file_io.h"
-#include "librarypublication.h"
-#include "native_publish.h"
-#include "win.h"
+import stars.library_storage;
+import stars.filesystem;
+#if defined(STARS_UI_SDL) || __has_include("common.h") || __has_include("win.h")
+#error Library storage consumers must not inherit game or desktop headers
+#endif
 static int         faults;
 static NATIVEFILE *copySource, *copyTarget;
 static NATIVEFILE *copyOpen(std::string_view path, NATIVEFILEMODE mode) {

@@ -1,5 +1,8 @@
 # Resume Stars development on macOS and Windows
 
+> Historical handoff: map/PDF printing described below has since been removed.
+> Current builds do not require Cairo, Poppler or CUPS; see [printing removal](WIN32-PRINTING.md).
+
 This is the handoff from the Linux `win32_adapter` branch after the PDF printing
 and offline-help milestones. Start from a checkout containing **2afbf63** and
 this guide. The source and Git history are portable; build directories are not.

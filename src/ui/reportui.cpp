@@ -1,20 +1,32 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
 #include <optional>
 #include <string_view>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "alert_io.h"
-#include "capacity_io.h"
-#include "vcr.h"
+import stars.core;
+import stars.errors;
 
 // Wheel deltas short of a notch, for rows and for columns.
 static std::int16_t dWheelRows;
@@ -2732,77 +2744,6 @@ void ExecuteReportClick(APPSESSION &app, POINT16 pt, ReportType irpt, std::int16
     }
     win32::ReleaseDC(app.lpui->hwndReportDlg, hdc);
     return;
-}
-
-INT_PTR  PrintMapDlg(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    APPSESSION &app = AppCompatCallbackContext();
-
-    std::int16_t i;
-    RECT    rc;
-    HWND    hwndEdit;
-
-    switch (msg) {
-    case win32::WM_INITDIALOG:
-        for (i = 0; i < 2; i++) {
-            hwndEdit = ControlIO().pfnGetDlgItem(hwnd, i + 268);
-            ControlIO().pfnSendMessage(hwndEdit, win32::EM_LIMITTEXT, 1, 0);
-            ControlIO().pfnSendMessage(hwndEdit, win32::WM_SETFONT, reinterpret_cast<WPARAM>(app.lpui->rghfontArial8[1]), 0);
-            app.state.szWork[0] = app.lpui->vrgcPrintMapPage[i] + '0';
-            app.state.szWork[1] = 0;
-            ControlIO().pfnSetWindowText(hwndEdit, app.state.szWork);
-        }
-        ControlIO().pfnStickyDlgPos(hwnd, &app.lpui->ptStickyPrintMapDlg, 1);
-        return 1;
-    case win32::WM_ERASEBKGND:
-        ControlIO().pfnGetClientRect(hwnd, &rc);
-        win32::FillRect(reinterpret_cast<HDC>(wParam), &rc, app.lpui->hbrButtonFace);
-        return 1;
-    case win32::WM_CTLCOLORMSGBOX:
-    case win32::WM_CTLCOLOREDIT:
-    case win32::WM_CTLCOLORLISTBOX:
-    case win32::WM_CTLCOLORBTN:
-    case win32::WM_CTLCOLORDLG:
-    case win32::WM_CTLCOLORSCROLLBAR:
-    case win32::WM_CTLCOLORSTATIC:
-        if (msg == win32::WM_CTLCOLORSTATIC) {
-            win32::SetBkColor(reinterpret_cast<HDC>(wParam), app.lpui->crButtonFace);
-            return reinterpret_cast<INT_PTR>(app.lpui->hbrButtonFace);
-        }
-        break;
-    case win32::WM_COMMAND:
-        switch (LOWORD(wParam)) {
-        case IDOK:
-        case IDCANCEL:
-            if (LOWORD(wParam) == IDOK) {
-                for (i = 0; i < 2; i++) {
-                    hwndEdit = ControlIO().pfnGetDlgItem(hwnd, i + 268);
-                    ControlIO().pfnGetWindowText(hwndEdit, app.state.szWork, 10);
-                    if (app.state.szWork[0] == 0 || app.state.szWork[1] != 0 || app.state.szWork[0] <= '0' || app.state.szWork[0] > '9') {
-                        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMustSpecifyNumberBetween19, {}).data(), win32::MB_ICONHAND);
-                        ControlIO().pfnSetFocus(hwndEdit);
-                        break;
-                    }
-                    app.lpui->vrgcPrintMapPage[i] = app.state.szWork[0] - '0';
-                }
-            }
-            ControlIO().pfnStickyDlgPos(hwnd, &app.lpui->ptStickyPrintMapDlg, 0);
-            ControlIO().pfnEndDialog(hwnd, LOWORD(wParam) == IDOK);
-            return 1;
-        case IDC_HELP:
-            win32::WinHelpA(hwnd, app.lpui->szHelpFile, win32::HELP_CONTEXT, idhPrintingAMapOfTheUniverse);
-            return 1;
-        case IDC_PRINT_MAP_PAGES_X:
-        case IDC_PRINT_MAP_PAGES_Y:
-            if (HIWORD(wParam) == 0x400) {
-                ControlIO().pfnGetWindowText(reinterpret_cast<HWND>(lParam), app.state.szWork, 10);
-                if (app.state.szWork[0] != 0 && (app.state.szWork[0] <= '0' || app.state.szWork[0] > '9')) {
-                    ControlIO().pfnMessageBeep(win32::MB_OK);
-                    ControlIO().pfnSetWindowText(reinterpret_cast<HWND>(lParam), &app.state.szWork[1]);
-                }
-            }
-        }
-    }
-    return 0;
 }
 
 // SetHdcTextColor colours the fleet report text PszGetDestName, PszGetETA

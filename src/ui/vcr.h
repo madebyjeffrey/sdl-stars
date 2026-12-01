@@ -3,9 +3,11 @@
 
 #include "win.h"
 #include "battleviews.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 struct VCRSTATS {
     std::int32_t dpArmor;
@@ -14,7 +16,13 @@ struct VCRSTATS {
     std::int16_t csh;
 };
 
-void             BattleVCR(APPSESSION &app, std::int16_t iBattle);
+struct VcrInspector {
+    void *lpContext = nullptr;
+    int cxPanel = 360;
+    void (*pfnRefresh)(void *, HWND) = nullptr;
+    bool (*pfnCommand)(void *, HWND, WPARAM, LPARAM) = nullptr;
+};
+void BattleVCR(APPSESSION &app, std::int16_t iBattle, const VcrInspector *inspector = nullptr);
 std::optional<NATIVEBATTLEDATAVIEW> BtlDataGet(APPSESSION &app, std::int16_t i);
 std::int32_t          CBattleUnits(APPSESSION &app, NATIVEBATTLEDATAVIEW bdv, BattleUnitFlags grbitBU);
 std::int32_t          CBattleKills(APPSESSION &app, NATIVEBATTLEDATAVIEW bdv, bool fOurDead);

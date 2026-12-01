@@ -40,10 +40,12 @@ When goals conflict, apply them in this order:
   strings, `id`/`ish`/`ipl` and the like. Check `structs.h` and nearby code
   for existing prefixes before you invent one.
 - Build owned production as ISO C++20 and AppKit adapters as Objective-C++20.
-  Ordinary tests consume the C++ headers; independent C/SDK references and
+  Owned C++ implementations and ordinary tests import the named modules;
+  independent C/SDK references and
   third-party dependencies keep their own languages. Application headers use
   native C++ linkage. For compiler-policy changes, keep `cmake/strict-cpp.cmake`
   and `tests/cmake/check_cpp_manifest.py` consistent.
+  Before changing imports or exported declarations, read `docs/CPP-MODULES.md`.
   Preserve explicit enum underlying widths/signedness and record layouts.
   Keep scalar locals at the top of a function and construct RAII guards at
   their operation boundary. Keep the
@@ -84,12 +86,15 @@ When goals conflict, apply them in this order:
   Keep original filenames within these directories. `common.h`, `structs.h`
   and the game-to-UI contract `ui.h` are in `src/core`; `win.h` is in `src/ui`.
 
-- The game code (`STARS_CORE_SOURCES` in `CMakeLists.txt`) includes only
-  `common.h`, never `windows.h`, and builds without Windows headers. It
+- Named module interfaces live in `src/modules`, with build dependencies in
+  `cmake/modules.cmake`. Canonical declaration headers remain for module
+  assembly, Objective-C++ adapters and independent header/layout probes.
+- The game code (`STARS_CORE_SOURCES` in `CMakeLists.txt`) imports
+  `stars.core` and platform modules and builds without Windows headers. It
   reaches the player only through the functions in `ui.h`, which the
   SDL-backed desktop UI and `hostui.cpp` implement. Put dialogs, drawing and window
   state in the UI files (`*ui.cpp` and the others in `STARS_UI_SOURCES`,
-  which include `win.h`); when a game file needs one, add a `ui.h` call.
+  which import `stars.ui`); when a game file needs one, add a `ui.h` call.
 - A file split for 2.9 keeps its game logic under its original name, and
   its window code moves to `<name>ui.cpp`.
 - The game's text (strings, messages, tutorial, planet names) is in

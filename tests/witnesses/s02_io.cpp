@@ -1,20 +1,37 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cerrno>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cstdio>
 #include <cstring>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <span>
-#include "filesystem.h"
-#include "host_profile.h"
-#include "profile_io.h"
-#include "text_io.h"
-#include "win.h"
+import stars.filesystem;
+import stars.win32;
+import stars.ui;
 static const char *const *fixture;
 static int                loadOK = 1, checks;
 static std::optional<std::string> szDirectory;

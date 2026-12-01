@@ -1,10 +1,9 @@
 #ifndef STARS_CONSTRUCTION_BUILDABILITY_FIXTURE_H
 #define STARS_CONSTRUCTION_BUILDABILITY_FIXTURE_H
 #include "catalog_fixture.h"
-#include "appstate.h"
-#include "callbackcontext.h"
+import stars.core;
+import stars.errors;
 #include "construction_fixture.h"
-#include "race_query_io.h"
 static int  fInCheck, cQueries, cGateLookups, mdCheckResult, rgQueries[128], rgGateRequests[17][6];
 static void Query(int tag) {
     if (fInCheck) {

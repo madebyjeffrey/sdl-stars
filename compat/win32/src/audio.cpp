@@ -1,6 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Asynchronous alert tones; the SDL device supplies desktop audio routing. */
-#include "internal.h"
-#include "audio_io.h"
+import stars.win32;
 #include <cmath>
 #include <limits>
 

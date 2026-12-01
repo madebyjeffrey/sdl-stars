@@ -1,7 +1,18 @@
+#include <array>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* WinHelp's separate viewer is adapted to the packaged original HTML guide. */
-#include "internal.h"
-#include "native.h"
-#include "path_io.h"
+import stars.win32;
+import stars.native;
 #include <algorithm>
 #include <SDL3/SDL.h>
 #include <cerrno>

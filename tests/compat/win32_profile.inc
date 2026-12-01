@@ -1,5 +1,9 @@
 /* File-backed profile contracts shared with the Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #ifdef _WIN32
 #include <direct.h>
 #else
@@ -10,11 +14,23 @@
 #include <stdlib.h>
 #include <string.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.filesystem;
+#else
 #include "filesystem.h"
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "platform.h"
 #endif
+#endif
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <sys/stat.h>
 #include <unistd.h>
 #endif

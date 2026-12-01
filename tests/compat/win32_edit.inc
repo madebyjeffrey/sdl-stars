@@ -1,10 +1,22 @@
 /* Edit message contracts run against both the local runtime and Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static UINT cChange, cUpdate, cMax;
@@ -553,6 +565,17 @@ int main(void) {
         CHECK(UpdateWindow(hwndEdit));
         event.edit.text = ""; CompatRouteEvent(&event);
         CHECK(FText(hwndEdit, "abc") && cChange == c && !*hwndEdit->pszEditComposition);
+    }
+    // A paint must settle even when a multiline edit synchronizes scrollbars.
+    // Otherwise the message pump continually repaints and never reaches timers.
+    {
+        HWND scrolling = CreateWindowExA(0, "Edit", "one\ntwo\nthree", WS_CHILD | WS_VISIBLE |
+            WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL,
+            0, 0, 120, 40, hwnd, (HMENU)(UINT_PTR)118, NULL, NULL);
+        CHECK(scrolling);
+        UpdateWindow(scrolling);
+        CHECK(!GetUpdateRect(scrolling, NULL, 0));
+        CHECK(DestroyWindow(scrolling));
     }
     SendMessageA(hwndEdit, WM_TIMER, hwndEdit->idEditCaretTimer, 0); CHECK(!hwndEdit->fEditCaret);
     SendMessageA(hwndEdit, WM_TIMER, hwndEdit->idEditCaretTimer, 0); CHECK(hwndEdit->fEditCaret);

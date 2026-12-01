@@ -1,8 +1,21 @@
+#include <SDL3/SDL.h>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Native Linux chooser: libdbus wire protocol, without a GTK/Qt dependency. */
-#include "filedialog_backend.h"
-#include "input_io.h"
-#include "time_io.h"
-#include "native.h"
+import stars.win32;
+import stars.native;
 #include <dbus/dbus.h>
 #include <algorithm>
 #include <array>

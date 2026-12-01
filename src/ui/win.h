@@ -4,11 +4,15 @@
 // The SDL desktop interface: wrapper API, game code (common.h) and UI headers.
 // The game code includes only common.h.
 
-#include <windows.h>
-#include <commctrl.h>
+#include "windows.h"
+#include "commctrl.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <string_view>
+#endif
 
+#ifndef STARS_MODULE_INTERFACE
 #include <io.h>
+#endif
 
 #include "common.h"
 
@@ -52,6 +56,6 @@ std::optional<std::size_t> CchGetUtf8WindowText(HWND hwnd, std::span<char> psz);
 bool FSetNativeWindowTitle(HWND hwnd, std::string_view psz);
 
 
-#include <wincompat_calls.h>
+#include "wincompat_calls.h"
 
 #endif

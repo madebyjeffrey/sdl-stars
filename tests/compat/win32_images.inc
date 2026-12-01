@@ -1,12 +1,24 @@
 /* Canonical icon/cursor resources, pixel masks and handle lifetimes vs SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include "image_manifest.h"
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static WORD WTest(const BYTE *rgb) { return (WORD)(rgb[0] | (rgb[1] << 8)); }

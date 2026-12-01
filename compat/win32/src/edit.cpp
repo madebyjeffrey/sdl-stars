@@ -1,9 +1,22 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* UTF-8 edit controls retain byte offsets at the game-to-UI boundary. */
-#include "internal.h"
+import stars.win32;
 #include <algorithm>
-#include "choice_io.h"
 #include <limits>
-#include <stars_compat.h>
 #include <cstdlib>
 #include <cstring>
 

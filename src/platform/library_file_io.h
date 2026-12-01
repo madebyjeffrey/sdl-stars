@@ -1,6 +1,6 @@
 #ifndef STARS_LIBRARYFILEIO_H
 #define STARS_LIBRARYFILEIO_H
-#include "win.h"
+#include "filesystem.h"
 
 struct LIBRARYFILEIO {
     decltype(&PfOpenNativeFile)   pfnOpen = PfOpenNativeFile;

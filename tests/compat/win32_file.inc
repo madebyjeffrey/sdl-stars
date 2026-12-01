@@ -1,14 +1,26 @@
 /* Owned file handles, access and sharing contracts shared with the SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #endif
 #ifdef _WIN32
 #ifdef STARS_UI_SDL
+#ifdef STARS_UI_SDL
+import stars.filesystem;
+#else
 #include "fileio.h"
+#endif
 static BOOL FFixtureTruncate(const char *psz, int64_t cb) {
     NATIVEFILE *pf = PfNativeOpenFlags(psz, {.mdAccess = NATIVEFILEACCESS::readWrite, .mdShare = NATIVEFILESHARE::denyNone, .fNative = true});
     BOOL fOkay;

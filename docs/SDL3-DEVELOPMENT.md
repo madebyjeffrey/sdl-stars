@@ -27,11 +27,12 @@ in CLion for two windows created through the Win32 API. Run without arguments
 for an interactive test, or use `--self-test` for automated checks. See
 [Win32 windows and dispatch](WIN32-WINDOWS.md) for scope and debugging.
 
-The SDL presets also build `stars-compat-abi`, `stars-ui-compat-check` and
+The SDL presets also build `stars-compat-abi`, `stars_ui` and
 `stars-compat-runtime`. The runtime target tests the C++20 implementation
 originally adapted from Free API; see [adoption and coverage](FREE-API-ADOPTION.md).
-The former validates the Win32 source ABI; the latter compiles the existing
-UI against native compatibility declarations without linking it. See
+The ABI target validates the Win32 source ABI; `stars_ui` compiles the desktop
+UI into a static library, linked through `stars_desktop` by the application
+and desktop tests. See [library organization](LIBRARIES.md) and
 [compatibility headers](../compat/win32/README.md) for scope, the Windows
 reference test and CLion targets. Run both ABI and smoke tests with
 `ctest --test-dir dist/sdl-debug -L compat --output-on-failure`.
@@ -70,8 +71,8 @@ For Pop!_OS/Ubuntu 24.04, install the desktop build dependencies:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential clang cmake ninja-build git pkg-config \
-  python3 python3-pip python3-venv gdb libfreetype-dev libfontconfig1-dev libcairo2-dev zlib1g-dev poppler-utils cups-client libwmf-bin \
+sudo apt install -y build-essential clang clang-tools cmake ninja-build git pkg-config \
+  python3 python3-pip python3-venv gdb libfreetype-dev libfontconfig1-dev zlib1g-dev libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
   libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
   libwayland-dev wayland-protocols libdecor-0-dev \
@@ -218,10 +219,7 @@ in `dist/scaffold/tutorial/20261010T080447.181541Z/`. This differs from the
 previous page-21 stall; the tutorial is not claimed to pass. No game UI,
 core behavior, save layout or tutorial observer was changed in this milestone.
 
-The compatibility printer uses Cairo >= 1.16 with its PDF backend. Poppler's
-`pdfinfo` and `pdftoppm` verify generated pages when tests are enabled. `cups-client`
-supplies the optional system-printer `lp` command; PDF output does not require a
-printer or CUPS server. See [printing setup and CLion target](WIN32-PRINTING.md).
+Printing has been removed; Cairo, Poppler and CUPS are no longer required.
 
 ## Invisible UI tests
 

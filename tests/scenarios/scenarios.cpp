@@ -1,3 +1,29 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 // stars_scenario builds small games to open in Stars! by hand, for checks
 // the unit tests can't make, such as a popup menu waiting for a click.
 //
@@ -11,11 +37,11 @@
 // the stars_test.h helpers, and finish with FStarsTestSaveGame.
 
 #include "stars_test.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 
 typedef struct {
     const char *pszName;

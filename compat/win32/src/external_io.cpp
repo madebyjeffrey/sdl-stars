@@ -1,4 +1,5 @@
-#include "external_io.h"
+#include <SDL3/SDL.h>
+import stars.win32;
 
 static thread_local const COMPATEXTERNALIO *lpIO;
 const COMPATEXTERNALIO                     &CompatExternalIO() noexcept {

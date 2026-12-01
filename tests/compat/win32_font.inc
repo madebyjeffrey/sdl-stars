@@ -1,9 +1,17 @@
 /* Font contracts compare layout/ownership, not platform-specific raster shapes. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #endif

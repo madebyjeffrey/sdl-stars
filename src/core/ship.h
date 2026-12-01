@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_SHIP_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
+#endif
 
 struct CSHQUEUEDRESULT {
     std::int16_t cshQueued;

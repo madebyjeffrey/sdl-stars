@@ -2,11 +2,13 @@
 #define STARS_DECOMPILED_POPUP_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern BattleUnitFlags mpimdgrbitBU[8];
 

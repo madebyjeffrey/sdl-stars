@@ -360,7 +360,7 @@ def Generate(outdir):
         '#include <cstdint>',
         "",
     ]
-    body = ["// " + GENERATED.format("*.yaml"), '#include <type_traits>', '#include "common.h"', ""]
+    body = ["// " + GENERATED.format("*.yaml"), '#include <cstdint>', '#include <type_traits>', 'import stars.core;', ""]
     asserts = []
     tables = {table["array"]: LoadTable(table) for table in TABLES}
     rgHulDef = [e["name"] for e in tables["rghuldef"]] + [e["huldef"] for e in tables["rghuldefSB"]]

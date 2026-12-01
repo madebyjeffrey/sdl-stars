@@ -1,7 +1,11 @@
 /* Shared drawing/paint contracts, checked against the actual Windows SDK under
  * Wine as well as the Linux runtime. Font glyphs and metrics deliberately vary.
  */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 static const RECT rcTest1 = {0, 0, 100, 100};
 static const RECT rcTest2 = {10, 10, 20, 20};
 static const RECT rcTest3 = {10, 10, 20, 20};

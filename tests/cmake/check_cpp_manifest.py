@@ -22,6 +22,12 @@ assert len(sdk_entries) == 38, "Shared SDK vector inventory differs"
 count = 0
 production = set()
 references = set()
+independent_modules = {
+    "src/platform/libraryzip.cpp", "tests/compat/archive.cpp",
+    "src/platform/library_storage.cpp", "src/platform/library_file_io.cpp",
+    "tests/compat/library_storage.cpp", "tests/witnesses/library_copy.cpp",
+}
+
 for row in rows:
     path = Path(row["file"]).resolve()
     try:
@@ -30,16 +36,21 @@ for row in rows:
         name = ""
     assert "/sdk-reference/" not in path.as_posix(), f"Generated SDK language adapter remains: {path}"
     command = row.get("command", " ".join(row.get("arguments", [])))
-    if name in ("src/platform/libraryzip.cpp", "tests/compat/archive.cpp"):
+    # The core and its header probes must stay headless even in an SDL build.
+    # Audit the effective command so transitive target dependencies count too.
+    if (name.startswith(("src/core/", "src/host/")) or (name.startswith("src/modules/") and name not in ("src/modules/ui.cppm", "src/modules/win32.cppm", "src/modules/controls.cppm")) or (name in ("src/platform/native.cpp", "tests/compat/file_inspection.cpp") or name in independent_modules) or
+            (path.parent.name == "header-checks" and path.name.startswith(("src_core_", "src_platform_")))):
         normalized = command.replace("\\", "/")
-        for directory in ("src/core", "src/ui", "res", "compat/win32"):
-            assert (root / directory).as_posix() not in normalized, f"Archive compilation exposes game or desktop headers: {path}"
-        assert not re.search(r"(?:-D|/D)STARS_UI_SDL(?:\b|=)", command), f"Archive compilation enables SDL UI: {path}"
+        for directory in ("src/ui", "res", "compat/win32/include", "compat/win32/src"):
+            assert (root / directory).as_posix() not in normalized, f"Headless compilation exposes desktop headers: {path}: {directory}"
+        assert not re.search(r"(?:-D|/D)STARS_UI_SDL(?:\b|=)", command), f"Headless compilation enables SDL UI: {path}"
     assert not re.search(r"(?:-D|/D)(?:STARS_TEST_(?:IMPL|ALLOC|CALL|REAL|STATE_DOUBLE)|[A-Za-z_]\w*=StarsTest_)", command), f"Test symbol substitution in compiler command: {path}"
-    assert not re.search(r"(?:stars_core|stars-ui-compat-check|stars_win32|stars_filedialog_windows)-test-", command), f"Private production test clone in compiler command: {path}"
-    cpp = "-x c++" in command or "-x objective-c++" in command or path.suffix in (".cpp", ".mm")
+    if name in independent_modules:
+        assert (root / "src/core").as_posix() not in command.replace("\\", "/"), f"Independent module compilation exposes game headers: {path}"
+    assert not re.search(r"(?:stars_core|stars_ui|stars_archive|stars_library_storage|stars_file_inspection|stars-ui-compat-check|stars_win32|stars_filedialog_windows)-test-", command), f"Private production test clone in compiler command: {path}"
+    cpp = "-x c++" in command or "-x objective-c++" in command or path.suffix in (".cpp", ".mm", ".cppm")
     if name.startswith(("src/", "compat/win32/src/")) or any(path.is_relative_to(directory) for directory in generated):
-        assert path.suffix in (".cpp", ".mm"), f"Owned production source has a migration extension: {path}"
+        assert path.suffix in (".cpp", ".mm", ".cppm"), f"Owned production source has a migration extension: {path}"
         assert cpp, f"Owned production source compiled as C/Objective-C: {path}"
         assert not re.search(r"(?:^|\s)-x\s", command.replace("-x objective-c++", "") if path.suffix == ".mm" else command), f"Owned production source has a language override: {path}"
         standards = re.findall(r"-std=(\S+)", command)
@@ -55,7 +66,7 @@ for row in rows:
             assert not cpp, "Independent frozen-declaration reference must remain C"
             references.add(name)
         else:
-            assert path.suffix in (".cpp", ".mm"), f"Ordinary test source has a migration extension: {path}"
+            assert path.suffix in (".cpp", ".mm", ".cppm"), f"Ordinary test source has a migration extension: {path}"
             assert cpp, f"Ordinary test source compiled as C/Objective-C: {path}"
 
 # A renamed/generated source with an unknown extension can disappear from the
@@ -99,7 +110,7 @@ actual_copies = Counter()
 
 for directory in ("src", "compat/win32/include", "compat/win32/src"):
     for path in (root / directory).rglob("*"):
-        if path.suffix not in (".h", ".c", ".cpp", ".m", ".mm"):
+        if path.suffix not in (".h", ".c", ".cpp", ".m", ".mm", ".cppm"):
             continue
         assert path.suffix not in (".c", ".m"), f"Owned source has a migration extension: {path}"
         text = path.read_text(encoding="utf-8")
