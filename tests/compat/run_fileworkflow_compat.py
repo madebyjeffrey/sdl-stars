@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix='stars-file-workflow-compat-') as direct
                STARS_TEST_GAME_PATH=str(managed / 'Renamed copy.m1'),
                STARS_TEST_RACE_PATH=str(race), STARS_TEST_RACE_REPEAT_PATH=str(race_repeat),
                STARS_TEST_RACE_EXPORT_PATH=str(race_export),
-               STARS_TEST_EXPORT_EXPECTED=str(exported), STARS_TEST_EXPORT_PREVIOUS=str(previous_export),
+               STARS_TEST_EXPORT_EXPECTED=exported.as_posix(), STARS_TEST_EXPORT_PREVIOUS=str(previous_export),
                STARS_TEST_MANAGED_ORDERS=str(managed_orders),
                STARS_TEST_MANAGED_TURN=str(managed / 'Renamed copy.m1'),
                STARS_TEST_EXPORT_FAILURE_TARGET=str(root / 'missing-directory' / 'cannot-write.x1'),
