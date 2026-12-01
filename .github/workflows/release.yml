@@ -60,8 +60,8 @@ jobs:
     if: github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && github.ref_name != 'latest')
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-20
+      CXX: clang++-20
     timeout-minutes: 20
     concurrency:
       group: release-${{ github.ref }}
@@ -80,7 +80,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang clang-tools cmake ninja-build \
+          sudo apt-get install -y --no-install-recommends clang-20 clang-tools-20 cmake ninja-build \
             python3-pip python3-venv python3-yaml zlib1g-dev
 
       - uses: actions/download-artifact@v4

@@ -67,11 +67,11 @@ alignment report at `LpflNew` (`util.c`). No sanitizer finding is suppressed.
 
 The SDL presets first search for installed SDL3 3.4 or newer, including `$HOME/.local/opt/stars-sdl3`. If none is found, `STARS_SDL_FETCH=ON` downloads SDL 3.4.18 into the build tree and checks its SHA-256. The first configure requires network access; subsequent builds reuse it. Host-only presets do not fetch SDL; the legacy Windows MinGW aliases now build SDL. Turn fetching off with `-DSTARS_SDL_FETCH=OFF` when using an installed package.
 
-For Pop!_OS/Ubuntu 24.04, install the desktop build dependencies:
+For Pop!_OS/Ubuntu 24.04, install the desktop build dependencies and select Clang 20:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential clang clang-tools cmake ninja-build git pkg-config \
+sudo apt install -y build-essential clang-20 clang-tools-20 cmake ninja-build git pkg-config \
   python3 python3-pip python3-venv gdb libfreetype-dev libfontconfig1-dev zlib1g-dev libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
   libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -79,6 +79,7 @@ sudo apt install -y build-essential clang clang-tools cmake ninja-build git pkg-
   libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
   libvulkan-dev vulkan-tools libdbus-1-dev libibus-1.0-dev libudev-dev \
   libasound2-dev libpulse-dev libpipewire-0.3-dev xvfb xauth
+export CC=clang-20 CXX=clang++-20
 ```
 
 Configure with Python 3.12 or newer and pip on `PATH` (or pass its absolute

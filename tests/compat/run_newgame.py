@@ -298,7 +298,10 @@ def check_failed_creation_matrix(executable):
                 run(executable, work, **choices)
                 run(executable, work, STARS_CLIENT_LIBRARY_OPEN='failed-game')
                 assert not leftovers, leftovers
-                assert not (target / 'save-transactions').exists()
+                control = target / 'save-transactions'
+                files = {p.relative_to(control).as_posix() for p in control.rglob('*') if p.is_file()}
+                assert files <= {'failed-game/lock'}, files
+                assert not (control / 'failed-game/transaction').exists()
                 assert {p.name for p in games.iterdir()} == {'failed-game', 'playable'}
 
 

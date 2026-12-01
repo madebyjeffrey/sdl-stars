@@ -405,7 +405,8 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
     // the same stem that the loader and player writers will use.
     SetSzWorkFromDt(app, dtHost, iplrNone);
     try {
-        NATIVEGAMECHECKPOINT checkpoint(app);
+        std::optional<NATIVEGAMECHECKPOINT> checkpoint;
+        checkpoint.emplace(app);
         const std::string_view szBase(app.state.szBase);
         const auto szStem = szBase.substr(szBase.find_last_of("/\\") + 1);
         // Legacy host writers strip another suffix on a dotted stem.
@@ -418,6 +419,11 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
                 if (!FLoadGame(app, app.state.szBase, "hst")) {
                     fOpenFailed = true;
                 } else if (CTurnsOutSafe(app) != 0) {
+                    // Keep readiness results when restoring the caller's game.
+                    decltype(app.state.rgOut) rgOut;
+                    std::ranges::copy(app.state.rgOut, rgOut);
+                    checkpoint.reset();
+                    std::ranges::copy(rgOut, app.state.rgOut);
                     return MDTURNGEN::pending;
                 }
             }
@@ -428,7 +434,7 @@ static MDTURNGEN MdGenerateTurn(APPSESSION &app, bool fConditional) {
                         if (EnsureAis(app) && FGenerateTurnContents(app)) {
                             fSuccess = writer.Commit();
                             fCommitFailed = !fSuccess;
-                            if (fSuccess) checkpoint.Commit();
+                            if (fSuccess) checkpoint->Commit();
                         }
                     } catch (const StarsError &) {
                     } catch (const std::bad_alloc &) {

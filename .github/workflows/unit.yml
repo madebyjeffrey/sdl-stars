@@ -23,8 +23,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.run_slow_platform_jobs
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-20
+      CXX: clang++-20
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update
           # Keep SDL's optional desktop backends buildable; see docs/SDL3-DEVELOPMENT.md.
-          sudo apt-get install -y clang clang-tools libclang-rt-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
+          sudo apt-get install -y clang-20 clang-tools-20 libclang-rt-20-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
             libfreetype-dev libfontconfig-dev zlib1g-dev libwmf-bin \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
             libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -62,8 +62,8 @@ jobs:
     name: Resource ownership (ASan/UBSan/LSan)
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-20
+      CXX: clang++-20
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -73,7 +73,7 @@ jobs:
         run: |
           sudo apt-get update
           # Keep SDL's optional desktop backends buildable; see docs/SDL3-DEVELOPMENT.md.
-          sudo apt-get install -y clang clang-tools libclang-rt-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
+          sudo apt-get install -y clang-20 clang-tools-20 libclang-rt-20-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
             libfreetype-dev libfontconfig-dev zlib1g-dev libwmf-bin \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
             libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -95,8 +95,8 @@ jobs:
     name: Linked independent witnesses (C++20)
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-20
+      CXX: clang++-20
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -110,7 +110,7 @@ jobs:
         run: |
           sudo apt-get update
           # Keep SDL's optional desktop backends buildable; see docs/SDL3-DEVELOPMENT.md.
-          sudo apt-get install -y clang clang-tools libclang-rt-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
+          sudo apt-get install -y clang-20 clang-tools-20 libclang-rt-20-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
             libfreetype-dev libfontconfig-dev zlib1g-dev libwmf-bin \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
             libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
@@ -155,8 +155,8 @@ jobs:
     name: Unit tests (stars-host, Linux)
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-20
+      CXX: clang++-20
     timeout-minutes: 20
     steps:
       - name: Check out repository
@@ -167,7 +167,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang clang-tools cmake ninja-build \
+          sudo apt-get install -y --no-install-recommends clang-20 clang-tools-20 cmake ninja-build \
             python3-pip python3-venv python3-yaml zlib1g-dev
 
       - name: Build and run unit tests

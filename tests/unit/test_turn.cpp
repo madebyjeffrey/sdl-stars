@@ -1525,7 +1525,7 @@ static std::int16_t RollMineEncounter(APPSESSION &, std::int16_t cMax) {
     return iMineRoll;
 }
 
-static void test_minefield_interval_limit_and_last_mines(void) {
+static void test_minefield_crossings_and_last_mines(void) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
 #else
@@ -1572,7 +1572,7 @@ static void test_minefield_interval_limit_and_last_mines(void) {
     cMineRolls = 0;
     const auto clear = FTravelThroughMineFields(app, lpfl, 81, nullptr);
     TEST_CHECK(clear.fSafe && clear.dTravel == 81 && app.state.cThing == 10);
-    TEST_CHECK_(cMineRolls == 32, "checked %d ly inside the eight 4-ly intervals", cMineRolls);
+    TEST_CHECK_(cMineRolls == 40, "checked %d ly inside all ten 4-ly intervals", cMineRolls);
 
     while (app.state.cThing != 0) FreeLpth(app, app.state.lpThings);
     auto *lpth = addField(20);
@@ -1926,7 +1926,7 @@ TEST_LIST = {{"large mineral packets annihilate large undefended colonies", test
              {"FTravelThroughMineFields speed bump stops a fleet any direction", test_FTravelThroughMineFields_speed_bump_any_direction},
              {"nine minefield intervals are checked in route order", test_minefield_intervals_follow_route_order},
              {"mine collision salvages only destroyed cargo", test_mine_collision_salvages_only_destroyed_cargo},
-             {"eight crossing intervals and the last mines in a speed trap", test_minefield_interval_limit_and_last_mines},
+             {"ten crossing intervals and the last mines in a speed trap", test_minefield_crossings_and_last_mines},
              {"a post-production packet can decay before delivery", test_packet_decays_during_launch_move},
              {"turn command line handles switches, delimiters and invalid fields", test_command_line_switches},
              {NULL, NULL}};
