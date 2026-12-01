@@ -25,7 +25,7 @@ jobs:
     env:
       CC: clang-22
       CXX: clang++-22
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,7 +48,7 @@ jobs:
         run: |
           cmake --preset sdl-debug
           cmake --build --preset sdl-debug --parallel 2 -- -k 0
-          ctest --preset sdl-headless -LE tutorial-partial
+          ctest --preset sdl-headless -LE tutorial-partial --parallel 2
 
       - name: Retain wire and storage inventory
         if: always()
