@@ -740,6 +740,12 @@ entering compose mode or moving between drafts.
 key to the message editor. During composition Ctrl+A now reaches the editor,
 where it selects the draft text (#185).
 
+## Tutorial Generate crashes in optimized builds — fixed
+
+`CommandHandler` read its current tick before the first assignment and then
+restored a cursor it had never saved. The recorded tutorial turn now starts its
+progress gauge at zero, uses elapsed ticks and restores the saved cursor (#193).
+
 ## Host sentinel reads and empty records — fixed on main
 
 `SetVisPFInit` and `FLookupPart` no longer index `rgplr` with the all-player

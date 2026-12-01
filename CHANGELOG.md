@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Completing the tutorial's turn tasks and generating the next year no longer
+  crashes in optimized builds (#193).
+
 - The publication file-limit campaign allows more time to build its 700-turn
   fixture on disk-backed systems (#184).
 
