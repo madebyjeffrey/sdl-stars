@@ -72,21 +72,23 @@ bool Backup(std::string_view sz) {
 }
 std::set<fs::path> Members(const fs::path &root, const fs::path &stem) {
     std::set<fs::path> result;
-    auto               scan = [&](const fs::path &dir) {
+    auto               scan = [&](const fs::path &dir, const fs::path &relative) {
         for (const auto &entry : fs::directory_iterator(dir)) {
             if (Fold(Text(entry.path().stem())) != Fold(Text(stem)) || !Extension(Text(entry.path().extension())))
                 continue;
             Require(entry.symlink_status().type() == fs::file_type::regular);
-            result.insert(entry.path().lexically_relative(root));
+            // An extended Windows path can expose the drive as a filename
+            // component. Build the relative name from its known pieces.
+            result.insert(relative / entry.path().filename());
         }
     };
-    scan(root);
+    scan(root, {});
     for (const auto &entry : fs::directory_iterator(root)) {
         if (!Backup(Fold(Text(entry.path().filename()))))
             continue;
         Require(!entry.is_symlink());
         if (entry.is_directory())
-            scan(entry.path());
+            scan(entry.path(), entry.path().filename());
     }
     return result;
 }
