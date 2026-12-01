@@ -355,10 +355,12 @@ def generate(work, manifest, scenario, source, turns, timeout, trace=False):
         return directory
     directory.mkdir(parents=True)
     copy_files(source, directory, inputs)
-    command, cwd = launch_command(Path(manifest["exe"]), manifest["seed"], directory, end, start)
+    exe = Path(manifest["exe"])
+    command, cwd = launch_command(exe, manifest["seed"], directory, end, start)
     env = dict(os.environ)
     if trace:
-        env["STARS_TRACE"] = windows_path(directory) + "\\trace.log"
+        trace_path = directory.resolve() / "trace.log"
+        env["STARS_TRACE"] = windows_path(trace_path) if runs_in_wine(exe) else str(trace_path)
     print(f"{scenario}: turn {start} -> {end} from {source}: {' '.join(command)}", flush=True)
     with (directory / "run.log").open("w") as log:
         process = subprocess.run(command, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,

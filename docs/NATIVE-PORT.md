@@ -322,9 +322,17 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
   - **Function cast (1):** `shipui.c` `TransferStuff` casts
     `FEnumCalcJettison`. Both signatures come from the debug info and are
     ABI-compatible.
-- **Original uninitialized reads left as is** (harmless): `ScoreXDlg` and
-  `VCRDlg` call `EndDialog(hwnd, i)` with `i` unset, and `CreateChildWindows`
-  creates the mine window with an unset `pt` as its size.
+- `CreateChildWindows` gives the mine pane a temporary size before frame layout.
+- `ScoreXDlg` returns zero when the score dialog closes.
+- `VCRDlg` returns zero when the replay closes. A timer callback starts with
+  a defined button index and takes the single-step playback path.
+
+- `IdTargetFreighter` starts with the first mineral index before the search
+  copies the previous minimum's index.
+- `LDrawGauge` initializes its scale flag so the early return for an empty
+  gauge can read it.
+- `DrawShipWayPtOrders` assigns the mine-laying message ID before its
+  shared display path uses the ID to choose a color.
 
 ## Race-bit masks and sanitizer qualification
 

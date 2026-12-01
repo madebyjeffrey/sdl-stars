@@ -25,7 +25,7 @@ jobs:
     env:
       CC: clang-22
       CXX: clang++-22
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,7 +48,7 @@ jobs:
         run: |
           cmake --preset sdl-debug
           cmake --build --preset sdl-debug --parallel 2 -- -k 0
-          ctest --preset sdl-headless -LE tutorial-partial
+          ctest --preset sdl-headless -LE tutorial-partial --parallel 2
 
       - name: Retain wire and storage inventory
         if: always()
@@ -180,61 +180,48 @@ jobs:
   windows-filefamily:
     name: Save-family transactions (Windows)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 12
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          install: >-
-            mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
-            mingw-w64-ucrt-x86_64-python-pip mingw-w64-ucrt-x86_64-zlib
+      - uses: ./.github/actions/windows-clang
       - name: Build and run the filesystem contracts
-        shell: msys2 {0}
+        shell: pwsh
         env:
           STARS_TEST_TRACE_FILE_FAMILY: '1'
         run: |
-          cmake --preset windows-sdl-debug -B dist/windows-filefamily -DSTARS_BUILD_SDL_CLIENT=OFF \
-            -DPython3_EXECUTABLE="$(cygpath -m "$MINGW_PREFIX/bin/python.exe")"
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset host-debug -B dist/windows-filefamily
           cmake --build dist/windows-filefamily --target stars-test-filefamily stars-test-fileio --parallel 4
           ctest --test-dir dist/windows-filefamily --output-on-failure --no-tests=error -R '^test_file(family|io)_contract$'
 
   windows-sdl:
     if: github.event_name == 'workflow_dispatch' && inputs.run_slow_platform_jobs
-    runs-on: windows-latest
-    timeout-minutes: 30
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip
-            mingw-w64-ucrt-x86_64-python-yaml
-            mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-freetype
-            mingw-w64-ucrt-x86_64-fontconfig mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-libwmf
+      - uses: ./.github/actions/windows-clang
       - name: Qualify the fresh SDK configuration matrix
-        shell: msys2 {0}
+        shell: pwsh
         run: |
           python tests/cmake/configure_matrix.py --preset windows-sdl-debug --work dist/windows-cpp-matrix --run-sdk
       - name: Build and test the Windows SDL client
-        if: always()
-        shell: msys2 {0}
+        shell: pwsh
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+          STARS_SDL_RENDERER: software
+          STARS_FILE_DIALOG_BACKEND: compat
         run: |
-          cmake --build dist/windows-cpp-matrix/ordinary --parallel 2 -- -k 0
-          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy STARS_SDL_RENDERER=software STARS_FILE_DIALOG_BACKEND=compat \
-            ctest --test-dir dist/windows-cpp-matrix/ordinary --output-on-failure --no-tests=error -j 1
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build dist/windows-cpp-matrix/ordinary --parallel 4 -- -k 0
+          ctest --test-dir dist/windows-cpp-matrix/ordinary --output-on-failure --no-tests=error -j 1
       - name: Retain C++ configuration matrix
         if: always()
         uses: actions/upload-artifact@v4

@@ -24,14 +24,13 @@ import stars.native;
 #include <string>
 #include <string_view>
 #include <sys/stat.h>
-#include <unistd.h>
 #include <utility>
 #include <zlib.h>
 #include "help_contexts.h"
 #include "installed_data.h"
 
 static bool FHelpAssets(std::string_view pszDirectory) {
-    char szFile[PATH_MAX], szStamp[66];
+    char szFile[win32::files::cchPathBuffer], szStamp[66];
     std::optional<NATIVEFILEINFO> st;
     std::optional<std::size_t> cchStamp;
     std::size_t i;
@@ -69,7 +68,7 @@ static bool FHelpAssets(std::string_view pszDirectory) {
 
 static std::optional<std::string> PszHelpDocument(std::string_view pszDirectory, std::string_view pszPage) {
     static const char szMarker[] = "__STARS_HELP_START__";
-    char szSource[PATH_MAX], szTarget[PATH_MAX], szTemp[PATH_MAX];
+    char szSource[win32::files::cchPathBuffer], szTarget[win32::files::cchPathBuffer], szTemp[win32::files::cchPathBuffer];
     char *pszBase;
     NATIVEFILE *lpSource = nullptr, *lpTarget = nullptr;
     NATIVEFILETEMPRESULT nft;
@@ -134,7 +133,7 @@ done:
 
 BOOL win32::WinHelpA(HWND hWndMain, LPCSTR pszHelp, UINT uCommand, ULONG_PTR dwData) {
     const char *pszBase;
-    char szDirectory[PATH_MAX];
+    char szDirectory[win32::files::cchPathBuffer];
     std::string_view szHelp;
     std::string_view szName;
     std::string_view szPage;
@@ -151,8 +150,8 @@ BOOL win32::WinHelpA(HWND hWndMain, LPCSTR pszHelp, UINT uCommand, ULONG_PTR dwD
         win32::SetLastError(win32::ERROR_INVALID_PARAMETER);
         return 0;
     }
-    szHelp = std::string_view{pszHelp, static_cast<std::size_t>(std::find(pszHelp, pszHelp + PATH_MAX, 0) - pszHelp)};
-    if (szHelp.empty() || szHelp.size() >= PATH_MAX) {
+    szHelp = std::string_view{pszHelp, static_cast<std::size_t>(std::find(pszHelp, pszHelp + win32::files::cchPathBuffer, 0) - pszHelp)};
+    if (szHelp.empty() || szHelp.size() >= win32::files::cchPathBuffer) {
         win32::SetLastError(win32::ERROR_INVALID_PARAMETER);
         return 0;
     }

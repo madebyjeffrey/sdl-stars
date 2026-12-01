@@ -265,11 +265,11 @@ LShowTask:
             case iActionSetWaypoint: {
                 szCatalogPsz = TextIO().pfnCompressed(app, ids);
                 psz = szCatalogPsz.data();
-                pchEnd = std::find(szCatalogPsz.begin(), szCatalogPsz.end(), 0);
-                cch = static_cast<std::size_t>(pchEnd - szCatalogPsz.begin());
+                pchEnd = std::find(psz, psz + szCatalogPsz.size(), 0);
+                cch = static_cast<std::size_t>(pchEnd - psz);
                 const std::string_view szAction{psz, cch};
                 const std::string_view szSuffix = fPercent ? " %..." : "...";
-                if (pchEnd == szCatalogPsz.end() || !szAction.ends_with(szSuffix)) return {SzReportLabel(szAction), icr};
+                if (cch == szCatalogPsz.size() || !szAction.ends_with(szSuffix)) return {SzReportLabel(szAction), icr};
                 psz[cch - szSuffix.size()] = 0;
                 if (fPercent) {
                     CchSprintf(app.state.szWork, "%s %d%%", psz, ord.txp.rgia[icr].cQuan());

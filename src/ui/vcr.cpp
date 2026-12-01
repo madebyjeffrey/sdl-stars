@@ -269,7 +269,7 @@ INT_PTR  VCRDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     APPSESSION &app = AppCompatCallbackContext();
 
     HDC         hdc;
-    std::int16_t     i;
+    std::int16_t     i = 0;
     std::int16_t     ibtn;
     RECT        rc;
     std::int16_t     dyFrame;

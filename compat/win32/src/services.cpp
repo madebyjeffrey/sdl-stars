@@ -28,7 +28,6 @@ import stars.filesystem;
 #include <io.h>
 #include <cerrno>
 #include <cstdio>
-#include <strings.h>
 #include <sys/stat.h>
 #ifdef __APPLE__
 #include <pthread.h>
@@ -36,7 +35,10 @@ import stars.filesystem;
 #include <sys/syscall.h>
 #endif
 #include <ctime>
+#ifndef _WIN32
+#include <strings.h>
 #include <unistd.h>
+#endif
 
 int win32::MulDiv(int nNumber, int nNumerator, int nDenominator) {
     std::int64_t lProduct = static_cast<std::int64_t>(nNumber) * nNumerator;
@@ -65,7 +67,7 @@ DWORD win32::GetCurrentThreadId(void) {
 #endif
 }
 
-int win32::lstrcmpiA(LPCSTR psz1, LPCSTR psz2) { return strcasecmp(psz1, psz2); }
+int win32::lstrcmpiA(LPCSTR psz1, LPCSTR psz2) { return _stricmp(psz1, psz2); }
 
 #ifndef _WIN32
 int _access(const char *pszPath, int mdAccess) { return IAccessNativePath(pszPath, mdAccess); }

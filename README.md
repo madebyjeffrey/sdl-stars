@@ -21,10 +21,10 @@ for the Zensical build and GitHub Pages publishing workflow.
 Run the commands below from the repository root. All builds need C11 and C++20 compilers,
 CMake 3.28 or newer, Ninja 1.11 or newer, and Python 3.12 or newer with pip and venv support.
 Linux and macOS builds require LLVM Clang 22+ with matching `clang-scan-deps`.
-Windows uses UCRT64 Clang and its matching dependency scanner.
+Windows requires Visual Studio's bundled LLVM Clang 22+ and matching dependency scanner.
 CMake creates a build-local Python environment and installs the pinned Python
 dependencies on the first configure. Desktop builds also need
-SDL3, FreeType, Fontconfig and libwmf for fonts and offline help.
+SDL3, FreeType and Fontconfig. The Windows presets use vcpkg for the supporting libraries.
 The game, desktop UI, host, SDL wrapper, generated tables and ordinary tests
 compile as C++20; AppKit adapters use Objective-C++20. Independent storage and
 Windows SDK reference tests retain C11. Owned libraries expose
@@ -35,28 +35,14 @@ libraries.
 
 ### Windows
 
-Install [MSYS2](https://www.msys2.org/), open its **UCRT64** terminal, and update
-with `pacman -Syu` (reopen the terminal and repeat if requested). Install the
-native Windows dependencies:
+Set up the Visual Studio x64 SDK, bundled Clang 22+ and vcpkg in an x64
+Developer PowerShell. See [Windows build and packaging](docs/WINDOWS-SDL3.md).
 
-```sh
-pacman -S --needed \
-  mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake \
-  mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf \
-  mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
-  mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-freetype \
-  mingw-w64-ucrt-x86_64-fontconfig \
-  mingw-w64-ucrt-x86_64-libwmf
-cmake --preset windows-sdl-debug -DPython3_EXECUTABLE=C:/msys64/ucrt64/bin/python.exe
+```powershell
+cmake --preset windows-sdl-debug
 cmake --build --preset windows-sdl-debug
 ./dist/windows-sdl-debug/bin/stars-sdl.exe
 ```
-
-Adjust the Python path if MSYS2 is installed elsewhere. Use UCRT64 tools
-consistently; its Python must be 3.12 or newer and include pip. Development
-executables need the UCRT64 DLLs on `PATH`, which this terminal supplies.
-See [Windows build and packaging](docs/WINDOWS-SDL3.md) for PowerShell scripts
-and portable installs. `mingw-debug` / `mingw-release` are legacy SDL preset aliases.
 
 ### Linux
 
@@ -146,7 +132,7 @@ cmake --build --preset host-release
 ./dist/host-release/bin/stars-host -g1 /path/to/game.hst
 ```
 
-On Windows, select UCRT64 Python as above and run `stars-host.exe`.
+On Windows, run the host build from the same developer shell and launch `stars-host.exe`.
 `make host` defaults to `host-release` on every platform. To use the separate
 native macOS preset, run `make host HOST_PRESET=macos-host-release`; its output
 is `dist/macos-host-release/bin/stars-host`. `stars-host --version` prints the

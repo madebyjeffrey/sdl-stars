@@ -1,0 +1,20 @@
+{
+  "name": "sdl-stars",
+  "version-string": "main",
+  "builtin-baseline": "ed403b337098c6dab8fbdf4dfdba9ec89612eb27",
+  "default-features": ["desktop"],
+  "features": {
+    "archive": {
+      "description": "ZIP transport",
+      "dependencies": ["zlib"]
+    },
+    "desktop": {
+      "description": "Windows desktop dependencies",
+      "dependencies": [
+        "fontconfig",
+        { "name": "freetype", "default-features": false },
+        "zlib"
+      ]
+    }
+  }
+}

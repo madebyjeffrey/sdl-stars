@@ -32,15 +32,17 @@ int16_t StarsTest_FCreateFile(APPSESSION &app, DtFileType dt, int16_t iplr, std:
     int16_t fCreated;
     if (fCreatingGame && dt == dtFailure && pszFailure) {
         if (const char *pszJournal = PszCompatEnvironment("STARS_CLIENT_LIBRARY_FAIL_JOURNAL")) {
-            // Match the journal left when a blocked destination also prevents rollback.
-            const std::string szControl = std::string(app.lpui->szLibraryPending.data()) + "/save-transactions/failed-game";
-            const std::string szJournal = szControl + "/transaction";
+            // Game creation already holds the family lock and has published
+            // its journal. Windows denies a second open of the active lock.
+            const std::string szJournal = std::string(app.lpui->szLibraryPending.data()) + "/save-transactions/failed-game/transaction";
             const std::string szOld = szJournal + "/old";
-            if (!SDL_CreateDirectory(szOld.c_str()) ||
-                !FTestWriteFile((szControl + "/lock").c_str(), "") ||
-                !FTestWriteFile((szJournal + "/ready").c_str(), "sdl-stars-family-1\n")) return 0;
+            if (!FNativeDirectoryExists(szOld.c_str()) || !FFileExists((szJournal + "/ready").c_str())) {
+                fprintf(stderr, "Missing active save-family journal at %s\n", szJournal.c_str());
+                return 0;
+            }
             if (!strcmp(pszJournal, "recoverable") &&
-                !FTestWriteFile((szOld + "/failed-game.xy").c_str(), "saved universe")) return 0;
+                (!FTestWriteFile((szOld + "/failed-game.xy").c_str(), "saved universe") ||
+                 !FTestWriteFile((szJournal + "/original/failed-game.xy").c_str(), ""))) return 0;
         }
         SetSzWorkFromDt(app, dt, iplr);
         if (!SDL_CreateDirectory(app.state.szWork)) return 0;

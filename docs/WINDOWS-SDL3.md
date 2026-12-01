@@ -1,113 +1,70 @@
 # Native Windows SDL3 build
 
-`windows-sdl-debug` and `windows-sdl-release` build the same SDL3 Win32 source
-wrapper used on Linux and macOS as native Windows x64 executables. Neither the
-application nor its users need WSL, Wine or the MSYS runtime. MSYS2 UCRT64 is
-the development toolchain; the portable install includes the runtime DLLs.
-The native SDK-backed desktop target is retired. Optional SDK contract tests
-(`STARS_BUILD_WIN32_REFERENCE_TESTS=ON`) remain independent references; all desktop
-product and game unit-test targets use the SDL wrapper.
+The Windows x64 desktop and host use Visual Studio's bundled LLVM Clang 22 or
+newer with the Microsoft ABI, C++ standard library, runtime and Windows SDK. CMake uses the
+`clang` and `clang++` drivers and the matching `clang-scan-deps`. vcpkg
+builds dependencies with the same LLVM installation in `clang-cl` mode.
+The host builds independently of SDL.
 
-## Install development dependencies once
+## Set up the Visual Studio environment
 
-Install [MSYS2](https://www.msys2.org/) into `C:\msys64`. Open **MSYS2 UCRT64**
-from the Start menu and run:
+Install Visual Studio or Build Tools with **Desktop development with C++**,
+the Windows SDK and **C++ Clang tools for Windows**. Open an **x64 Developer
+PowerShell**. Install native CMake 3.28+, Ninja 1.11+ and Python 3.12+ with
+pip and venv. Visual Studio 2026 18.12.1 includes Clang 22.1.3. CMake selects
+the compiler and dependency scanner from the active Visual Studio installation.
 
-```sh
-pacman -Syu
-```
-
-If instructed to close the terminal, reopen UCRT64 and repeat that command.
-Then install the native Windows packages:
-
-```sh
-pacman -S --needed \
-  mingw-w64-ucrt-x86_64-clang \
-  mingw-w64-ucrt-x86_64-cmake \
-  mingw-w64-ucrt-x86_64-ninja \
-  mingw-w64-ucrt-x86_64-pkgconf \
-  mingw-w64-ucrt-x86_64-python \
-  mingw-w64-ucrt-x86_64-python-pip \
-  mingw-w64-ucrt-x86_64-sdl3 \
-  mingw-w64-ucrt-x86_64-freetype \
-  mingw-w64-ucrt-x86_64-fontconfig \
-  mingw-w64-ucrt-x86_64-zlib \
-  mingw-w64-ucrt-x86_64-libwmf
-```
-
-Use the UCRT64 packages and tools consistently. The `/usr/bin` compiler, if
-installed, targets the MSYS environment rather than a standalone Windows app.
-The Clang package supplies the C++20 compiler and dependency scanner for
-the application and wrapper, plus the C11 compiler for independent SDK references.
-
-## Build and package from PowerShell
-
-From the repository root:
+From the repository root, set up vcpkg for FreeType, Fontconfig and zlib.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\build_windows.ps1
-.\dist\windows-sdl-release-portable\bin\stars-sdl.exe
+git clone https://github.com/microsoft/vcpkg.git dist/vcpkg
+git -C dist/vcpkg checkout ed403b337098c6dab8fbdf4dfdba9ec89612eb27
+& ./dist/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+$env:VCPKG_ROOT = (Resolve-Path dist/vcpkg).Path
 ```
 
-The execution-policy override applies only to this invocation. For Debug:
+Set `VCPKG_ROOT` again in each new developer shell. Use a new build directory
+when switching compiler installations or moving the source checkout.
+
+## Build and package
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\build_windows.ps1 -Configuration Debug
+cmake --preset windows-sdl-debug
+cmake --build --preset windows-sdl-debug --parallel 4
+ctest --preset windows-sdl-headless
+./dist/windows-sdl-debug/bin/stars-sdl.exe
 ```
 
-For another MSYS2 installation, pass `-Msys2Root D:\msys64`. The script sets
-PATH for its own process, uses MSYS2 Python 3.12 or newer with pip, builds the
-targets and installs the client, host, original help guide and dependent DLLs. Distribute
-the entire `dist/windows-sdl-release-portable` directory, preserving `bin` and
-`share`; copying just the executable loses its libraries and help files.
-
-Equivalent commands in an MSYS2 UCRT64 terminal:
-
-```sh
-cd /c/Projects/stars
-cmake --preset windows-sdl-release -DPython3_EXECUTABLE=C:/msys64/ucrt64/bin/python.exe
-cmake --build --preset windows-sdl-release --parallel 4
-cmake --install dist/windows-sdl-release \
-  --prefix "$PWD/dist/windows-sdl-release-portable" --component StarsRuntime
-```
-
-The installed executable runs from ordinary PowerShell or Explorer. Development
-executables in `dist/windows-sdl-release/bin` need `C:\msys64\ucrt64\bin` on
-PATH to locate DLLs. `STARS_SDL_RENDERER=software` selects software rendering.
-Windows settings default to `%LOCALAPPDATA%\stars\Stars.ini`;
-`STARS_SETTINGS_DIR` overrides that directory for isolated runs.
+Use `./tools/build_windows.ps1` from the developer shell to build and stage
+the portable Release package. Distribute the whole
+`dist/windows-sdl-release-portable` directory so the executable can find its
+offline help and other resources. Windows settings default to
+`%LOCALAPPDATA%\stars\StarsUtf8.ini`. Set `STARS_SETTINGS_DIR` to isolate a
+test run.
 
 ## Verification
 
-Build Debug and run the Windows SDL checks from UCRT64:
-
-```sh
-cmake --preset windows-sdl-debug -DPython3_EXECUTABLE=C:/msys64/ucrt64/bin/python.exe
-cmake --build --preset windows-sdl-debug --parallel 4
-ctest --preset windows-sdl-headless
-```
-
 The wrapper has native Windows tests for Unicode paths/settings, binary file
 contents, distinct file identities, destination replacement and sparse files
-larger than 4 GiB. Shared tests select the SDL backend by `STARS_UI_SDL`, not
-by the operating system. Linux X11/D-Bus and macOS integration tests retain
+larger than 4 GiB. Shared tests select the SDL backend with `STARS_UI_SDL`.
+Linux X11/D-Bus and macOS integration tests retain
 their existing platform-specific harnesses.
 
 The regression runner now launches Windows `.exe` files directly on Windows;
 on other systems it continues using Wine. Go is needed to build its save CLI:
 
-```sh
+```powershell
 cd tests/savecli
 go build -o ../../dist/stars-save.exe .
 cd ../..
-python tests/scaffold/regression.py prepare \
-  --exe dist/windows-sdl-debug/bin/stars-host.exe \
+python tests/scaffold/regression.py prepare `
+  --exe dist/windows-sdl-debug/bin/stars-host.exe `
   --work dist/scaffold/regression/windows-host-new
-python tests/scaffold/regression.py run \
+python tests/scaffold/regression.py run `
   --work dist/scaffold/regression/windows-host-new --cli dist/stars-save.exe
-python tests/scaffold/regression.py compare \
-  tests/scaffold/fixtures/regression/native \
-  dist/scaffold/regression/windows-host-new --cli dist/stars-save.exe \
+python tests/scaffold/regression.py compare `
+  tests/scaffold/fixtures/regression/native `
+  dist/scaffold/regression/windows-host-new --cli dist/stars-save.exe `
   --report dist/scaffold/regression/windows-host-new/comparison.json
 ```
 
@@ -115,7 +72,7 @@ Choose a new work directory each run. Substitute `stars.exe` to qualify the
 original Windows client. The frozen original fixtures and native baseline do
 not change for this port.
 
-### Results on this checkout
+### Earlier UCRT64 qualification
 
 - Native Windows x64 SDL Debug and Release builds succeed. The portable
   Release client loads with only Windows system directories on PATH and

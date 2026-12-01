@@ -85,7 +85,11 @@ with tempfile.TemporaryDirectory(prefix='stars-archive-') as temporary:
                               'a//', 'a' * 510 + '/', 'a/' * 249 + 'b')):
         incoming = work / f'unsafe-{i}.zip'
         with zipfile.ZipFile(incoming, 'w') as z:
-            z.writestr(name, b'blocked')
+            info = zipfile.ZipInfo(name)
+            # The constructor converts backslashes on Windows. Keep the test
+            # entry's actual spelling in both ZIP headers.
+            info.filename = name
+            z.writestr(info, b'blocked')
         output = work / f'unsafe-{i}'
         output.mkdir()
         run('unzip', incoming, output, 0)

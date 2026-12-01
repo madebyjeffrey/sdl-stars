@@ -444,7 +444,8 @@ void DrawShipWayPtOrders(APPSESSION &app, HDC hdc, TILE *ptile, OBJ obj) {
                 ids = idsWarningFleetHasMineLayingPods;
                 goto LDisplayMsg;
             }
-            szCatalogPszT = TextIO().pfnCompressed(app, idsFleetCanLayLdMinesPerYear);
+            ids = idsFleetCanLayLdMinesPerYear;
+            szCatalogPszT = TextIO().pfnCompressed(app, ids);
             pszT = szCatalogPszT.data();
             cch = CchSprintf(app.state.szWork, pszT, l);
             psz = app.state.szWork;

@@ -6,7 +6,7 @@ if(STARS_NATIVE_FILE_DIALOGS)
     target_include_directories(stars-compat-filedialog-windows PRIVATE "${PROJECT_SOURCE_DIR}/compat/win32/src")
     target_compile_options(stars-compat-filedialog-windows PRIVATE -Wall -Wextra -Werror)
     set_target_properties(stars-compat-filedialog-windows PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-    target_link_libraries(stars-compat-filedialog-windows PRIVATE stars_errors)
+    target_link_libraries(stars-compat-filedialog-windows PRIVATE comdlg32 stars_errors)
     add_test(NAME win32_sdl_native_filedialog COMMAND stars-compat-filedialog-windows)
     set_tests_properties(win32_sdl_native_filedialog PROPERTIES LABELS compat TIMEOUT 30)
     # Real desktop checks are opt-in; headless CI never opens system windows.

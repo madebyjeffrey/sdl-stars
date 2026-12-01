@@ -6,6 +6,29 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Regression trace launches use native paths on Windows and Wine paths when the executable runs under Wine.
+
+- The mine-laying waypoint message uses a defined text color.
+
+- Empty gauges return zero using a defined scale flag.
+
+- AI freighter targeting initializes its mineral index before the minimum search copies it.
+
+- Closing the battle replay returns a defined modal result, and timer-driven playback advances one step.
+
+- Closing the score dialog returns a defined modal result.
+
+- Opening a game uses a defined temporary size for the mine pane before the frame lays it out.
+
+- Windows x64 builds require Visual Studio's bundled Clang 22 or newer.
+  The Windows release and test workflows use the same compiler and SDK.
+
+- Windows turn generation accepts forward slashes in game paths and writes
+  backups beside each game, including games stored in dotted directories.
+
+- Native formatting writes validated `%n` counts directly, so Windows
+  builds can format text without triggering the CRT's invalid-parameter handler.
+
 - Sorting report text preserves the order of names when the system string
   comparison returns a value outside the report's 16-bit range (#194).
 

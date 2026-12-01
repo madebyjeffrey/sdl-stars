@@ -27,7 +27,6 @@ import stars.win32;
 #include <string_view>
 #include <stdexcept>
 #include <sys/stat.h>
-#include <unistd.h>
 #include <utility>
 import stars.encoding;
 import stars.native;

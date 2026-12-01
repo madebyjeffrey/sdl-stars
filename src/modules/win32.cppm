@@ -4,6 +4,7 @@ module;
 #include <array>
 #include <bit>
 #include <cerrno>
+#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>

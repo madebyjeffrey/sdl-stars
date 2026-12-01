@@ -8,25 +8,19 @@
   "configurePresets": [
     {
       "name": "windows-sdl-debug",
-      "displayName": "Native Windows SDL3 (MSYS2 UCRT64 Debug)",
+      "displayName": "Native Windows SDL3 (Clang/MSVC Debug)",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/dist/windows-sdl-debug",
-      "environment": {
-        "PATH": "C:/msys64/ucrt64/bin;$penv{PATH}"
-      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_C_COMPILER": "clang",
-        "CMAKE_CXX_COMPILER": "clang++",
-        "CMAKE_PREFIX_PATH": "C:/msys64/ucrt64",
         "STARS_BUILD_SDL_CLIENT": "ON",
         "STARS_SDL_FETCH": "ON"
       }
     },
     {
       "name": "windows-sdl-ide",
-      "displayName": "Native Windows SDL3 (MSYS2 UCRT64, IDE targets)",
+      "displayName": "Native Windows SDL3 (Clang/MSVC, IDE targets)",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "inherits": "windows-sdl-debug",
       "binaryDir": "${sourceDir}/dist/windows-sdl-ide",
@@ -35,7 +29,7 @@
     {
       "name": "windows-sdl-release",
       "inherits": "windows-sdl-debug",
-      "displayName": "Native Windows SDL3 (MSYS2 UCRT64 Release)",
+      "displayName": "Native Windows SDL3 (Clang/MSVC Release)",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "binaryDir": "${sourceDir}/dist/windows-sdl-release",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }

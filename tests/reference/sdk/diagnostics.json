@@ -31,7 +31,7 @@
     {
       "test": "test_win32_ui_resources_reference",
       "input": "tests/compat/win32_ui_resources.inc",
-      "sha256": "dfcd7c8c4a4c06281d3f529b6c4010701f50356ec201f830412183f92cdd5362",
+      "sha256": "4b038b96e106eba3ff86e9f737c8c6818fe9851e1651bf7baa2a98e7b57bea90",
       "observation": "Resource 6 byte 452 encoding difference. The inventory includes the added desktop dialogs and controls."
     },
     {

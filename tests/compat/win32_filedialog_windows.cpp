@@ -1,10 +1,9 @@
 /* Exercise the real SDK bridge without opening an interactive system dialog. */
 #include <windows.h>
+#include "filedialog_windows_sdk.h"
 #include <cderr.h>
-#include <commdlg.h>
 #include <stdio.h>
 #include <string.h>
-#include "filedialog_windows_bridge.h"
 
 using namespace win32::files;
 
@@ -40,12 +39,10 @@ static BOOL FakeChooser(OPENFILENAMEW *lpof, int fSave) {
 static BOOL WINAPI FakeOpen(OPENFILENAMEW *lpof) { return FakeChooser(lpof, 0); }
 static BOOL WINAPI FakeSave(OPENFILENAMEW *lpof) { return FakeChooser(lpof, 1); }
 static DWORD WINAPI FakeError(void) { return dwError; }
-BOOL (WINAPI *__imp_GetOpenFileNameW)(OPENFILENAMEW *) = FakeOpen;
-BOOL (WINAPI *__imp_GetSaveFileNameW)(OPENFILENAMEW *) = FakeSave;
-DWORD (WINAPI *__imp_CommDlgExtendedError)(void) = FakeError;
 
 int main(void) {
     wchar_t wszCwd[32768], wszAfter[32768];
+    const WINDOWSCHOOSERSDK sdk{FakeOpen, FakeSave, FakeError};
     FILESELECTIONREQUEST request;
     request.szTitle = "Open \xc3\xa9";
     request.szInitialDirectory = "C:/\xce\xa9";
@@ -58,7 +55,7 @@ int main(void) {
         request.mode = mode;
         fSaveExpected = mode == FILESELECTIONMODE::save;
         for (iAction = 0; iAction < 3; ++iAction) {
-            const auto result = IChooseWindowsFile(reinterpret_cast<void *>(static_cast<UINT_PTR>(123)), request, {});
+            const auto result = IChooseWindowsFileWithSdk(reinterpret_cast<void *>(static_cast<UINT_PTR>(123)), request, {}, sdk);
             CHECK(!fBad);
             CHECK(GetCurrentDirectoryW(32768, wszAfter) && wcscmp(wszCwd, wszAfter) == 0);
             if (iAction == 0) {

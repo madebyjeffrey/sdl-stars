@@ -24,9 +24,6 @@ import stars.filesystem;
 #include <stdlib.h>
 #include <optional>
 #include <string>
-#ifndef _WIN32
-#include <unistd.h>
-#endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "UTF-8 line %d: %s (%s)\n", __LINE__, #f, SDL_GetError()); return 1; } } while (0)
 static void Drain(void) { win32::MSG msg; while (win32::PeekMessageA(&msg, NULL, 0, 0, win32::PM_REMOVE)) win32::DispatchMessageA(&msg); }
 static HWND hwndPickerOwner;

@@ -12,7 +12,6 @@
 /* Stars' wildcard filters need a browser independent of SDL's extension-only API. */
 import stars.win32;
 import stars.native;
-#include <dirent.h>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -25,7 +24,6 @@ import stars.native;
 #include <algorithm>
 #include <vector>
 #include <sys/stat.h>
-#include <unistd.h>
 
 constexpr auto ID_FILE_NAME = 0x480;
 constexpr auto ID_FILE_LIST = 0x460;
@@ -43,7 +41,7 @@ struct COMPATFILEENTRY { std::string szName; BOOL fDir; };
 struct COMPATFILEDIALOG {
     const win32::files::FILESELECTIONREQUEST *lpRequest;
     BOOL fSave;
-    char szDir[PATH_MAX], szResult[PATH_MAX];
+    char szDir[win32::files::cchPathBuffer], szResult[win32::files::cchPathBuffer];
     int cFilter, iFilter;
     std::vector<COMPATFILEENTRY> rgentry;
     std::array<std::string, MAX_FILE_HISTORY> rgpszHistory;
@@ -124,7 +122,7 @@ static bool FRefreshFiles(HWND hwnd, COMPATFILEDIALOG *lp) {
     std::optional<std::string> szEntry;
     NATIVEDIROWNER lpdir{nullptr, ICloseNativeDir};
     std::optional<NATIVEFILEINFO> st;
-    char szPath[PATH_MAX], szLabel[PATH_MAX + 4];
+    char szPath[win32::files::cchPathBuffer], szLabel[win32::files::cchPathBuffer + 4];
     std::size_t i;
     LRESULT iEntry;
     HWND hwndList = win32::GetDlgItem(hwnd, ID_FILE_LIST);
@@ -161,7 +159,7 @@ static bool FRefreshFiles(HWND hwnd, COMPATFILEDIALOG *lp) {
     return 1;
 }
 static bool FChangeFileDirectory(HWND hwnd, COMPATFILEDIALOG *lp, LPCSTR psz, BOOL fHistory) {
-    char szPath[PATH_MAX], szReal[PATH_MAX], szOld[PATH_MAX];
+    char szPath[win32::files::cchPathBuffer], szReal[win32::files::cchPathBuffer], szOld[win32::files::cchPathBuffer];
     std::optional<NATIVEFILEINFO> st;
     std::string szPrevious;
     if (!CchJoinFile(std::span{szPath}, lp->szDir, psz) || !CchCanonicalNativePath(szPath, std::span{szReal}) || !(st = IGetNativeFileInfo(szReal, NATIVELINKMODE::follow)) || !st->fDirectory) {
@@ -194,7 +192,7 @@ static bool FChangeFileDirectory(HWND hwnd, COMPATFILEDIALOG *lp, LPCSTR psz, BO
     win32::SetWindowTextA(win32::GetDlgItem(hwnd, ID_FILE_NAME), ""); return 1;
 }
 static int IAcceptFilePath(HWND hwnd, COMPATFILEDIALOG *lp, LPCSTR pszName) {
-    char szPath[PATH_MAX], szParent[PATH_MAX], szReal[PATH_MAX];
+    char szPath[win32::files::cchPathBuffer], szParent[win32::files::cchPathBuffer], szReal[win32::files::cchPathBuffer];
     char *pszBase, *pszExt;
     const char *pszDef = lp->lpRequest->szDefaultExtension.c_str();
     std::optional<NATIVEFILEINFO> st, stParent;
@@ -238,8 +236,9 @@ static int IAcceptFilePath(HWND hwnd, COMPATFILEDIALOG *lp, LPCSTR pszName) {
     if (fExists && !st->fRegular) { FileError(hwnd, "Select a regular file."); return 0; }
     if (!fExists && lp->lpRequest->fMustExist) { FileError(hwnd, "The selected file does not exist."); return 0; }
     if (lp->fSave && lp->lpRequest->fRequireWritable) {
-        if ((fExists && (!(st->grfMode & 0222) || IAccessNativePath(szParent, W_OK) != 0)) ||
-            (!fExists && (!(stParent->grfMode & 0222) || IAccessNativePath(szReal, W_OK) != 0))) {
+        const int mdWriteAccess = 2; // W_OK and the Windows CRT write-access flag.
+        if ((fExists && (!(st->grfMode & 0222) || IAccessNativePath(szParent, mdWriteAccess) != 0)) ||
+            (!fExists && (!(stParent->grfMode & 0222) || IAccessNativePath(szReal, mdWriteAccess) != 0))) {
             FileError(hwnd, "The selected destination is read-only."); return 0;
         }
     }
@@ -266,7 +265,7 @@ static int IAcceptFilePath(HWND hwnd, COMPATFILEDIALOG *lp, LPCSTR pszName) {
     return 1;
 }
 static void AcceptFile(HWND hwnd, COMPATFILEDIALOG *lp) {
-    char szName[PATH_MAX];
+    char szName[win32::files::cchPathBuffer];
     int iResult;
     win32::GetWindowTextA(win32::GetDlgItem(hwnd, ID_FILE_NAME), szName, sizeof(szName));
     iResult = IAcceptFilePath(hwnd, lp, szName);
@@ -296,7 +295,7 @@ static INT_PTR  FolderDialogProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         win32::EndDialog(hwnd, win32::IDCANCEL); return 1;
     }
     if (msg == win32::WM_COMMAND && LOWORD(w) == win32::IDOK && pszName) {
-        win32::GetWindowTextA(win32::GetDlgItem(hwnd, ID_FILE_NAME), pszName, PATH_MAX);
+        win32::GetWindowTextA(win32::GetDlgItem(hwnd, ID_FILE_NAME), pszName, win32::files::cchPathBuffer);
         szName = pszName;
         if (szName.empty() || szName.find('/') != std::string_view::npos || szName == "." || szName == "..") {
             FileError(hwnd, "Enter a folder name without a path."); return 1;
@@ -306,7 +305,7 @@ static INT_PTR  FolderDialogProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     return 0;
 }
 static void NewFileFolder(HWND hwnd, COMPATFILEDIALOG *lp) {
-    char szName[PATH_MAX], szPath[PATH_MAX];
+    char szName[win32::files::cchPathBuffer], szPath[win32::files::cchPathBuffer];
     RECT rc, work;
     HWND hwndFolder, hwndFocus = nullptr;
     win32::MSG msg;
@@ -331,7 +330,7 @@ static void NewFileFolder(HWND hwnd, COMPATFILEDIALOG *lp) {
         !HwndFileControl(hwndFolder, "Button", "Cancel", win32::WS_TABSTOP, 268, 96, 80, 28, win32::IDCANCEL)) {
         destroyFolder.Close(); FileError(hwnd, "The new folder dialog could not be initialized."); return;
     }
-    win32::SendDlgItemMessageA(hwndFolder, ID_FILE_NAME, win32::EM_LIMITTEXT, PATH_MAX - 1, 0);
+    win32::SendDlgItemMessageA(hwndFolder, ID_FILE_NAME, win32::EM_LIMITTEXT, win32::files::cchPathBuffer - 1, 0);
     win32::SendMessageA(hwndFolder, win32::WM_INITDIALOG, 0, reinterpret_cast<LPARAM>(szName));
     hwndFocus = win32::GetFocus(); fDisabled = 1; win32::EnableWindow(hwnd, 0);
     win32::ShowWindow(hwndFolder, win32::SW_SHOW); win32::SetFocus(win32::GetDlgItem(hwndFolder, ID_FILE_NAME));
@@ -357,7 +356,7 @@ static void NewFileFolder(HWND hwnd, COMPATFILEDIALOG *lp) {
 static INT_PTR  FileDialogProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     COMPATFILEDIALOG *lp = reinterpret_cast<COMPATFILEDIALOG *>(win32::GetWindowLongPtrA(hwnd, win32::DWLP_USER));
     LRESULT i, data;
-    char szPath[PATH_MAX];
+    char szPath[win32::files::cchPathBuffer];
     const char *pszHome;
     if (msg == win32::WM_GETMINMAXINFO) {
         (reinterpret_cast<MINMAXINFO *>(l))->ptMinTrackSize = POINT{420, 320}; return 1;
@@ -423,7 +422,7 @@ static HWND HwndFileControl(HWND hwnd, LPCSTR pszClass, LPCSTR pszText, DWORD st
 }
 #if defined(STARS_FILE_DIALOG_PORTAL) || defined(STARS_FILE_DIALOG_COCOA) || defined(STARS_FILE_DIALOG_WINDOWS)
 static void RememberFileSelection(COMPATFILEDIALOG *lp, LPCSTR pszPath, char *pszName) {
-    char szParent[PATH_MAX], szReal[PATH_MAX], *pch;
+    char szParent[win32::files::cchPathBuffer], szReal[win32::files::cchPathBuffer], *pch;
     std::optional<NATIVEFILEINFO> st;
     std::size_t ichSlash;
     /* A validation error or declined overwrite must not reset navigation. */
@@ -435,7 +434,7 @@ static void RememberFileSelection(COMPATFILEDIALOG *lp, LPCSTR pszPath, char *ps
     ichSlash = std::string_view{szParent}.rfind('/');
     if (ichSlash == std::string_view::npos) return;
     pch = szParent + ichSlash;
-    SDL_strlcpy(pszName, pch + 1, PATH_MAX);
+    SDL_strlcpy(pszName, pch + 1, win32::files::cchPathBuffer);
     if (pch == szParent) pch[1] = 0; else *pch = 0;
     if (CchCanonicalNativePath(szParent, std::span{szReal}) && (st = IGetNativeFileInfo(szReal, NATIVELINKMODE::follow)).has_value() && st->fDirectory) CchCopyUtf8(std::span{lp->szDir}, szReal);
 }
@@ -443,7 +442,7 @@ static void RememberFileSelection(COMPATFILEDIALOG *lp, LPCSTR pszPath, char *ps
 static win32::files::FILESELECTIONRESULT SelectFileCore(HWND hwndOwner, win32::files::FILESELECTIONREQUEST request) {
     COMPATFILEDIALOG dlg = {};
     HWND hwnd = nullptr, hwndRoot = nullptr, hwndFocus = nullptr;
-    char szInitial[PATH_MAX], szCwd[PATH_MAX], szPath[PATH_MAX], *pch;
+    char szInitial[win32::files::cchPathBuffer], szCwd[win32::files::cchPathBuffer], szPath[win32::files::cchPathBuffer], *pch;
     std::size_t ichSlash;
     RECT rc, work;
     win32::MSG msg;
@@ -575,12 +574,12 @@ static win32::files::FILESELECTIONRESULT SelectFileCore(HWND hwndOwner, win32::f
         !HwndFileControl(hwnd, "Button", "Cancel", win32::WS_TABSTOP, cx - 96, cy - 58, 80, 28, win32::IDCANCEL)) {
         dlg.dwError = win32::CDERR_MEMALLOCFAILURE; goto restore;
     }
-    win32::SendDlgItemMessageA(hwnd, ID_FILE_NAME, win32::EM_LIMITTEXT, PATH_MAX - 1, 0);
+    win32::SendDlgItemMessageA(hwnd, ID_FILE_NAME, win32::EM_LIMITTEXT, win32::files::cchPathBuffer - 1, 0);
     for (i = 0; i < dlg.cFilter; i++) win32::SendDlgItemMessageA(hwnd, ID_FILE_FILTER, win32::CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(request.rgFilters[static_cast<std::size_t>(i)].szName.c_str()));
     if (dlg.cFilter) win32::SendDlgItemMessageA(hwnd, ID_FILE_FILTER, win32::CB_SETCURSEL, dlg.iFilter, 0);
     win32::SendMessageA(hwnd, win32::WM_INITDIALOG, 0, reinterpret_cast<LPARAM>(&dlg));
     win32::EnableWindow(win32::GetDlgItem(hwnd, ID_FILE_BACK), 0);
-    win32::SendDlgItemMessageA(hwnd, ID_FILE_PATH, win32::EM_LIMITTEXT, PATH_MAX - 1, 0);
+    win32::SendDlgItemMessageA(hwnd, ID_FILE_PATH, win32::EM_LIMITTEXT, win32::files::cchPathBuffer - 1, 0);
     LayoutFileDialog(hwnd);
     if (!FRefreshFiles(hwnd, &dlg)) goto restore;
     win32::ShowWindow(hwnd, win32::SW_SHOW); win32::SetFocus(win32::GetDlgItem(hwnd, ID_FILE_NAME));

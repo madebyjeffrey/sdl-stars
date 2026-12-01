@@ -47,13 +47,9 @@ template<class T> int StoreCount(const NATIVEFORMATARG &arg, int cch) {
     const auto *count = std::get_if<NATIVEFORMATARG::COUNT>(&arg.value);
     const auto *pp = count ? std::get_if<T *>(count) : nullptr;
     if (!pp || !*pp) return InvalidFormat();
-    // Use a read-only CRT format: fortified runtimes reject %n in writable
-    // format storage. The typed destination has already been validated.
-    if constexpr (std::is_same_v<T, signed char>) return std::snprintf(nullptr, 0, "%*s%hhn", cch, "", *pp) < 0 ? -1 : 0;
-    else if constexpr (std::is_same_v<T, short>) return std::snprintf(nullptr, 0, "%*s%hn", cch, "", *pp) < 0 ? -1 : 0;
-    else if constexpr (std::is_same_v<T, int>) return std::snprintf(nullptr, 0, "%*s%n", cch, "", *pp) < 0 ? -1 : 0;
-    else if constexpr (std::is_same_v<T, long>) return std::snprintf(nullptr, 0, "%*s%ln", cch, "", *pp) < 0 ? -1 : 0;
-    else return std::snprintf(nullptr, 0, "%*s%lln", cch, "", *pp) < 0 ? -1 : 0;
+    // The destination is already typed and validated. Some CRTs disable %n.
+    **pp = static_cast<T>(cch);
+    return 0;
 }
 int CchCount(const NATIVEFORMATARG &arg, LENGTH mdLength, int cch) {
     switch (mdLength) {

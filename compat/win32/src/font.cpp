@@ -32,7 +32,6 @@ import stars.foundation;
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
-#include <strings.h>
 
 struct COMPATGLYPH {
     NATIVEARRAYOWNER<BYTE, std::free> rgb;
@@ -96,12 +95,19 @@ static COMPATGLYPH *LpGlyph(COMPATFONT *lpfont, BYTE ch) {
 
 static bool FFontConfig(void) {
     if (lpConfig) return 1;
+#ifdef _WIN32
+    // A portable static build has no DLL-relative fonts.conf. Fontconfig's
+    // fallback configuration can still find the installed Windows fonts.
+    lpConfig.reset(FcInitLoadConfigAndFonts());
+    return bool(lpConfig);
+#else
     lpConfig.reset(FcConfigCreate());
     if (!lpConfig || !FcConfigParseAndLoad(lpConfig.get(), nullptr, FcTrue) || !FcConfigBuildFonts(lpConfig.get())) {
         lpConfig.reset();
         return 0;
     }
     return 1;
+#endif
 }
 
 static void SetCompatFontDefaults(FcPattern *lppattern) {
@@ -226,10 +232,10 @@ static COMPATFONT *LpNewFontRaster(const LOGFONTA *lplf, int cMax) {
         szFamily[ichStyle] = 0; szFamilyView = szFamilyView.substr(0, ichStyle); fItalic = 1;
     }
     i = -1;
-    if (!*szFamily || !strcasecmp(szFamily, "Arial") || !strcasecmp(szFamily, "Liberation Sans") ||
-        !strcasecmp(szFamily, "sans-serif") || !strcasecmp(szFamily, "Tahoma") || !strcasecmp(szFamily, "MS Sans Serif")) i = 0;
-    else if (!strcasecmp(szFamily, "Times New Roman") || !strcasecmp(szFamily, "Liberation Serif") || !strcasecmp(szFamily, "serif")) i = 4;
-    else if (!strcasecmp(szFamily, "Courier New") || !strcasecmp(szFamily, "Liberation Mono") || !strcasecmp(szFamily, "monospace")) i = 8;
+    if (!*szFamily || !win32::lstrcmpiA(szFamily, "Arial") || !win32::lstrcmpiA(szFamily, "Liberation Sans") ||
+        !win32::lstrcmpiA(szFamily, "sans-serif") || !win32::lstrcmpiA(szFamily, "Tahoma") || !win32::lstrcmpiA(szFamily, "MS Sans Serif")) i = 0;
+    else if (!win32::lstrcmpiA(szFamily, "Times New Roman") || !win32::lstrcmpiA(szFamily, "Liberation Serif") || !win32::lstrcmpiA(szFamily, "serif")) i = 4;
+    else if (!win32::lstrcmpiA(szFamily, "Courier New") || !win32::lstrcmpiA(szFamily, "Liberation Mono") || !win32::lstrcmpiA(szFamily, "monospace")) i = 8;
     if (i >= 0) {
         i += (fBold ? 1 : 0) + (fItalic ? 2 : 0);
         iFaceError = FT_New_Memory_Face(lpfont->library.get(), rgCompatFontData[i].rgb, static_cast<FT_Long>(rgCompatFontData[i].cb), 0, &face);

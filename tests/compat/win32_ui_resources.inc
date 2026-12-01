@@ -171,7 +171,7 @@ int main(void) {
     CHECK(TranslateAcceleratorA(hwnd, hmenuaccel, &msg) && cCommand == cBefore);
     CHECK(ReleaseCapture());
     ShowWindow(hwnd, SW_SHOWMINIMIZED);
-#ifndef _WIN32
+#ifdef STARS_UI_SDL
     // The dummy SDL driver has no native minimization; exercise logical state.
     if (!IsIconic(hwnd)) CompatWindowState(hwnd, SW_SHOWMINIMIZED, 0);
 #endif
@@ -181,7 +181,7 @@ int main(void) {
     CHECK(cInit == 1 && cPopup == 1);
     CHECK(TestTranslate(hwnd, hmain, 0, WM_KEYDOWN, VK_F12, IDM_DEBUG_GEN_10_TURNS) == 0);
     ShowWindow(hwnd, SW_RESTORE);
-#ifndef _WIN32
+#ifdef STARS_UI_SDL
     if (IsIconic(hwnd)) CompatWindowState(hwnd, SW_SHOWNORMAL, 0);
 #endif
     fDestroyInit = 1;

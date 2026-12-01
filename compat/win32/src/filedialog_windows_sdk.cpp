@@ -19,9 +19,7 @@ WINDOWSCHOOSERIOSCOPE::~WINDOWSCHOOSERIOSCOPE() noexcept { lpIO = lpPrev; }
 #include <string>
 #include <string_view>
 #include <vector>
-#include <windows.h>
-#include <commdlg.h>
-#include "filedialog_windows_bridge.h"
+#include "filedialog_windows_sdk.h"
 #include "../../../src/platform/errors.h"
 
 struct WINDOWSCHOOSER {
@@ -67,6 +65,12 @@ static UINT_PTR CALLBACK ChooserHook(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
 win32::files::FILESELECTIONRESULT IChooseWindowsFile(
     void *lpWindow, const win32::files::FILESELECTIONREQUEST &request,
     const win32::files::FILESELECTIONPUMP &pfnPump) {
+    return IChooseWindowsFileWithSdk(lpWindow, request, pfnPump, {GetOpenFileNameW, GetSaveFileNameW, CommDlgExtendedError});
+}
+
+win32::files::FILESELECTIONRESULT IChooseWindowsFileWithSdk(
+    void *lpWindow, const win32::files::FILESELECTIONREQUEST &request,
+    const win32::files::FILESELECTIONPUMP &pfnPump, const WINDOWSCHOOSERSDK &sdk) {
     try {
     OPENFILENAMEW of = {};
     WINDOWSCHOOSER chooser = {pfnPump, false};
@@ -110,8 +114,8 @@ win32::files::FILESELECTIONRESULT IChooseWindowsFile(
         of.Flags |= OFN_ENABLEHOOK;
         of.lpfnHook = ChooserHook; of.lCustData = reinterpret_cast<LPARAM>(&chooser);
     }
-    fSelected = request.mode == win32::files::FILESELECTIONMODE::save ? GetSaveFileNameW(&of) : GetOpenFileNameW(&of);
-    dwError = fSelected ? 0 : CommDlgExtendedError();
+    fSelected = request.mode == win32::files::FILESELECTIONMODE::save ? sdk.pfnGetSaveFileNameW(&of) : sdk.pfnGetOpenFileNameW(&of);
+    dwError = fSelected ? 0 : sdk.pfnCommDlgExtendedError();
     /* Open dialogs can change CWD despite OFN_NOCHANGEDIR. */
     if (!SetCurrentDirectoryW(rgwszCwd.data())) goto done;
     if (chooser.fStopped || !fSelected) {
@@ -119,7 +123,7 @@ win32::files::FILESELECTIONRESULT IChooseWindowsFile(
         goto done;
     }
     cb = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, rgwszFile.data(), -1, nullptr, 0, nullptr, nullptr);
-    if (cb == 0 || static_cast<std::size_t>(cb) > PATH_MAX) goto done;
+    if (cb == 0 || static_cast<std::size_t>(cb) > win32::files::cchPathBuffer) goto done;
     selected.szPath.resize(static_cast<std::size_t>(cb));
     if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, rgwszFile.data(), -1, selected.szPath.data(), cb, nullptr, nullptr)) goto done;
     selected.szPath.resize(static_cast<std::size_t>(cb - 1));

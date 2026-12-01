@@ -24,7 +24,6 @@ import stars.win32;
 #include <limits>
 #include <sys/stat.h>
 #include <string_view>
-#include <unistd.h>
 
 static thread_local decltype(&CbReadNativeFile) pfnReadFile = CbReadNativeFile;
 COMPATFILEREADSCOPE::COMPATFILEREADSCOPE(decltype(&CbReadNativeFile) pfnRead) noexcept : pfnPrev(pfnReadFile) { pfnReadFile = pfnRead; }
@@ -62,7 +61,7 @@ static DWORD DwFileError(void) {
 }
 
 HFILE win32::OpenFile(LPCSTR pszFile, LPOFSTRUCT lpof, UINT flags) {
-    char szPath[PATH_MAX], szCwd[PATH_MAX];
+    char szPath[win32::files::cchPathBuffer], szCwd[win32::files::cchPathBuffer];
     std::string_view szFile, szPathView;
     COMPATFILE *lp, *lpNew = nullptr;
     std::optional<NATIVEFILEINFO> st;
@@ -189,7 +188,7 @@ LONG win32::_llseek(HFILE hf, LONG offset, int origin) {
 
 UINT win32::_lread(HFILE hf, LPVOID rgb, UINT cb) {
     COMPATFILE *lp;
-    ssize_t cbRead = -1;
+    UINT cbRead = static_cast<UINT>(-1);
     std::optional<std::size_t> cbNative;
 
     std::unique_lock lockFiles(fFileLock); lp = LpFile(hf);
@@ -198,17 +197,17 @@ UINT win32::_lread(HFILE hf, LPVOID rgb, UINT cb) {
         else if (!rgb && cb != 0) win32::SetLastError(win32::ERROR_INVALID_PARAMETER);
         else {
             do { cbNative = pfnReadFile(lp->pf, std::span{static_cast<std::byte *>(rgb), static_cast<std::size_t>(cb)}); } while (!cbNative && errno == EINTR);
-            if (cbNative) cbRead = static_cast<ssize_t>(*cbNative);
+            if (cbNative) cbRead = static_cast<UINT>(*cbNative);
             else win32::SetLastError(DwFileError());
         }
     }
     lockFiles.unlock();
-    return static_cast<UINT>(cbRead);
+    return cbRead;
 }
 
 UINT win32::_lwrite(HFILE hf, LPCCH rgb, UINT cb) {
     COMPATFILE *lp;
-    ssize_t cbWrite = -1;
+    UINT cbWrite = static_cast<UINT>(-1);
     std::optional<std::size_t> cbNative;
     std::optional<std::int64_t> pos;
 
@@ -222,12 +221,12 @@ UINT win32::_lwrite(HFILE hf, LPCCH rgb, UINT cb) {
             else win32::SetLastError(DwFileError());
         } else {
             do { cbNative = CbWriteNativeFile(lp->pf, std::as_bytes(std::span{rgb, static_cast<std::size_t>(cb)})); } while (!cbNative && errno == EINTR);
-            if (cbNative) cbWrite = static_cast<ssize_t>(*cbNative);
+            if (cbNative) cbWrite = static_cast<UINT>(*cbNative);
             else win32::SetLastError(DwFileError());
         }
     }
     lockFiles.unlock();
-    return static_cast<UINT>(cbWrite);
+    return cbWrite;
 }
 
 DWORD win32::GetFileSize(HANDLE h, LPDWORD lpdwHigh) {

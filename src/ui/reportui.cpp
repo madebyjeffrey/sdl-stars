@@ -470,7 +470,7 @@ NoHdrDraw:
 INT_PTR  ScoreXDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     APPSESSION &app = AppCompatCallbackContext();
 
-    std::int16_t     i;
+    std::int16_t     i = 0;
     RECT        rc;
     HDC         hdc;
     PAINTSTRUCT ps;

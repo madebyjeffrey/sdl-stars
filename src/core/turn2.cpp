@@ -1823,7 +1823,7 @@ std::string CreateBackupDir(APPSESSION &app) {
     std::size_t ich;
     char szT[32];
 
-    ich = szBackup.rfind(chDirSep);
+    ich = szBackup.find_last_of(szDirSeps);
     szBackup.resize(ich == std::string::npos ? 0 : ich + 1);
     if (app.state.vcBackupDirs <= 1) {
         szBackup += "backup";
