@@ -2223,7 +2223,7 @@ void EnsureAiStarbaseDesigns(APPSESSION &app) {
     return;
 }
 
-void EnsureMacintiStarbaseDesigns(APPSESSION &app, std::span<std::uint8_t, 4> rgSB) {
+void EnsureMacintiStarbaseDesigns(APPSESSION &app, std::span<std::uint8_t, 10> rgSB) {
     std::int16_t k;
     std::int16_t iOld;
     std::int16_t cAge;

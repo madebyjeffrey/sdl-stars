@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- The Macinti AI uses all ten starbase recycle slots without tripping span
+  bounds checks during turn generation.
+
 - A game status change preserves the text and recipient of a message being
   composed.
 

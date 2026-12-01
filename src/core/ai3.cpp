@@ -194,7 +194,7 @@ void DoMacintiAiTurn(APPSESSION &app, std::span<PROD, 64> rgprod) {
         SplitOutShdefs(app, rgSplitShdef);
     }
     EnsureMacintiShdefs(app);
-    EnsureMacintiStarbaseDesigns(app, std::span{rgRecycleSBShdef}.first<4>());
+    EnsureMacintiStarbaseDesigns(app, std::span{rgRecycleSBShdef});
     app.state.vAiMacRecycleSB = rgRecycleSBShdef;
     colonizerBuild = FShouldWeBuildColonizers(app);
     fShouldColonize = colonizerBuild.fShouldBuild;

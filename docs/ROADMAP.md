@@ -939,6 +939,10 @@ and order helpers as fixes need them.
 
 ### 5.2 Confirmed in code: test, then fix
 
+`EnsureMacintiStarbaseDesigns` now receives the full ten-slot recycle table.
+The 80-turn host CLI workflow exercises the slots that bounds-checked builds
+previously rejected.
+
 | Bug | Mechanism | Test | Status |
 | --- | --- | --- | --- |
 | Cybertron starbase defenders | `ai4.c` `DoCyberAiTurn`: after `CheckAiShdefStatus(14, 15, …, &iLatestSBDefender, …)` the recycle clear tests and clears `iLatestDestroyer` again | turn | fixed (`test_ai4.c`) |
