@@ -378,6 +378,11 @@ basename. Extension capacity is reserved before rotation. Tests exercise the
 branches. File-operation order, unsubmitted-turn copy behavior, saved widths and
 generated turn contents remain unchanged; no native checkpoint moved.
 
+On Windows, `FGenerateTurn` and `CreateBackupDir` now split both slash styles
+when locating a game's backup directory and basename. `SetSzWorkFromDt` uses
+the same separators so it preserves dots in parent directories. The batch
+campaign verifies backups and private turns for both games in the roster.
+
 ## Failed file-size queries masquerade as byte counts — fixed on develop
 
 `file.cpp`, `FLoadGame`: the EOF check compared `CbFileSize` and `LSeekFile`

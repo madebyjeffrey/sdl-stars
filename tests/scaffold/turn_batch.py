@@ -17,7 +17,7 @@ def play(host, desktop, work):
         root = work / program
         root.mkdir()
         games = []
-        for label in ("spring", "winter"):
+        for label in ("spring.v1", "winter"):
             game = root / label
             opening = starting_game(host, game)
             for r in opening["segments"][-1]["records"]:
@@ -31,6 +31,7 @@ def play(host, desktop, work):
                 path.name + "/game.hst" for path in games).encode())
             execute(binary, root, f"--save-format={fmt}", "-S12345", "-B", listing.name, expected=1)
             for game in games:
+                assert any(game.glob("backup*/game.hst")), game
                 for suffix, player in (("hst", -1), ("m1", 0), ("m2", 1)):
                     header = year(host, game, "game." + suffix)
                     assert (header["turn"], header["player"]) == (number, player)

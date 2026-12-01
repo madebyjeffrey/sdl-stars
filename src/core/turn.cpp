@@ -281,7 +281,7 @@ static std::int16_t FGenerateTurnContents(APPSESSION &app) {
             szT = TurnIO().pfnCreateBackupDir(app);
             szCur = app.state.szBase;
             cchCur = szCur.size();
-            ich = szCur.rfind(chDirSep);
+            ich = szCur.find_last_of(szDirSeps);
             szT.append(szCur, ich == std::string::npos ? 0 : ich + 1);
             cchBak = szT.size();
             // A fitting basename can still exceed the old arrays after backup/extension joins.

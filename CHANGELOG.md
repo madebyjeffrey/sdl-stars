@@ -9,6 +9,9 @@ produce different results from a 2.6j host for the same turn.
 - Windows x64 builds require Visual Studio's bundled Clang 22 or newer.
   The Windows release and test workflows use the same compiler and SDK.
 
+- Windows turn generation accepts forward slashes in game paths and writes
+  backups beside each game, including games stored in dotted directories.
+
 - Native formatting writes validated `%n` counts directly, so Windows
   builds can format text without triggering the CRT's invalid-parameter handler.
 

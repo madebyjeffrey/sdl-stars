@@ -30,13 +30,15 @@ int     ReplaceNativeFile(std::string_view pszOld, std::string_view pszNew);
 int     RenameNativeFile(std::string_view pszOld, std::string_view pszNew);
 NATIVEFILE *PfOpenNativeFile(std::string_view psz, NATIVEFILEMODE mode);
 
-// File names: the directory separator.
+// Preferred separator for joining paths and accepted separators for splitting them.
 #ifdef _WIN32
 inline constexpr char chDirSep = '\\';
 inline constexpr char szDirSep[] = "\\";
+inline constexpr char szDirSeps[] = "/\\";
 #else
 inline constexpr char chDirSep = '/';
 inline constexpr char szDirSep[] = "/";
+inline constexpr char szDirSeps[] = "/";
 #endif
 
 

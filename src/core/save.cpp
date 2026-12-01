@@ -994,8 +994,8 @@ void SetSzWorkFromDt(APPSESSION &app, DtFileType dt, std::int16_t iPlayer) {
 
     pchDot = std::strrchr(app.state.szBase, 46);
     if (pchDot) {
-        pchSlash = std::strrchr(app.state.szBase, chDirSep);
-        if (!pchSlash || pchSlash < pchDot) {
+        pchSlash = std::strpbrk(pchDot + 1, szDirSeps);
+        if (!pchSlash) {
             *pchDot = 0;
         }
     }
