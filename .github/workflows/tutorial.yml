@@ -35,15 +35,30 @@ jobs:
             libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
             libvulkan-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
             libasound2-dev libpulse-dev libpipewire-0.3-dev \
-            xvfb xauth openbox x11-utils
+            dbus-daemon python3-dbus python3-gi xvfb xauth openbox x11-utils
+      - name: Build SDL debug and test executables
+        id: build
+        run: |
+          cmake --preset sdl-debug -DPython3_EXECUTABLE=/usr/bin/python3
+          cmake --build --preset sdl-debug --parallel 2 -- -k 0
       - name: Run bounded SDL tutorial checkpoints
-        run: make tutorial
+        run: |
+          ctest --test-dir dist/sdl-debug -R '^win32_native_tutorial_.*dummy$' \
+            --no-tests=error --output-on-failure --output-junit tutorial.xml
+      - name: Run Linux desktop workflow checks
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          ctest --test-dir dist/sdl-debug \
+            -R '^(win32_fileportal(_x11)?|win32_fileworkflow|win32_client_fileworkflow_dummy|ui_harness_(orders_export_recovery|exchange(_auto_host|_inbox|_second_year|_stale_year)?))$' \
+            --no-tests=error --output-on-failure --output-junit desktop.xml
       - name: Retain diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tutorial-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            dist/sdl-debug/tutorial.xml
+            dist/sdl-debug/desktop.xml
             dist/sdl-debug/test-client/tutorial-dummy/
             dist/sdl-debug/test-client/tutorial-*-dummy/
           if-no-files-found: warn

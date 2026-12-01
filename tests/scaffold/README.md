@@ -36,7 +36,7 @@ The campaigns and replay also run under `make test-workflows` and the external-w
 make test-turn-endurance ENDURANCE_OUT=dist/scaffold/endurance-run
 ```
 
-In GitHub Actions, choose **Stars native regression → Run workflow** and enable the 2,000-turn option. The three campaigns and the parity check run as independent jobs and upload their results.
+The nightly **Stars Linux campaigns** workflow includes all three 2,000-turn campaigns and the parity check. To run it on demand, select a branch in **Actions → Stars Linux campaigns → Run workflow**. The run uploads its test report and log. See the [campaign guide](../campaigns/README.md#github-actions).
 
 The [universe definition](fixtures/endurance/game.def) uses sixteen checksummed race files. All ten primary traits appear. The six repeated primary traits have different growth rates. The first seat uses a race file because the game's definition reader requires one there. The native race unit case `sixteen distinct computer race designs round-trip for the endurance campaign` checks the advantage points and writes the designs under its working directory's `work/endurance_races`. The allied setup applies the Friend declarations to the opening host and player saves through the native JSON converter and checks the saved stances. The optional `--mode allied --easy-packets` variant changes just the Packet Physics controller's difficulty from Tough to Easy. The stewardship setup uses its Easy opening before assigning the housekeeping controllers.
 
