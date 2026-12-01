@@ -9,7 +9,7 @@ from pathlib import Path
 def generate(root, output):
     definitions = dict(re.findall(r'^#define\s+(\w+)\s+(\d+)\s*$', (root / 'res/resource.h').read_text(), re.M))
     resources = []
-    for line in (root / 'res/stars.rc').read_text().splitlines():
+    for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines():
         if not re.search(r'\bBITMAP\b', line):
             continue
         match = re.fullmatch(r'\s*(\w+)\s+BITMAP\s+"([^"]+)"\s*', line)

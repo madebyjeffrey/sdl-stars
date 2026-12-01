@@ -18,7 +18,7 @@ def compile_resources(root):
     constant_pattern = r'^inline constexpr auto (\w+) = (?:(?:[A-Z0-9_]+\(|std::(?:u?int(?:8|16|32|64)_t)\{))?((?:0x[0-9a-fA-F]+|\d+))(?:\)|\})?;'
     for name, value in re.findall(constant_pattern, constants, re.M):
         definitions.setdefault(name, value)
-    lines = [line.strip() for line in (root / 'res/stars.rc').read_text().splitlines()]
+    lines = [line.strip() for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines()]
     resources = []
 
     def number(value):

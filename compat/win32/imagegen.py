@@ -10,7 +10,7 @@ def generate(root, output):
     definitions = dict(re.findall(r'^#define\s+(\w+)\s+(\d+)\s*$', (root / 'res/resource.h').read_text(), re.M))
     resources, images = [], []
     counts = {1: 0, 2: 0}
-    for line in (root / 'res/stars.rc').read_text().splitlines():
+    for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines():
         match = re.fullmatch(r'\s*(\w+)\s+(ICON|CURSOR)\s+"([^"]+)"\s*', line)
         if not match:
             continue
