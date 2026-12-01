@@ -20,7 +20,7 @@ for the Zensical build and GitHub Pages publishing workflow.
 
 Run the commands below from the repository root. All builds need C11 and C++20 compilers,
 CMake 3.28 or newer, Ninja 1.11 or newer, and Python 3.12 or newer with pip and venv support.
-Linux and macOS builds require LLVM Clang 20+ with matching `clang-scan-deps`.
+Linux and macOS builds require LLVM Clang 22+ with matching `clang-scan-deps`.
 Windows uses UCRT64 Clang and its matching dependency scanner.
 CMake creates a build-local Python environment and installs the pinned Python
 dependencies on the first configure. Desktop builds also need
@@ -63,7 +63,8 @@ and portable installs. `mingw-debug` / `mingw-release` are legacy SDL preset ali
 Use Clang for C and C++. Fresh CMake builds select `clang` and `clang++`
 from `PATH`. Set `CC` and `CXX` when using versioned Clang binaries.
 
-On Ubuntu 24.04 / Pop!_OS, install the build and test dependencies:
+On Ubuntu 24.04 / Pop!_OS, add the [LLVM 22 apt repository](https://apt.llvm.org/)
+for Ubuntu Noble, then install the build and test dependencies.
 
 Use Python 3.12 or newer with pip and venv support. Ubuntu 24.04's system
 Python meets the version requirement; install `python3-pip` and `python3-venv`
@@ -72,7 +73,7 @@ PyYAML automatically.
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential clang-20 clang-tools-20 cmake ninja-build git pkg-config \
+sudo apt install -y build-essential clang-22 clang-tools-22 cmake ninja-build git pkg-config \
   python3 python3-pip python3-venv libfreetype-dev libfontconfig1-dev \
   zlib1g-dev libwmf-bin \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
@@ -81,7 +82,7 @@ sudo apt install -y build-essential clang-20 clang-tools-20 cmake ninja-build gi
   libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
   libvulkan-dev vulkan-tools libdbus-1-dev libibus-1.0-dev libudev-dev \
   libasound2-dev libpulse-dev libpipewire-0.3-dev xvfb xauth openbox x11-utils
-export CC=clang-20 CXX=clang++-20
+export CC=clang-22 CXX=clang++-22
 cmake --preset sdl-debug
 cmake --build --preset sdl-debug
 ./dist/sdl-debug/bin/stars-sdl

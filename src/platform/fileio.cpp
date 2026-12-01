@@ -5,10 +5,7 @@
 #include <string_view>
 #include <type_traits>
 #include <variant>
-import stars.filesystem;
 #include <atomic>
-import stars.encoding;
-
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -44,6 +41,8 @@ import stars.encoding;
 #include <sys/file.h>
 #include <unistd.h>
 #endif
+
+import stars.filesystem;
 
 namespace fs = std::filesystem;
 

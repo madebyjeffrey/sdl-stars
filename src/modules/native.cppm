@@ -21,6 +21,8 @@ module;
 #include "../../src/platform/ui_values.h"
 #include "../../src/platform/errors.h"
 #include "../../src/platform/callbackcontext.h"
+#include "../../src/platform/encoding.h"
+#include "../../src/platform/value.h"
 #include "../../src/platform/fileio.h"
 #include "../../src/platform/filesession.h"
 #include "../../src/platform/filesystem.h"
