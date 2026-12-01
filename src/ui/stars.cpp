@@ -75,6 +75,11 @@ static int IStarsMain(APPSESSION &app, HINSTANCE hInstance, HINSTANCE hPrevInsta
                 win32::TranslateMessage(&msg);
                 ui::DispatchMessage(&msg);
             }
+        } else if (app.state.gd.fSendMsgMode && msg.hwnd && msg.hwnd == app.lpui->hwndMsgEdit &&
+                   msg.message == win32::WM_KEYDOWN && msg.wParam == 'A' &&
+                   (win32::GetKeyState(win32::VK_CONTROL) & 0x8000) && !(win32::GetKeyState(win32::VK_SHIFT) & 0x8000)) {
+            // The frame's Save and Submit accelerator would consume the edit's select-all.
+            ui::DispatchMessage(&msg);
         } else if (win32::IsIconic(app.lpui->hwndFrame) != 0 || ui::TranslateAccelerator(app.lpui->hwndFrame, app.lpui->hAccel, &msg) == 0) {
             win32::TranslateMessage(&msg);
             if (((msg.message != win32::WM_KEYDOWN && msg.message != win32::WM_KEYUP) || !FHandleKey(app, msg.hwnd, msg.message, msg.wParam, msg.lParam)) &&
