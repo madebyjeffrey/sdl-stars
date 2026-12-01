@@ -8,7 +8,15 @@ import stars.win32;
 #ifdef STARS_UI_SDL
 import stars.native;
 #else
+#ifdef __clang__
+// The frozen C header predates strict prototypes (DwTickCount()).
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wstrict-prototypes"
+#endif
 #include "../reference/cpp-a/native.h"
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 #endif
 #include <stdio.h>
 
