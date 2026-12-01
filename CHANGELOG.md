@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Regression trace launches use native paths on Windows and Wine paths when the executable runs under Wine.
+
 - The mine-laying waypoint message uses a defined text color.
 
 - Empty gauges return zero using a defined scale flag.

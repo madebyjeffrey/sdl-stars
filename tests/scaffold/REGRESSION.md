@@ -295,7 +295,8 @@ place the divergence in that AI's decisions.
 Configure a separate build with `-DSTARS_TEST_TRACE=ON` and prepare a native run
 from it. The linker wraps `Random` and `PctPlanetCapacity`
 (`tests/scaffold/regression_trace.cpp`). The trace build behaves identically.
-With `--trace`, `crossfeed` and `bisect` set `STARS_TRACE` and write
+With `--trace`, `crossfeed` and `bisect` set `STARS_TRACE` using a path
+for the selected launcher and write
 `trace.log` beside the output. Each `Random` line records the turn, player, AI flag,
 range, result, caller address, and RNG seeds before the draw. Seeds allow replaying
 the stream at any offset. `trace` resolves caller addresses to source lines:
