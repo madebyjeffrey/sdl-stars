@@ -110,7 +110,7 @@ target_include_directories(stars_format PUBLIC "${PROJECT_SOURCE_DIR}/src/platfo
 target_link_libraries(stars_format PRIVATE stars_sanitizers)
 target_compile_options(stars_format PRIVATE -Wall -Wextra -Werror)
 add_library(stars_encoding STATIC src/platform/encoding.cpp)
-target_compile_options(stars_encoding INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-iquote ${CMAKE_CURRENT_SOURCE_DIR}/src/platform>")
+target_compile_options(stars_encoding INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}/src/platform>")
 target_link_libraries(stars_encoding PRIVATE stars_sanitizers)
 target_compile_options(stars_encoding PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(stars_format PRIVATE stars_encoding)
@@ -313,7 +313,7 @@ target_sources(stars_core PRIVATE
 # is the game's string table, and glibc's <string.h> includes the system
 # <strings.h>. The resource compiler takes them as include directories.
 foreach(STARS_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/core" "${CMAKE_CURRENT_SOURCE_DIR}/src/platform" "${STARS_GENERATED_DIR}")
-    target_compile_options(stars_game_headers INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-iquote ${STARS_INCLUDE_DIR}>")
+    target_compile_options(stars_game_headers INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:-iquote${STARS_INCLUDE_DIR}>")
     target_include_directories(stars_game_headers INTERFACE "$<$<COMPILE_LANGUAGE:RC>:${STARS_INCLUDE_DIR}>")
 endforeach()
 
@@ -321,7 +321,7 @@ endforeach()
 add_library(stars_resource_headers INTERFACE)
 add_dependencies(stars_resource_headers stars_version)
 foreach(STARS_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/res" "${STARS_GENERATED_DIR}")
-    target_compile_options(stars_resource_headers INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-iquote ${STARS_INCLUDE_DIR}>")
+    target_compile_options(stars_resource_headers INTERFACE "$<$<COMPILE_LANGUAGE:C,CXX>:-iquote${STARS_INCLUDE_DIR}>")
     target_include_directories(stars_resource_headers INTERFACE "$<$<COMPILE_LANGUAGE:RC>:${STARS_INCLUDE_DIR}>")
 endforeach()
 

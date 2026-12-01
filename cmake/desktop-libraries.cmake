@@ -3,7 +3,7 @@ add_library(stars_ui_headers INTERFACE)
 target_link_libraries(stars_ui_headers INTERFACE stars_game_headers
     stars_resource_headers stars_win32_headers SDL3::SDL3)
 target_compile_options(stars_ui_headers INTERFACE
-    "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-iquote ${PROJECT_SOURCE_DIR}/src/ui>")
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-iquote${PROJECT_SOURCE_DIR}/src/ui>")
 
 
 # Production desktop code is compiled once for the application and its tests.
