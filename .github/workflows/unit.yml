@@ -177,6 +177,31 @@ jobs:
       - name: Build and run unit tests
         run: make test-host
 
+  windows-filefamily:
+    name: Save-family transactions (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pip mingw-w64-ucrt-x86_64-zlib
+      - name: Build and run the filesystem contracts
+        shell: msys2 {0}
+        env:
+          STARS_TEST_TRACE_FILE_FAMILY: '1'
+        run: |
+          cmake --preset windows-sdl-debug -B dist/windows-filefamily -DSTARS_BUILD_SDL_CLIENT=OFF \
+            -DPython3_EXECUTABLE="$(cygpath -m "$MINGW_PREFIX/bin/python.exe")"
+          cmake --build dist/windows-filefamily --target stars-test-filefamily stars-test-fileio --parallel 4
+          ctest --test-dir dist/windows-filefamily --output-on-failure --no-tests=error -R '^test_file(family|io)_contract$'
+
   windows-sdl:
     if: github.event_name == 'workflow_dispatch' && inputs.run_slow_platform_jobs
     runs-on: windows-latest

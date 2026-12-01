@@ -2,11 +2,14 @@
 #include <array>
 #include <cerrno>
 #include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
 #include <set>
+#include <source_location>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -17,9 +20,12 @@ import stars.filesystem;
 namespace fs = std::filesystem;
 namespace {
 std::string Text(const fs::path &path) { return SzFromUtf8(path.u8string()); }
-void        Require(bool f) {
-    if (!f)
+void Require(bool f, const std::source_location &where = std::source_location::current()) {
+    if (!f) {
+        if (std::getenv("STARS_TEST_TRACE_FILE_FAMILY"))
+            std::fprintf(stderr, "save family condition failed at %s:%u (errno %d)\n", where.file_name(), where.line(), errno);
         throw std::runtime_error("game family transaction failed");
+    }
 }
 std::string Fold(std::string sz) {
     for (auto &ch : sz)
@@ -296,6 +302,11 @@ NATIVEFAMILY::NATIVEFAMILY(std::string_view szBase, bool fWrite) noexcept : fWri
             fOwner = true;
         }
     } catch (...) {
+        if (std::getenv("STARS_TEST_TRACE_FILE_FAMILY")) {
+            try { throw; }
+            catch (const std::exception &err) { std::fprintf(stderr, "save family: %s\n", err.what()); }
+            catch (...) { std::fputs("save family: unexpected error\n", stderr); }
+        }
         if (lpState)
             lpState->fFailed = true;
         lpState.reset();
