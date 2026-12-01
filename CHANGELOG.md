@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- The publication file-limit campaign allows more time to build its 700-turn
+  fixture on disk-backed systems (#184).
+
 - The Macinti AI uses all ten starbase recycle slots without tripping span
   bounds checks during turn generation.
 
