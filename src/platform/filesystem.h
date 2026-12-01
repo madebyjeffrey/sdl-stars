@@ -44,6 +44,6 @@ using FNativePathEntryProc = std::function<bool(std::string_view)>;
 // Names are borrowed for each synchronous callback. False stops enumeration
 // successfully; IO/UTF-8 errors return false with errno. Callback exceptions
 // propagate after the directory owner closes. Enumeration order is unchanged.
-bool FNativeEnumerateDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry);
+bool FEnumerateNativeDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry);
 
 #endif

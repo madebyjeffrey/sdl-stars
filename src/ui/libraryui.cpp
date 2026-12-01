@@ -24,6 +24,7 @@ import stars.ui;
 #include <array>
 #include <iterator>
 import stars.core;
+import stars.filesystem;
 import stars.errors;
 import stars.library_storage;
 import stars.win32;
@@ -1676,12 +1677,12 @@ std::int16_t FExportLibraryGame(APPSESSION &app, HWND hwnd, std::string_view psz
         if (!FExportLibraryGame(app, hwnd, pszName, std::string_view(szZipStage))) goto LZipFail;
         cch = CchSnprintf(std::span{szZipGame, sizeof(szZipGame)}, "%s%s%s", szZipStage, szDirSep, szName);
         if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szZipGame) || !FZipLibraryDirectory(szZipGame, szTarget)) goto LZipFail;
-        FNativeEnumerateDirectory(szZipGame, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipGame, pszName); });
+        FEnumerateNativeDirectory(szZipGame, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipGame, pszName); });
         RemoveNativePath(szZipGame);
         RemoveNativePath(szZipStage);
         return 1;
 LZipFail:
-        FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
+        FEnumerateNativeDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
         RemoveNativePath(szZipStage);
         goto LFail;
     }
@@ -1715,7 +1716,7 @@ LZipFail:
     lem.pszTarget = szDestination;
     lem.fBad = 0;
     if (!FNativeEnumerateDirectory(app, szStage, MoveGameExportEntry, &lem) || lem.fBad) {
-        FNativeEnumerateDirectory(szDestination, [&](std::string_view pszName) { return RemoveImportFile(szDestination, pszName); });
+        FEnumerateNativeDirectory(szDestination, [&](std::string_view pszName) { return RemoveImportFile(szDestination, pszName); });
         RemoveNativePath(szDestination);
         goto LStageFail;
     }
@@ -1723,7 +1724,7 @@ LZipFail:
     return 1;
 
 LStageFail:
-    FNativeEnumerateDirectory(szStage, [&](std::string_view pszName) { return RemoveImportFile(szStage, pszName); });
+    FEnumerateNativeDirectory(szStage, [&](std::string_view pszName) { return RemoveImportFile(szStage, pszName); });
     RemoveNativePath(szStage);
 LFail:
     if (win32::IsWindow(hwnd)) AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryGameExportFailed).data(), win32::MB_ICONHAND);
@@ -2155,7 +2156,7 @@ static std::int16_t FImportLocalGame(APPSESSION &app, HWND hwnd, std::string_vie
         if (!FCreateLibraryZipStage(app, std::span{szZipStage}, "zip-importing")) return 0;
         iZipResult = FUnzipLibraryArchive(szSource, szZipStage);
         if (iZipResult != ZIP_IMPORT_OK) {
-            FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
+            FEnumerateNativeDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
             RemoveNativePath(szZipStage);
             if (iZipResult == ZIP_IMPORT_UNSUPPORTED_NAME) {
                 AlertIO().pfnAlertSz(app, TextIO().pfnCompressed(app, idsLibraryZipNameEncoding).data(), win32::MB_ICONEXCLAMATION);
@@ -2165,7 +2166,7 @@ static std::int16_t FImportLocalGame(APPSESSION &app, HWND hwnd, std::string_vie
             return 0;
         }
         fImported = FImportLocalGame(app, hwnd, szZipStage);
-        FNativeEnumerateDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
+        FEnumerateNativeDirectory(szZipStage, [&](std::string_view pszName) { return RemoveImportTreeEntry(szZipStage, pszName); });
         RemoveNativePath(szZipStage);
         return fImported;
     }

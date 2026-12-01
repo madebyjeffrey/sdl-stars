@@ -100,7 +100,7 @@ void RemoveFilesystemTempTree(std::string_view szPath) noexcept {
     } catch (...) {}
 }
 int CreateNativeDir(std::string_view pszDir) { return ICreateNativeDirectory(pszDir, 0777); }
-bool FNativeEnumerateDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry) {
+bool FEnumerateNativeDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry) {
     std::optional<std::string> szEntry;
     if (!pfnEntry) return false;
     NATIVEDIROWNER directory = PdirNativeOpen(pszDir);

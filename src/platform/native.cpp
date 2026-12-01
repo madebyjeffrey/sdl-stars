@@ -193,5 +193,5 @@ void MakeDir(std::string_view szDir) { ICreateNativeDirectory(szDir, 0777); }
 bool FEnsureNativeDir(std::string_view pszDir) { return FEnsureNativeDirectory(pszDir); }
 bool FNativeEnumerateDirectory(APPSESSION &app, std::string_view pszDir, const FNativeDirectoryEntryProc &pfnEntry) {
     if (!pfnEntry) return false;
-    return ::FNativeEnumerateDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
+    return FEnumerateNativeDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
 }

@@ -136,7 +136,7 @@ bool RemoveImportFile(std::string_view pszRoot, std::string_view pszFile) {
     const int cch = CchSnprintf(std::span{szFile, sizeof(szFile)}, "%s%s%s", pszRoot, szDirSep, pszFile);
     if (cch <= 0 || static_cast<std::size_t>(cch) >= sizeof(szFile)) return false;
     if (FNativeDirectoryExists(szFile)) {
-        FNativeEnumerateDirectory(szFile, [&](std::string_view pszEntry) { return RemoveImportChild(szFile, pszEntry); });
+        FEnumerateNativeDirectory(szFile, [&](std::string_view pszEntry) { return RemoveImportChild(szFile, pszEntry); });
         RemoveNativePath(szFile);
     } else RemoveNativePath(szFile);
     return true;
@@ -150,7 +150,7 @@ bool RemoveImportTreeEntry(std::string_view pszRoot, std::string_view pszFile) {
     if (cchPath <= 0 || static_cast<std::size_t>(cchPath) >= sizeof(szPath) ||
         !(npiPath = FNativePathInfo(szPath))) return false;
     if (npiPath->fDirectory && !npiPath->fLink) {
-        if (!FNativeEnumerateDirectory(szPath, [&](std::string_view pszEntry) { return RemoveImportTreeEntry(szPath, pszEntry); })) return false;
+        if (!FEnumerateNativeDirectory(szPath, [&](std::string_view pszEntry) { return RemoveImportTreeEntry(szPath, pszEntry); })) return false;
     }
     return RemoveNativePath(szPath) == 0;
 }
@@ -192,7 +192,7 @@ std::int16_t RemoveLibraryGameTree(std::string_view pszDirectory) {
     if (npiPath->fDirectory && !npiPath->fLink) {
         lgr.pszDirectory = pszDirectory;
         lgr.fFailed = 0;
-        if (!FNativeEnumerateDirectory(pszDirectory, [&](std::string_view pszName) { return RemoveLibraryGameEntry(&lgr, pszName); }) || lgr.fFailed) return 0;
+        if (!FEnumerateNativeDirectory(pszDirectory, [&](std::string_view pszName) { return RemoveLibraryGameEntry(&lgr, pszName); }) || lgr.fFailed) return 0;
     }
     return RemoveNativePath(pszDirectory) == 0;
 }

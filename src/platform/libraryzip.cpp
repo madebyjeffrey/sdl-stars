@@ -119,7 +119,7 @@ static bool FCollectZipFiles(ZIPFILES *pz, std::string_view pszName) try {
     if (npiPath->fDirectory) {
         /* Game export stages contain only regular files and backup directories. */
         zfChild.pszRoot = szPath;
-        if (!FNativeEnumerateDirectory(szPath, [&](std::string_view pszEntry) { return FCollectZipFiles(&zfChild, pszEntry); }) || zfChild.fBad) pz->fBad = 1;
+        if (!FEnumerateNativeDirectory(szPath, [&](std::string_view pszEntry) { return FCollectZipFiles(&zfChild, pszEntry); }) || zfChild.fBad) pz->fBad = 1;
         for (const std::string &szChild : zfChild.rgpsz) {
             std::string szRelative;
             szRelative.reserve(pszName.size() + szChild.size() + 1);
@@ -192,7 +192,7 @@ std::int16_t FZipLibraryDirectory(std::string_view pszDirectory, std::string_vie
         if (!fOk && fTempCreated) RemoveNativePath(szTemp);
     });
     zf.pszRoot = pszDirectory;
-    if (!FNativeEnumerateDirectory(pszDirectory, [&](std::string_view pszEntry) { return FCollectZipFiles(&zf, pszEntry); }) || zf.fBad || zf.rgpsz.size() > std::numeric_limits<std::uint16_t>::max()) goto done;
+    if (!FEnumerateNativeDirectory(pszDirectory, [&](std::string_view pszEntry) { return FCollectZipFiles(&zf, pszEntry); }) || zf.fBad || zf.rgpsz.size() > std::numeric_limits<std::uint16_t>::max()) goto done;
     for (i = 0; i < 1000; i++) {
         cchTemp = CchSnprintf(std::span{szTemp, sizeof(szTemp)}, "%s.tmp.%u", pszArchive, idZipTemp++);
         if (cchTemp <= 0 || static_cast<std::size_t>(cchTemp) >= sizeof(szTemp)) goto done;
