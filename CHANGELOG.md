@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Opening a game uses a defined temporary size for the mine pane before the frame lays it out.
+
 - Windows x64 builds require Visual Studio's bundled Clang 22 or newer.
   The Windows release and test workflows use the same compiler and SDK.
 

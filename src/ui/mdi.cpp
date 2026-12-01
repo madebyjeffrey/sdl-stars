@@ -149,7 +149,7 @@ void CreateChildWindows(APPSESSION &app) {
     char    szData[512];
     char    szNameUtf8[128], szPlayerUtf8[256];
     std::size_t  cch;
-    POINT16 pt;
+    POINT16 pt = {10, 10}; // RefitFrameChildren sets the final pane sizes.
     char   *psz;
     char    szGame[15];
 

@@ -322,9 +322,8 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
   - **Function cast (1):** `shipui.c` `TransferStuff` casts
     `FEnumCalcJettison`. Both signatures come from the debug info and are
     ABI-compatible.
-- **Original uninitialized reads left as is** (harmless): `ScoreXDlg` and
-  `VCRDlg` call `EndDialog(hwnd, i)` with `i` unset, and `CreateChildWindows`
-  creates the mine window with an unset `pt` as its size.
+- `CreateChildWindows` gives the mine pane a temporary size before frame layout.
+- `ScoreXDlg` and `VCRDlg` still pass an unset close result to `EndDialog`.
 
 ## Race-bit masks and sanitizer qualification
 
