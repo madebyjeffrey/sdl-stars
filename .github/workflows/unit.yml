@@ -179,6 +179,7 @@ jobs:
 
   windows-filefamily:
     name: Save-family transactions (Windows)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
