@@ -403,7 +403,8 @@ static void test_ValidateWaypoints_pursuers_take_heaviest(void) {
     ptStart.y = 1100;
     lpflHeavy = LpflStarsTestAddFleet(app, 1, idPlanetDeepSpace, ish1, 5);
     lpflLight = LpflStarsTestAddFleet(app, 1, idPlanetDeepSpace, ish1, 1);
-    lpflHeavy->pt = lpflLight->pt = ptFled;
+    lpflHeavy->pt = ptFled;
+    lpflLight->pt = ptFled;
     // Target the AI design's category ("Any" never matches exactly).
     mdTarget = FMatchTarget(app, lpflHeavy, mdTargetArmedShips, 1) ? mdTargetArmedShips : mdTargetUnarmedShips;
     TEST_ASSERT(FMatchTarget(app, lpflHeavy, mdTarget, 1) && FMatchTarget(app, lpflLight, mdTarget, 1));
