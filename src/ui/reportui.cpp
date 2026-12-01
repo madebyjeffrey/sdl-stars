@@ -33,11 +33,19 @@ static std::int16_t dWheelRows;
 static std::int16_t dWheelCols;
 static constexpr std::size_t cchDblDash = sizeof("-- ") - 1;
 
+static std::int16_t ICompareReportText(std::string_view szLeft, std::string_view szRight) {
+    int iCmp;
+
+    // The string comparison guarantees a sign, but its magnitude may not fit in 16 bits.
+    iCmp = szLeft.compare(szRight);
+    return static_cast<std::int16_t>((iCmp > 0) - (iCmp < 0));
+}
+
 static int ICompareNamePrefix(std::span<char> szBuffer, std::string_view szLeft, std::string_view szRight) {
     std::size_t cchLeft;
 
     cchLeft = CchCopyUtf8Prefix(szBuffer, szLeft);
-    return std::string_view{szBuffer.data(), cchLeft}.compare(szRight);
+    return ICompareReportText({szBuffer.data(), cchLeft}, szRight);
 }
 
 static void SetReportScrollInfo(HWND hwnd, int iMax, int cPage, int iPos, bool fRedraw) {
@@ -1850,7 +1858,7 @@ TryTier2:
                 iRet = -1;
                 break;
             }
-            iRet = std::string_view{app.state.rglpshdefSB[app.state.idPlayer][lppl1->isb].hul.szClass}.compare(
+            iRet = ICompareReportText(app.state.rglpshdefSB[app.state.idPlayer][lppl1->isb].hul.szClass,
                 app.state.rglpshdefSB[app.state.idPlayer][lppl2->isb].hul.szClass);
             break;
         case colPlanetRoutingDest:
@@ -1897,7 +1905,7 @@ TryTier2:
             cchProd1 = CchCopyUtf8Prefix(std::span{szT}, app.state.szWork);
             ControlIO().pfnFillPlanetProdLB(app, nullptr, nullptr, lppl2);
             cchProd2 = static_cast<std::size_t>(std::ranges::find(app.state.szWork, '\0') - std::begin(app.state.szWork));
-            iRet = std::string_view{szT, cchProd1}.substr(6).compare(std::string_view{app.state.szWork, cchProd2}.substr(6));
+            iRet = ICompareReportText(std::string_view{szT, cchProd1}.substr(6), std::string_view{app.state.szWork, cchProd2}.substr(6));
             break;
         case colPlanetCapacity:
             iRet = CapacityIO().pfnPctPlanetCapacity(app, lppl1) - CapacityIO().pfnPctPlanetCapacity(app, lppl2);
@@ -2012,7 +2020,7 @@ TryTier2:
             CchCopyUtf8Prefix(std::span{szT}, psz);
             szObjectName = PszGetFleetName(app, lpfl2->id);
             psz = szObjectName.data();
-            iRet = std::string_view{szT}.compare(psz);
+            iRet = ICompareReportText(szT, psz);
             break;
         case colFleetLocation:
             if (lpfl1->idPlanet != idPlanetDeepSpace) {
@@ -2029,7 +2037,7 @@ TryTier2:
                 CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsSpaceDD).data(), lpfl2->pt.x, lpfl2->pt.y);
                 psz = app.state.szWork;
             }
-            iRet = std::string_view{szT}.compare(psz);
+            iRet = ICompareReportText(szT, psz);
             break;
         case colFleetBattlePlan:
             iRet = lpfl1->iplan - lpfl2->iplan;
@@ -2040,14 +2048,7 @@ TryTier2:
             CchCopyUtf8Prefix(std::span{szT}, psz);
             szReportText = PszGetDestName(app, lpfl2, nullptr).sz;
             psz = szReportText.data();
-            iRet = std::string_view{szT}.compare(psz);
-            if (iRet < 0) {
-                iRet = -1;
-                break;
-            }
-            if (iRet <= 0)
-                break;
-            iRet = 1;
+            iRet = ICompareReportText(szT, psz);
             break;
         case colFleetEta:
             i1 = PszGetETA(app, nullptr, lpfl1).cYears;
@@ -2068,7 +2069,7 @@ TryTier2:
             if (l1 == l2) {
                 iRet = lpfl1->rgcsh[l1] - lpfl2->rgcsh[l2];
             } else {
-                iRet = std::string_view{app.state.rgshdef[l1].hul.szClass}.compare(app.state.rgshdef[l2].hul.szClass);
+                iRet = ICompareReportText(app.state.rgshdef[l1].hul.szClass, app.state.rgshdef[l2].hul.szClass);
                 if (iRet == 0) {
                     iRet = lpfl1->rgcsh[l1] - lpfl2->rgcsh[l2];
                 }
@@ -2090,15 +2091,9 @@ TryTier2:
             szReportText = taskName.sz.sz;
             i2 = taskName.icr;
             psz = szReportText.data();
-            iRet = std::string_view{szT}.compare(psz);
-            if (iRet < 0) {
-                iRet = -1;
+            iRet = ICompareReportText(szT, psz);
+            if (iRet != 0)
                 break;
-            }
-            if (iRet > 0) {
-                iRet = 1;
-                break;
-            }
             if (i1 > i2) {
                 iRet = 1;
                 break;
@@ -2173,7 +2168,7 @@ TryTier2:
                 CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsSpaceDD).data(), obdv2->pt().x(), obdv2->pt().y());
                 psz = app.state.szWork;
             }
-            iRet = std::string_view{szT}.compare(psz);
+            iRet = ICompareReportText(szT, psz);
             break;
         case colBattleStarbase:
             l1 = CBattleUnits(app, *obdv1, static_cast<BattleUnitFlags>(grBuOurUnits | grBuIncludeSb));
@@ -2246,7 +2241,7 @@ TryTier2:
                 CchCopyUtf8Prefix(std::span{szT}, psz);
                 szObjectName = PszGetFleetName(app, lpfl2->id);
                 psz = szObjectName.data();
-                iRet = std::string_view{szT}.compare(psz);
+                iRet = ICompareReportText(szT, psz);
                 break;
             case colEnemyFleetLocation:
                 if (lpfl1->idPlanet != idPlanetDeepSpace) {
@@ -2263,7 +2258,7 @@ TryTier2:
                     CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsSpaceDD).data(), lpfl2->pt.x, lpfl2->pt.y);
                     psz = app.state.szWork;
                 }
-                iRet = std::string_view{szT}.compare(psz);
+                iRet = ICompareReportText(szT, psz);
                 break;
             case colEnemyFleetComposition:
                 primaryHull1 = IshdefPrimaryFromLpfl(app, lpfl1);
@@ -2275,7 +2270,7 @@ TryTier2:
                 if (l1 == l2) {
                     iRet = lpfl1->rgcsh[l1] - lpfl2->rgcsh[l2];
                 } else {
-                    iRet = std::string_view{app.state.rglpshdef[lpfl1->iPlayer][l1].hul.szClass}.compare(
+                    iRet = ICompareReportText(app.state.rglpshdef[lpfl1->iPlayer][l1].hul.szClass,
                         app.state.rglpshdef[lpfl2->iPlayer][l2].hul.szClass);
                     if (iRet == 0) {
                         iRet = lpfl1->rgcsh[l1] - lpfl2->rgcsh[l2];

@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Sorting report text preserves the order of names when the system string
+  comparison returns a value outside the report's 16-bit range (#194).
+
 - Completing the tutorial's turn tasks and generating the next year no longer
   crashes in optimized builds (#193).
 

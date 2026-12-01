@@ -746,6 +746,12 @@ where it selects the draft text (#185).
 restored a cursor it had never saved. The recorded tutorial turn now starts its
 progress gauge at zero, uses elapsed ticks and restores the saved cursor (#193).
 
+## Report text sorting can reorder rows on refresh — fixed
+
+`ICompReport` narrowed full-width string comparison results to 16 bits, which
+could reverse their sign and shuffle report rows while viewing colony details.
+Each text comparison now preserves its sign before narrowing (#194).
+
 ## Host sentinel reads and empty records — fixed on main
 
 `SetVisPFInit` and `FLookupPart` no longer index `rgplr` with the all-player
