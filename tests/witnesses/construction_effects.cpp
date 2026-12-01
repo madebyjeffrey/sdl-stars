@@ -254,7 +254,7 @@ int main(void) {
     CHECK(!call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
     messages = 0;
     quote[0] = 2;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(1, iobjPacketIron, grobjPlanet, 0);
     Produce(app);
@@ -264,7 +264,7 @@ int main(void) {
     messages = 0;
     quote[0] = 11;
     quote[3] = 0;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 2, htOrd);
     planet.lpplprod->iprodMac = 2;
     planet.lpplprod->rgprod()[0] = row(1, iobjAlchemy, grobjPlanet, 0);
     planet.lpplprod->rgprod()[1] = row(1, iobjPacketIron, grobjPlanet, 0);
@@ -276,7 +276,7 @@ int main(void) {
     messages = 0;
     quote[0] = 6;
     quote[3] = 10;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(2, iobjPacket, grobjPlanet, 0);
     Produce(app);
@@ -458,7 +458,7 @@ int main(void) {
     // The next row must see the regenerated surface stock in this same turn.
     reset(app);
     quote[0] = 2;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 2, htOrd);
     planet.lpplprod->iprodMac = 2;
     planet.lpplprod->rgprod()[0] = row(1, iobjGenesis, grobjPlanet, 99);
     planet.lpplprod->rgprod()[1] = row(1, mdIdleDefense, grobjPlanet, 0);
