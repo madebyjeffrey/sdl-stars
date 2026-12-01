@@ -32,17 +32,21 @@ class Desktop:
         pending.replace(base.with_suffix(".in"))
         response = base.with_suffix(".out")
         deadline = time.monotonic() + self.timeout
-        while not response.exists():
-            status = self.process.poll()
-            if status is not None:
-                if response.exists():
-                    break
-                raise RuntimeError(f"client exited with status {status} during {command.split()[0]}")
-            if time.monotonic() >= deadline:
-                raise TimeoutError(f"client did not answer {command.split()[0]} in {self.timeout}s")
-            time.sleep(0.01)
-        data = response.read_text(encoding="utf-8")
-        response.unlink()
+        while True:
+            try:
+                data = response.read_text(encoding="utf-8")
+                response.unlink()
+                break
+            except (FileNotFoundError, PermissionError) as error:
+                # A published response can still be briefly busy on Windows.
+                if isinstance(error, PermissionError) and os.name != "nt":
+                    raise
+                status = self.process.poll()
+                if status is not None and not response.exists():
+                    raise RuntimeError(f"client exited with status {status} during {command.split()[0]}") from error
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"client did not answer {command.split()[0]} in {self.timeout}s") from error
+                time.sleep(0.01)
         base.with_suffix(".in").unlink()
         if data.startswith("ERROR "):
             raise RuntimeError(data[6:])
