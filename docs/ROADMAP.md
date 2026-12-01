@@ -943,6 +943,10 @@ and order helpers as fixes need them.
 The 80-turn host CLI workflow exercises the slots that bounds-checked builds
 previously rejected.
 
+The publication file-limit campaign allows up to five minutes to generate
+its 700-turn fixture on disk, with a separate CTest limit that covers setup
+and the rollback and retry checks (#184).
+
 | Bug | Mechanism | Test | Status |
 | --- | --- | --- | --- |
 | Cybertron starbase defenders | `ai4.c` `DoCyberAiTurn`: after `CheckAiShdefStatus(14, 15, …, &iLatestSBDefender, …)` the recycle clear tests and clears `iLatestDestroyer` again | turn | fixed (`test_ai4.c`) |

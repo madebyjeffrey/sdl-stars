@@ -401,6 +401,8 @@ if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     add_turn_campaigns(turn_readiness submission_receipts draft_submission foreign_submission elimination_receipt
         eliminated_submission generation_recovery generation_player_limits backup_rotation backup_permissions publication_file_limit)
     set_tests_properties(host_cli_turn_backup_permissions host_cli_turn_publication_file_limit PROPERTIES SKIP_RETURN_CODE 77)
+    # Allow the 700-turn fixture setup and the rollback checks that follow.
+    set_tests_properties(host_cli_turn_publication_file_limit PROPERTIES TIMEOUT 600)
     add_turn_campaigns(waypoint_resolution depleted_fleets colony_equipment miner_rendezvous merge_targets
         gift_recipients orbital_suppliers mined_cargo_balance freight_constraints field_capacity last_field_slot
         retired_supplier tanker_release tanker_shortfall fuel_and_dunnage delayed_salvage trader_recycling
