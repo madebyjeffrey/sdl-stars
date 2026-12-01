@@ -2,8 +2,10 @@
 #define STARS_FILE_SELECTION_TYPES_H
 
 #ifndef STARS_MODULE_INTERFACE
+#include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <optional>
 #include <string>
@@ -12,6 +14,12 @@
 #endif
 
 namespace win32::files {
+
+#ifdef _WIN32
+inline constexpr int cchPathBuffer = _MAX_PATH;
+#else
+inline constexpr int cchPathBuffer = PATH_MAX;
+#endif
 
 enum class FILESELECTIONMODE : std::uint8_t { open, save };
 

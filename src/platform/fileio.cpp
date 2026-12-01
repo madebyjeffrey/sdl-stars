@@ -419,10 +419,10 @@ int IPutNativeString(std::string_view sz, NATIVEFILE *pf) {
     return CWriteNative(std::as_bytes(std::span{sz.data(), cb}), pf) == cb ? 0 : EOF;
 }
 int CchNativePrintfFields(NATIVEFILE *pf, std::string_view fmt, std::span<const NATIVEFORMATARG> args) {
-    char small[2048];
-    int cb = CchFormatNative(small, fmt, args);
+    char rgchSmall[2048];
+    int cb = CchFormatNative(rgchSmall, fmt, args);
     int ret = -1;
-    if (cb >= 0 && static_cast<std::size_t>(cb) < sizeof(small)) ret = CWriteNative(std::span{small}.first(static_cast<std::size_t>(cb)), pf) == static_cast<std::size_t>(cb) ? cb : -1;
+    if (cb >= 0 && static_cast<std::size_t>(cb) < sizeof(rgchSmall)) ret = CWriteNative(std::span{rgchSmall}.first(static_cast<std::size_t>(cb)), pf) == static_cast<std::size_t>(cb) ? cb : -1;
     else if (cb >= 0) {
         ret = FileCall(pf, -1, [&] {
             std::vector<char> rgb(static_cast<std::size_t>(cb) + 1);

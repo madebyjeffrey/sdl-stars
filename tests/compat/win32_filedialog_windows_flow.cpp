@@ -23,11 +23,10 @@ import stars.win32;
 
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static HWND hwndOwner;
-static char szChosen[PATH_MAX];
+static char szChosen[win32::files::cchPathBuffer];
 static int iAction, fSaveExpected, cCalls, cPathErrors, fBad;
 
 win32::files::FILESELECTIONRESULT StarsTest_IChooseWindowsFile(
@@ -59,7 +58,7 @@ win32::files::FILESELECTIONRESULT StarsTest_IChooseWindowsFile(
 int main(void) {
     WNDCLASSA wc = {};
     OPENFILENAMEA of = {};
-    char szCwd[PATH_MAX], szAfter[PATH_MAX], szFile[PATH_MAX], szTitle[128];
+    char szCwd[win32::files::cchPathBuffer], szAfter[win32::files::cchPathBuffer], szFile[win32::files::cchPathBuffer], szTitle[128];
     NATIVEFILE *lpfile;
     win32::MSG msg;
     std::uint16_t cbRequired;

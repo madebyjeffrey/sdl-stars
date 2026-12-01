@@ -119,7 +119,7 @@ win32::files::FILESELECTIONRESULT IChooseWindowsFile(
         goto done;
     }
     cb = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, rgwszFile.data(), -1, nullptr, 0, nullptr, nullptr);
-    if (cb == 0 || static_cast<std::size_t>(cb) > PATH_MAX) goto done;
+    if (cb == 0 || static_cast<std::size_t>(cb) > win32::files::cchPathBuffer) goto done;
     selected.szPath.resize(static_cast<std::size_t>(cb));
     if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, rgwszFile.data(), -1, selected.szPath.data(), cb, nullptr, nullptr)) goto done;
     selected.szPath.resize(static_cast<std::size_t>(cb - 1));

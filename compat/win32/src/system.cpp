@@ -18,7 +18,11 @@
 /* SDL display coordinates plus classic UI metrics for the source wrapper. */
 import stars.win32;
 #include <limits>
+#ifdef _WIN32
+#include <process.h>
+#else
 #include <unistd.h>
+#endif
 
 static std::optional<RECT> FDisplayRect(BOOL fUsable) {
     SDL_Rect rc;
@@ -102,6 +106,10 @@ BOOL win32::SystemParametersInfoA(UINT action, UINT param, PVOID lpv, UINT flags
 
 DWORD win32::GetWindowThreadProcessId(HWND hwnd, LPDWORD lpdwProcess) {
     if (!LpCompatWindow(hwnd)) { win32::SetLastError(win32::ERROR_INVALID_WINDOW_HANDLE); return 0; }
+#ifdef _WIN32
+    if (lpdwProcess) *lpdwProcess = static_cast<DWORD>(_getpid());
+#else
     if (lpdwProcess) *lpdwProcess = static_cast<DWORD>(getpid());
+#endif
     return win32::GetCurrentThreadId();
 }

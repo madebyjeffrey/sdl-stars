@@ -1,15 +1,17 @@
 cmake_minimum_required(VERSION 3.28)
-# Select the macOS compiler before project() enables any languages.
+# Select the native toolchain before project() enables any languages.
 include(cmake/homebrew-llvm.cmake)
 include(cmake/clang-policy.cmake)
+if(CMAKE_HOST_WIN32)
+    include(cmake/windows-toolchain.cmake)
+endif()
 # The version this line is building toward. Tags (vX.Y.Z) and build numbers
 # come from git; see cmake/version.cmake and docs/VERSIONING.md.
 project(stars VERSION 2.9.0 LANGUAGES CXX)
 stars_require_clang(CXX)
-
-# SDL is the only desktop backend. Host-only builds do not require SDL.
-if(WIN32 AND NOT MINGW)
-    message(FATAL_ERROR "On Windows, use the MSYS2 UCRT64 toolchain (docs/WINDOWS-SDL3.md)")
+if(WIN32)
+    # Keep using the portable CRT interfaces with Clang's strict diagnostics.
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
 endif()
 
 option(STARS_BUILD_TESTS "Build game and wrapper tests" ON)
@@ -34,9 +36,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_GENERATOR MATCHES "^Ninja")
     message(FATAL_ERROR "Stars C++ modules require the Ninja generator")
 endif()
-if(NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
+if(NOT WIN32
+   AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
    AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 14))
-    message(FATAL_ERROR "Stars C++ modules require LLVM Clang 22+ on Linux and macOS, or a supported MSYS2 UCRT64 compiler on Windows")
+    message(FATAL_ERROR "Stars C++ modules require LLVM Clang 22+ on Linux and macOS, or Clang 22+/GCC 14+ for other host builds")
 endif()
 
 if(STARS_BUILD_SDL_CLIENT AND NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$")
@@ -361,7 +364,9 @@ if(NOT STARS_CXX20_INTERFACES)
     message(FATAL_ERROR "Stars requires C++20 designated initializers, constinit, span and bit_cast")
 endif()
 
-target_link_libraries(stars_options INTERFACE m)
+if(NOT WIN32)
+    target_link_libraries(stars_options INTERFACE m)
+endif()
 if(STARS_BUILD_TESTS OR STARS_BUILD_WIN32_REFERENCE_TESTS)
     enable_testing()
     if(STARS_BUILD_TESTS)

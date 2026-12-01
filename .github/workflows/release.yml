@@ -10,38 +10,27 @@ permissions:
 
 jobs:
   windows-sdl:
-    runs-on: windows-latest
-    timeout-minutes: 30
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip
-            mingw-w64-ucrt-x86_64-python-yaml
-            mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-freetype
-            mingw-w64-ucrt-x86_64-fontconfig mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-libwmf
+      - uses: ./.github/actions/windows-clang
       - name: Build and test the Windows SDL client
-        shell: msys2 {0}
+        shell: pwsh
         run: |
-          # Use MSYS2 Python so CMake can create the build-local environment.
-          cmake --preset windows-sdl-debug -DPython3_EXECUTABLE="$(cygpath -m "$MINGW_PREFIX/bin/python.exe")"
-          cmake --build --preset windows-sdl-debug --parallel 2
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset windows-sdl-debug
+          cmake --build --preset windows-sdl-debug --parallel 4
           ctest --preset windows-sdl-headless
       - name: Build and package Release
-        shell: msys2 {0}
+        shell: pwsh
         run: |
-          # Use MSYS2 Python so CMake can create the build-local environment.
-          cmake --preset windows-sdl-release -DPython3_EXECUTABLE="$(cygpath -m "$MINGW_PREFIX/bin/python.exe")"
-          cmake --build --preset windows-sdl-release --parallel 2
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset windows-sdl-release
+          cmake --build --preset windows-sdl-release --parallel 4
           cmake --install dist/windows-sdl-release --prefix "$PWD/dist/windows-portable" --component StarsRuntime
       - name: Archive portable Windows runtime
         shell: pwsh

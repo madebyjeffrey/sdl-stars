@@ -28,7 +28,7 @@ int FTestSparseFile(const char *pszPath);
 
 int main(void) {
     const char *pszDir = "platform-\xc3\xa9-\xce\xa9";
-    char szPath[PATH_MAX], szOther[PATH_MAX], szCwd[PATH_MAX], sz[32];
+    char szPath[win32::files::cchPathBuffer], szOther[win32::files::cchPathBuffer], szCwd[win32::files::cchPathBuffer], sz[32];
     const char rgb[] = {'A', '\r', '\n', 0x1a, 'Z'};
     char rgbRead[sizeof(rgb)];
     HFILE hf, hfOther;

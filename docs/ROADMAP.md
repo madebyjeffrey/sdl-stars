@@ -365,16 +365,14 @@ outstanding. Windows Merge cycle reaches year 2413/page 42, then fails at stage
 216/instruction 332 during the Mini-Miner engine drag; the default smoke passes.
 Active unit/desktop tests and optional regression tracing now use private C
 adapters instead of GNU linker wrapping. macOS Debug enables the unit suite.
-The C adapter contract is compiler-independent; full MSVC product qualification
-still requires replacing the existing MinGW-only build gate/flags and validating
-the dependencies. Full Apple-silicon desktop and host regressions both match
+The C adapter contract is compiler-independent. Windows x64 builds use Visual
+Studio's bundled Clang 22+ with the Windows SDK. Full Apple-silicon desktop and host regressions both match
 all 519 comparisons through turn 150.
 
 Linux SDL unit, regression and tutorial CI install the desktop backend
 development dependencies from the SDL development guide; the earlier package
 list stopped fetched SDL configuration at XCURSOR. Windows SDL unit and release
-CI explicitly select UCRT64 Python so CMake uses the installed MSYS2 PyYAML
-package rather than the runner interpreter.
+CI use native Python and a locked vcpkg dependency set.
 
 Deferred frame maximize/minimize commands now show normally on the SDL dummy
 driver, which cannot implement those native window operations. This keeps
