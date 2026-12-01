@@ -12,6 +12,9 @@ produce different results from a 2.6j host for the same turn.
 - A game status change preserves the text and recipient of a message being
   composed.
 
+- Ctrl+A selects the draft in the message editor without submitting the
+  turn (#185).
+
 - Starting mineral bonuses use aligned temporary storage when generating
   worlds, so packed planet records are safe to access.
 

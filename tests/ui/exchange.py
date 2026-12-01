@@ -285,7 +285,13 @@ def send_message(app):
     app.press(frame, "Return")
     assert app.state(recipient)["selected"] == 2, "message must be addressed to player B"
     edit = app.wait(parent=pane, controlKindName="edit")
-    app.fill(edit, MESSAGE)
+    app.click(edit)
+    app.type_text(edit, "Draft to replace")
+    app.wait(parent=pane, controlKindName="edit", text="Draft to replace")
+    app.press(edit, "A", ctrl=True)
+    assert app.state(recipient)["selected"] == 2, "recipient changed on Ctrl+A"
+    assert not any((app.directory.parent / "library/Games").glob("*/*.x1")), "Ctrl+A submitted orders from the message editor"
+    app.type_text(edit, MESSAGE)
     app.wait(parent=pane, controlKindName="edit", text=MESSAGE)
     assert app.state(recipient)["selected"] == 2, "recipient changed while editing"
     app.click(app.button("Done", pane))

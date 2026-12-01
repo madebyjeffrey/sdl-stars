@@ -734,6 +734,12 @@ flag changed. This could clear the draft and reset its recipient to Everybody.
 The composer title displays the draft position. Its fields are loaded when
 entering compose mode or moving between drafts.
 
+## Ctrl+A in the message editor submits orders — fixed
+
+`IStarsMain` checked the frame's Save and Submit shortcut before handing the
+key to the message editor. During composition Ctrl+A now reaches the editor,
+where it selects the draft text (#185).
+
 ## Host sentinel reads and empty records — fixed on main
 
 `SetVisPFInit` and `FLookupPart` no longer index `rgplr` with the all-player
