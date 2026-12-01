@@ -48,7 +48,7 @@ void InitBattlePlan(APPSESSION &app, BTLPLAN *lpbtlplan, std::int16_t iplan, std
 }
 
 std::int16_t GenerateWorld(APPSESSION &app, std::int16_t fBatchMode) {
-    std::int32_t      *pl;
+    std::int32_t       pl[3];
     std::int16_t       iBest;
     std::int16_t       cKill;
     char          grUsed[128];
@@ -508,7 +508,8 @@ RetryAll:
             case 0:
             default:
                 ktLeft = 10 * iT;
-                pl = app.state.lpPlanets[iMin].rgwtMin;
+                // Packed planets can place mineral counts at unaligned addresses.
+                std::memcpy(pl, app.state.lpPlanets[iMin].rgwtMin, sizeof(pl));
                 if (*pl < pl[1]) {
                     if (*pl < pl[2]) {
                         iLow = 0;
@@ -525,6 +526,7 @@ RetryAll:
                 for (j = 0; j < 3; j++) {
                     pl[j] += ktLeft;
                 }
+                std::memcpy(app.state.lpPlanets[iMin].rgwtMin, pl, sizeof(pl));
                 if (app.state.rgplr[i].fAi && app.state.rgplr[i].lvlAi >= lvlAiTough)
                     goto LConcentrations;
                 break;

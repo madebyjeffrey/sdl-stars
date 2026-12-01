@@ -6,6 +6,9 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Starting mineral bonuses use aligned temporary storage when generating
+  worlds, so packed planet records are safe to access.
+
 - ZIP export preserves existing files when it cannot reserve a temporary
   archive or fit the temporary filename. A failed export removes only its own
   temporary file.

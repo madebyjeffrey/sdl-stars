@@ -722,8 +722,10 @@ free-list reuse, reset and realloc growth. The battle heap keeps its original
 two-byte boundaries, which its record traversal requires. Allocation rounding
 checks capacity before narrowing to the heap's 16-bit counters.
 `WriteFleet`, `DoCyberPackets` and `FEnumPktAttack` now access unaligned record
-and AI-workspace scalars through the existing byte-safe helpers. Record widths
-and serialized layouts are unchanged.
+and AI-workspace scalars through the existing byte-safe helpers.
+`GenerateWorld` copies the three starting mineral counts into aligned storage
+before assigning leftover race points. Record widths and serialized layouts
+are unchanged.
 
 ## Host sentinel reads and empty records — fixed on main
 
