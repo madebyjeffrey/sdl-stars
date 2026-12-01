@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- AI freighter targeting initializes its mineral index before the minimum search copies it.
+
 - Closing the battle replay returns a defined modal result, and timer-driven playback advances one step.
 
 - Closing the score dialog returns a defined modal result.

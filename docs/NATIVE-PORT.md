@@ -327,6 +327,9 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
 - `VCRDlg` returns zero when the replay closes. A timer callback starts with
   a defined button index and takes the single-step playback path.
 
+- `IdTargetFreighter` starts with the first mineral index before the search
+  copies the previous minimum's index.
+
 ## Race-bit masks and sanitizer qualification
 
 `ReadIniTileSettings` normalizes the C library's `isupper` mask before writing

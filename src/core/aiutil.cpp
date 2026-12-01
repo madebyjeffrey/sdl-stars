@@ -832,7 +832,7 @@ std::int16_t IdTargetFreighter(APPSESSION &app, FLEET *lpflFr, PLANET *lpplHome)
     std::int16_t  iWorst2;
     std::int32_t  wtCargoFree;
     THING   *lpthBest;
-    std::int16_t  iWorst;
+    std::int16_t  iWorst = 0;
     PLANET  *lpplBest;
     std::int16_t  ishFreighter;
     std::int16_t  pctHere;
