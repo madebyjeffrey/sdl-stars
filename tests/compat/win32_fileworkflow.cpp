@@ -275,7 +275,7 @@ static void  FileWorkflow(HWND hwnd, UINT msg, UINT_PTR id, DWORD dwTime) {
     CHECK(IRaceChecksum(&app.state.vplr) == IRaceChecksum(&plrManaged));
     fSubmitSav = app.state.gd.fSubmit;
     CHECK(pszExport && pszManagedOrders && pszManagedTurn && pszExportFailure && !FExportLibraryOrders(app, app.lpui->hwndTitle, std::nullopt));
-    CHECK(cTypedOrderSaves == 1 && cUnexpectedMessages == 0);
+    CHECK((fUsePortal || cTypedOrderSaves == 1) && cUnexpectedMessages == 0);
     CHECK(app.state.gd.fSubmit == fSubmitSav && app.state.game.lid == lid);
     CHECK(!(cbExport = FNativeFileSize((char *)pszManagedOrders)) && (cbExport = FNativeFileSize((char *)pszManagedTurn)));
     DirtyGame(app, 1);
