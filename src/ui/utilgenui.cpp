@@ -360,7 +360,7 @@ void StickyDlgPos(HWND hwnd, POINT16 *ppt, std::int16_t fInit) {
 }
 
 std::int32_t LDrawGauge(APPSESSION &app, HDC hdc, RECT *prc, std::span<const std::int32_t> rgSize, std::span<HBRUSH> rghbr, std::int32_t cTot) {
-    std::int16_t fHuge;
+    std::int16_t fHuge = 0;
     std::size_t i;
     std::int32_t lSum;
     std::int32_t dx;

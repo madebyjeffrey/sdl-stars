@@ -329,6 +329,8 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
 
 - `IdTargetFreighter` starts with the first mineral index before the search
   copies the previous minimum's index.
+- `LDrawGauge` initializes its scale flag so the early return for an empty
+  gauge can read it.
 
 ## Race-bit masks and sanitizer qualification
 
