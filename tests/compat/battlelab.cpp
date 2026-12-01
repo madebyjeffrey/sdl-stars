@@ -305,19 +305,14 @@ static void TestComparisons() {
     library.rgProgram.push_back(library.rgProgram[0]); Check(!JsonFromLabLibrary(library, error), "duplicate named programs accepted");
 }
 
-int main() {
-    TestGeneration();
-    TestProgramsAndBatches();
-    TestCompoundStatePrograms();
-    TestComparisons();
-    auto experiment = DefaultLabExperiment();
+static std::vector<std::uint8_t> TestBattles(const LABEXPERIMENT &experiment) {
     auto result = RunLabExperiment(experiment);
     Check(result.szError.empty(), result.szError.c_str());
     Check(result.rgbReplay.size() > 14 + 2 * 29 + 2, "battle has no events");
     Check(result.rgbReplay == RunLabExperiment(experiment).rgbReplay, "same seed is not repeatable");
     Check(experiment.rgSide[0].rgDesign[0].cShips == 10, "simulation mutated input");
     Check(result.rgcSurvived[0][0] + result.rgcSurvived[1][0] < 20, "armed fleets caused no losses");
-    const auto rgbOriginal = result.rgbReplay;
+    auto rgbOriginal = result.rgbReplay;
     auto alternate = experiment;
     alternate.rgSide[0].rgDesign[0].ibmp = (alternate.rgSide[0].rgDesign[0].ibmp & ~3) | 3;
     result = RunLabExperiment(alternate);
@@ -348,6 +343,10 @@ int main() {
         result = RunLabExperiment(mixed);
         Check(result.szError.empty(), "race preset simulation failed");
     }
+    return rgbOriginal;
+}
+
+static void TestValidationAndWithdrawal(const LABEXPERIMENT &experiment, const std::vector<std::uint8_t> &rgbOriginal) {
     auto invalid = experiment;
     invalid.rgSide[0].cResourcesMax = 1;
     Check(!RunLabExperiment(invalid).szError.empty(), "budget accepted");
@@ -401,17 +400,20 @@ int main() {
     invalid = experiment;
     invalid.rgSide[0].mdTactic = mdTacticDisengage;
     invalid.rgSide[1].mdTactic = mdTacticDisengage;
-    result = RunLabExperiment(invalid);
+    const auto result = RunLabExperiment(invalid);
     Check(result.szError.empty() && !result.rgbReplay.empty(), "withdrawal failed");
     Check(result.rgcSurvived[0][0] == 10 && result.rgcSurvived[1][0] == 10, "withdrawn ships counted as casualties");
     Check(RunLabExperiment(experiment).rgbReplay == rgbOriginal, "another experiment polluted RNG");
+}
+
+static void TestMultiplayer(const LABEXPERIMENT &experiment) {
     // Each player owns their designs and results; team membership only changes
     // the attack mask. A third unarmed opponent lets allies remain in combat
     // without disguising friendly fire behind an early disengagement.
     auto multi = experiment;
     multi.rgSide.push_back(multi.rgSide[0]);
     multi.rgSide[2].szName = "Player 3";
-    result = RunLabExperiment(multi);
+    auto result = RunLabExperiment(multi);
     Check(result.szError.empty() && result.cPlayers == 3, "three-player battle failed");
     Check(result.rgbReplay == RunLabExperiment(multi).rgbReplay, "three-player result is not repeatable");
     multi.rgSide[0].iTeam = multi.rgSide[1].iTeam = 1;
@@ -434,7 +436,9 @@ int main() {
     Check(!RunLabExperiment(multi).szError.empty(), "seventeen players accepted");
     multi.rgSide.clear();
     Check(!RunLabExperiment(multi).szError.empty(), "empty player list accepted");
+}
 
+static void TestLibrary(const LABEXPERIMENT &experiment) {
     LABLIBRARY library;
     library.rgDesign = experiment.rgSide[0].rgDesign;
     library.rgDesign[0].szName = "Étoile \\\"test\\\"";
@@ -485,5 +489,18 @@ int main() {
     Check(!FSaveLabLibrary(*temp + "/missing/library.json", library, error), "save to missing directory succeeded");
     Check(!FSaveLabLibrary(*temp, library, error), "save replaced directory");
     Check(IRemoveNativePath(path, false) == 0 && IRemoveNativePath(*temp, true) == 0, "library test cleanup failed");
+}
+
+int main() {
+    // Keep independent LABRESULT temporaries out of each other's stack frames.
+    TestGeneration();
+    TestProgramsAndBatches();
+    TestCompoundStatePrograms();
+    TestComparisons();
+    const auto experiment = DefaultLabExperiment();
+    const auto rgbOriginal = TestBattles(experiment);
+    TestValidationAndWithdrawal(experiment, rgbOriginal);
+    TestMultiplayer(experiment);
+    TestLibrary(experiment);
     std::puts("Battle workbench multiplayer and library contracts passed");
 }
