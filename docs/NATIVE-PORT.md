@@ -324,7 +324,8 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
     ABI-compatible.
 - `CreateChildWindows` gives the mine pane a temporary size before frame layout.
 - `ScoreXDlg` returns zero when the score dialog closes.
-- `VCRDlg` still passes an unset close result to `EndDialog`.
+- `VCRDlg` returns zero when the replay closes. A timer callback starts with
+  a defined button index and takes the single-step playback path.
 
 ## Race-bit masks and sanitizer qualification
 

@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- Closing the battle replay returns a defined modal result, and timer-driven playback advances one step.
+
 - Closing the score dialog returns a defined modal result.
 
 - Opening a game uses a defined temporary size for the mine pane before the frame lays it out.
