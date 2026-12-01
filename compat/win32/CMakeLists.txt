@@ -92,8 +92,4 @@ endif()
 
 target_compile_options(stars_win32 PRIVATE -Wall -Wextra -Werror)
 
-if(WIN32)
-    target_compile_definitions(stars_win32 PUBLIC _FILE_OFFSET_BITS=64)
-endif()
-
 target_include_directories(stars_win32 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
