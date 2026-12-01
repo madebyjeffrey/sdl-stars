@@ -1111,12 +1111,15 @@ void CommandHandler(APPSESSION &app, HWND hwnd, WPARAM wParam) {
                     FAppendUtf8(std::span{app.state.szWork}, ".x1");
                     RemoveNativeFile(app.state.szWork);
                     RecordIO().pfnDirtyGame(app, 0);
+                    hcurSav = win32::GetCursor();
                     ShowProgressGauge(app);
                     dwTickBase = win32::GetTickCount();
+                    dwTickCur = dwTickBase;
+                    // Unsigned elapsed ticks stay valid across the clock's rollover.
                     do {
-                        UpdateProgressGauge(app, static_cast<ProgressStep>((LOWORD(dwTickCur) - LOWORD(dwTickBase)) * 2));
+                        UpdateProgressGauge(app, static_cast<ProgressStep>((dwTickCur - dwTickBase) * 2));
                         dwTickCur = win32::GetTickCount();
-                    } while (dwTickCur >= dwTickBase && dwTickCur < dwTickBase + 500);
+                    } while (dwTickCur - dwTickBase < 500);
                     goto LTutorialFinishUp;
                 }
             }
