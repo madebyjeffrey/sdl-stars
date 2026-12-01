@@ -1,6 +1,12 @@
 # SDL-Stars campaigns
 
-Run the host, SDL desktop, tutorial, Battle Lab, seeded-world and endurance campaigns locally after opening or updating a pull request. The Python scenarios use real game saves and check the resulting turns.
+The host, SDL desktop, tutorial, Battle Lab, seeded-world and endurance campaigns use real game saves and check the resulting turns.
+
+## GitHub Actions
+
+Every PR runs the bounded tutorial checkpoints and focused Linux desktop checks for the private D-Bus portal, orders export recovery, and message exchange. The tutorial workflow publishes JUnit results for both groups.
+
+**Stars Linux campaigns** runs all 188 cases on `main` nightly at 09:23 UTC. In **Actions → Stars Linux campaigns → Run workflow**, select a branch to run the same suite on demand. The workflow runs 176 bounded cases with the Debug build and 12 seeded-world and endurance cases with the Release build, including the three 2,000-turn campaigns. Each job publishes a `campaign-results` artifact with its JUnit report and CTest log.
 
 ## Build and run
 
@@ -27,7 +33,7 @@ ctest --test-dir dist/campaigns -LE '^(seeded-world|endurance)$' \
 
 The runner resolves the executables in the build's `bin` directory. Set `STARS_HOST`, `STARS_DESKTOP`, `STARS_BATTLE_LAB`, `STARS_TUTORIAL` or `STARS_SAVE_CLI` to an absolute executable path when using another layout. Use a fresh CTest build directory when changing products. The desktop tests use SDL's dummy video and audio drivers.
 
-Use `-L '^player-campaign$'` in place of `-LE '^(seeded-world|endurance)$'` for the 164 labelled host and player campaigns. For the longer runs, use `-L 'seeded-world|endurance'`. That selection covers six alternate universes, three 2,000-turn scenarios, the 250-turn Easy Packet Physics variant and two frozen replays. To speed up a long run, configure a platform Release preset with `-DSTARS_BUILD_TESTS=ON` and point a fresh runner build directory at its executables. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
+Use `-L '^player-campaign$'` in place of `-LE '^(seeded-world|endurance)$'` for the 164 labelled host and player campaigns. For the 12 longer cases, configure the platform Release preset with `-DSTARS_BUILD_TESTS=ON`, build the same targets, point a fresh runner build directory at its executables, and run CTest with `-L '^(seeded-world|endurance)$'`. That selection covers six alternate universes, three 2,000-turn scenarios, the 250-turn Easy Packet Physics variant and two frozen replays. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
 
 ## Reproducing a PR result
 

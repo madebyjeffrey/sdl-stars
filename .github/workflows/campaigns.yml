@@ -1,0 +1,79 @@
+name: Stars Linux campaigns
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaigns-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  campaigns:
+    name: Campaigns (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: bounded
+            preset: sdl-debug
+            filter: -LE
+          - suite: seeded-and-endurance
+            preset: sdl-release
+            filter: -L
+    env:
+      CC: clang-22
+      CXX: clang++-22
+      CAMPAIGN_SUITE: ${{ matrix.suite }}
+      CAMPAIGN_PRESET: ${{ matrix.preset }}
+      CAMPAIGN_FILTER: ${{ matrix.filter }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: tests/savecli/go.mod
+          cache-dependency-path: tests/savecli/go.sum
+      - uses: ./.github/actions/llvm-apt
+      - name: Install SDL build and test dependencies
+        run: |
+          sudo apt-get update
+          # Keep SDL's optional desktop backends buildable; see docs/SDL3-DEVELOPMENT.md.
+          sudo apt-get install -y clang-22 clang-tools-22 libclang-rt-22-dev cmake ninja-build pkg-config python3-pip python3-venv python3-yaml \
+            libfreetype-dev libfontconfig-dev zlib1g-dev libwmf-bin \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libdecor-0-dev \
+            libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev \
+            libvulkan-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            dbus-daemon xvfb xauth openbox x11-utils
+      - name: Build native campaign executables
+        run: |
+          cmake --preset "$CAMPAIGN_PRESET" -DSTARS_BUILD_TESTS=ON
+          cmake --build --preset "$CAMPAIGN_PRESET" --target stars-host stars-sdl stars-battle-lab stars-native-tutorial --parallel 2
+          make save-cli
+      - name: Run campaign tests
+        run: |
+          cmake -S tests/campaigns -B "dist/campaigns-$CAMPAIGN_SUITE" -DSTARS_BUILD="$PWD/dist/$CAMPAIGN_PRESET"
+          ctest --test-dir "dist/campaigns-$CAMPAIGN_SUITE" "$CAMPAIGN_FILTER" '^(seeded-world|endurance)$' \
+            --no-tests=error --output-on-failure \
+            --parallel 2 --output-junit campaigns.xml
+      - name: Retain campaign diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campaign-results-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/campaigns-${{ matrix.suite }}/campaigns.xml
+            dist/campaigns-${{ matrix.suite }}/Testing/Temporary/LastTest.log
+            dist/campaigns-${{ matrix.suite }}/tutorial-*/
+          if-no-files-found: warn
+          retention-days: 30
