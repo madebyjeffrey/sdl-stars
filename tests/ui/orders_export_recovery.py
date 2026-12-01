@@ -13,7 +13,7 @@ def export_orders(app, frame, path):
 
 
 def save_family(turn):
-    return {path: path.read_bytes() for path in turn.parent.glob(turn.stem + ".*") if path.is_file()}
+    return {path.name: path.read_bytes() for path in turn.parent.glob(turn.stem + ".*") if path.is_file()}
 
 
 def recover(app, host):
@@ -32,7 +32,7 @@ def recover(app, host):
     wait_for_copy(app, outgoing, local_orders)
     previous_export = outgoing.read_bytes()
     managed_before = save_family(turn)
-    delivery_before = {path: path.read_bytes() for path in delivery.iterdir()}
+    delivery_before = {path.name: path.read_bytes() for path in delivery.iterdir()}
 
     fleet, start, destination = order_move(app, opening)
     route = app.view("route")
@@ -42,7 +42,7 @@ def recover(app, host):
     conflict = app.wait(dialog=True, text="Stars!")
     close_dialog(app, conflict, "&No")
     assert save_family(turn) == managed_before
-    assert {path: path.read_bytes() for path in delivery.iterdir()} == delivery_before
+    assert {path.name: path.read_bytes() for path in delivery.iterdir()} == delivery_before
     assert app.view("route") == route
 
     export_orders(app, frame, outgoing)
@@ -53,10 +53,10 @@ def recover(app, host):
     assert updated == local_orders.read_bytes()
     assert not updated[17] & 1, "export marked the draft as submitted"
     assert {path.name for path in delivery.iterdir()} == {outgoing.name, notes.name}
-    assert notes.read_bytes() == delivery_before[notes]
+    assert notes.read_bytes() == delivery_before[notes.name]
     for ext in (".xy", ".hst", ".m1", ".m2"):
         path = turn.with_suffix(ext)
-        assert path.read_bytes() == managed_before[path], path
+        assert path.read_bytes() == managed_before[path.name], path
 
     proof = work / "exported.x1"
     proof.write_bytes(updated)
@@ -89,7 +89,7 @@ def recover(app, host):
                   if r["type"] == "fleet" and r["data"]["id"] == fleet]
         assert [saved["x"], saved["y"]] == moved["universe"], (path, saved)
     assert outgoing.read_bytes() == updated
-    assert notes.read_bytes() == delivery_before[notes]
+    assert notes.read_bytes() == delivery_before[notes.name]
 
 
 if __name__ == "__main__":
