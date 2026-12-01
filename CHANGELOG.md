@@ -9,6 +9,9 @@ produce different results from a 2.6j host for the same turn.
 - Windows x64 builds require Visual Studio's bundled Clang 22 or newer.
   The Windows release and test workflows use the same compiler and SDK.
 
+- Native formatting writes validated `%n` counts directly, so Windows
+  builds can format text without triggering the CRT's invalid-parameter handler.
+
 - Sorting report text preserves the order of names when the system string
   comparison returns a value outside the report's 16-bit range (#194).
 
