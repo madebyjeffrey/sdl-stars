@@ -1,6 +1,8 @@
 #ifndef STARS_COMPATINPUTIO_H
 #define STARS_COMPATINPUTIO_H
+#ifndef STARS_MODULE_INTERFACE
 #include <SDL3/SDL.h>
+#endif
 
 // Effects belong to this module. Defaults delegate to the original functions;
 // scoped bindings own a snapshot and restore the enclosing thread's binding.

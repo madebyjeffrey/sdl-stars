@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_TUTOR_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern ITEMACTION rgiaUnloadAllCol[5];
 extern ITEMACTION rgiaQuikDrop[5];

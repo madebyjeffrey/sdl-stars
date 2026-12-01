@@ -1,11 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "battle.h"
-#include "thing.h"
+import stars.errors;
 
 #include "stars_test.h"
 

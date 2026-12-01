@@ -1,6 +1,25 @@
 #ifndef STARS_COMPAT_COMMCTRL_H
 #define STARS_COMPAT_COMMCTRL_H
-#include <windows.h>
+#include "windows.h"
+namespace win32 {
+inline constexpr auto TCIF_TEXT = 0x0001;
+inline constexpr auto TCM_FIRST = 0x1300;
+inline constexpr auto TCM_GETITEMCOUNT = TCM_FIRST + 4;
+inline constexpr auto TCM_INSERTITEMA = TCM_FIRST + 7;
+inline constexpr auto TCM_DELETEITEM = TCM_FIRST + 8;
+inline constexpr auto TCM_DELETEALLITEMS = TCM_FIRST + 9;
+inline constexpr auto TCM_GETCURSEL = TCM_FIRST + 11;
+inline constexpr auto TCM_SETCURSEL = TCM_FIRST + 12;
+inline constexpr auto TCN_SELCHANGE = 0U - 551U;
+struct tagTCITEMA {
+    UINT mask;
+    DWORD dwState, dwStateMask;
+    LPSTR pszText;
+    int cchTextMax, iImage;
+    LPARAM lParam;
+};
+} // namespace win32
+using TCITEMA = win32::tagTCITEMA;
 namespace win32 {
 inline constexpr char TOOLBARCLASSNAMEA[] = "ToolbarWindow32";
 inline constexpr auto ICC_BAR_CLASSES = 0x00000004;

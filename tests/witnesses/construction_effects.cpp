@@ -1,9 +1,34 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "construction_fixture.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <limits>
 static int16_t s16(int n) { return (int16_t)(uint16_t)n; }
 static int     damageExpected(int prior, int add, unsigned word, unsigned hp, unsigned *out) {
@@ -45,7 +70,7 @@ int main(void) {
     COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
 
     CONSTRUCTIONFIXTURE fixture(app);
-    static_assert(sizeof(PROD) == 4 && sizeof(DV) == 2 && sizeof(THPACK) == 10 && sizeof(THING) == 18, "native object layout");
+    static_assert(cbWireProd == 4 && sizeof(DV) == 2 && sizeof(THPACK) == 10 && sizeof(THING) == 18, "native object layout");
     reset(app);
     CHECK(!call(app, 0, 0, 1) && !call(app, 1, -1, 1) && !call(app, 1, 28, 1));
     for (int raw = -32768; raw <= 32767; raw++)
@@ -59,7 +84,7 @@ int main(void) {
             planet.cMines = 2;
             planet.cFactories = 1;
             planet.cDefenses = 3;
-            int allowed = s16(raw - (int)before), n = 5 >= allowed ? allowed : 5;
+            int allowed = std::clamp(raw, 0, 4095) - (int)before, n = 5 >= allowed ? allowed : 5;
             int accepted = n > 0;
             CHECK(call(app, 1, item, 5) == accepted);
             unsigned after = which < 2 ? planet.cMines : which < 4 ? planet.cFactories : planet.cDefenses;
@@ -75,7 +100,7 @@ int main(void) {
     reset(app);
     planet.cMines = 4095;
     cap = -32768;
-    CHECK(call(app, 1, 0, 1) && planet.cMines == 0);
+    CHECK(!call(app, 1, 0, 1) && planet.cMines == 4095 && !messages);
     reset(app);
     cap = 32767;
     removed = 32767;
@@ -143,7 +168,7 @@ int main(void) {
         partIndex = (int16_t)part;
         planet.iScanner = 7;
         CHECK(call(app, 1, 27, 1));
-        CHECK(planet.iScanner == part % 32 && app.state.idPlayer == -1 && messageArgs[0][2] == (int)part && messageScanner[0] == 7);
+        CHECK(planet.iScanner == part && app.state.idPlayer == -1 && messageArgs[0][2] == (int)part && messageScanner[0] == 7);
     }
     for (unsigned item = 18; item < 27; item++) {
         reset(app);
@@ -229,7 +254,7 @@ int main(void) {
     CHECK(!call(app, 1, 17, 1) && app.state.cThing == 512 && messageIds[0] == idmCouldntLaunchNoPacketSlot);
     messages = 0;
     quote[0] = 2;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(1, iobjPacketIron, grobjPlanet, 0);
     Produce(app);
@@ -239,7 +264,7 @@ int main(void) {
     messages = 0;
     quote[0] = 11;
     quote[3] = 0;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 2, htOrd);
     planet.lpplprod->iprodMac = 2;
     planet.lpplprod->rgprod()[0] = row(1, iobjAlchemy, grobjPlanet, 0);
     planet.lpplprod->rgprod()[1] = row(1, iobjPacketIron, grobjPlanet, 0);
@@ -251,7 +276,7 @@ int main(void) {
     messages = 0;
     quote[0] = 6;
     quote[3] = 10;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(2, iobjPacket, grobjPlanet, 0);
     Produce(app);
@@ -350,7 +375,7 @@ int main(void) {
     bases[0].hul.ihuldef = static_cast<HulDef>(10);
     bases[1].hul.ihuldef = static_cast<HulDef>(5);
     bases[0].cExist = 1;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 3, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 3, htOrd);
     planet.lpplprod->iprodMac = 3;
     planet.lpplprod->rgprod()[0] = row(1, 0, 2, 50);
     planet.lpplprod->rgprod()[1] = row(1, 16, 2, 59);
@@ -417,7 +442,7 @@ int main(void) {
         fleetBodies[i].lpplord->iordMac = 1;
         fleetBodies[i].lpplord->rgord()[0].pt = fleetBodies[i].pt;
     }
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(1, 0, 2, 0);
     Produce(app);
@@ -425,7 +450,7 @@ int main(void) {
     reset(app);
     cap = 2;
     operableCap = 5;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 1, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 1, htOrd);
     planet.lpplprod->iprodMac = 1;
     planet.lpplprod->rgprod()[0] = row(5, 7, 1, 0);
     Produce(app);
@@ -433,7 +458,7 @@ int main(void) {
     // The next row must see the regenerated surface stock in this same turn.
     reset(app);
     quote[0] = 2;
-    planet.lpplprod = LpplAlloc<PLPROD>(app, 4, 2, htOrd);
+    planet.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), 2, htOrd);
     planet.lpplprod->iprodMac = 2;
     planet.lpplprod->rgprod()[0] = row(1, iobjGenesis, grobjPlanet, 99);
     planet.lpplprod->rgprod()[1] = row(1, mdIdleDefense, grobjPlanet, 0);

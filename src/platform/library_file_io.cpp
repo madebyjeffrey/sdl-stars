@@ -1,4 +1,17 @@
-#include "library_file_io.h"
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.library_storage;
 
 static thread_local const LIBRARYFILEIO *lpIO;
 const LIBRARYFILEIO                     &LibraryFileIO() noexcept {

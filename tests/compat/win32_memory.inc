@@ -1,7 +1,15 @@
 /* Heap handle contracts shared with the actual Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #endif
 #include <stdio.h>
 #include <string.h>

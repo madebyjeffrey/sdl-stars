@@ -1,7 +1,24 @@
-#include "locking.h"
+#include <SDL3/SDL.h>
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.foundation;
 #include <algorithm>
 /* Fixed pointers and movable heap handles stay distinct from immutable resources. */
-#include "internal.h"
+import stars.win32;
 #include <cstdlib>
 #include <cstring>
 

@@ -1,15 +1,35 @@
-#include "common.h"
-#include "appstate.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "research_io.h"
-#include "turn_io.h"
+import stars.errors;
 
-#include "common.h"
 
 #include <assert.h>
 #include <inttypes.h>
@@ -17,7 +37,7 @@
 static int32_t  cfg[424];
 static unsigned costs, lookups, messages, generals, tts, primaries, entries;
 static uint32_t hash;
-static int      lastField, lastLevel, typeCalls[16];
+static int      lastLevel, typeCalls[16];
 static COMPART  supplied;
 struct RESEARCHESCAPE {};
 
@@ -141,7 +161,6 @@ int16_t TestFSendPlrMsg(APPSESSION &, int16_t player, MessageId id, MsgGoto targ
     hv(b);
     hv(d);
     if (tag < 2) {
-        lastField = b;
         lastLevel = a;
         memset(typeCalls, 0, sizeof(typeCalls));
     }
@@ -196,7 +215,7 @@ static void setup(APPSESSION &app) {
     memset(app.state.rgplr, 0, sizeof(app.state.rgplr));
     memset(&app.state.game, 0, sizeof(app.state.game));
     hash = costs = lookups = messages = generals = tts = primaries = entries = 0;
-    lastField = lastLevel = 0;
+    lastLevel = 0;
     memset(typeCalls, 0, sizeof(typeCalls));
     app.state.game.cPlayer = (int16_t)cfg[0];
     app.state.game.fSlowTech = cfg[2];

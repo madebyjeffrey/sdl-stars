@@ -1,4 +1,5 @@
-#include "time_io.h"
+#include <SDL3/SDL.h>
+import stars.win32;
 
 static thread_local const COMPATTIMEIO *lpIO;
 const COMPATTIMEIO                     &CompatTimeIO() noexcept {

@@ -1,12 +1,14 @@
 #ifndef STARS_LISTSTORAGE_H
 #define STARS_LISTSTORAGE_H
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cassert>
 #include <cstddef>
 #include <cstring>
 #include <new>
 #include <span>
 #include <type_traits>
+#endif
 
 // Reuse the pool's complete physical slot, including rounded spare capacity.
 // C++20 lifetime operations start real objects and retain their representations.

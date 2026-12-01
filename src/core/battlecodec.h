@@ -115,6 +115,7 @@ inline bool FDecodeTok(std::span<const std::byte> rgb, TOK &tok) noexcept {
 }
 
 inline bool FEncodeTok(TOK tok, std::span<std::byte> rgb) noexcept {
+    if (!tok.FValidFields()) return false;
     NATIVEBYTEWRITER output(rgb);
     if (rgb.size() < cbWireTok) return false;
     output.FWriteU16Le(tok.id);
@@ -144,6 +145,7 @@ inline bool FDecodeBattlePlanPrefix(std::span<const std::byte> rgb, BTLPLAN &pla
     return true;
 }
 inline bool FEncodeBattlePlanPrefix(BTLPLAN plan, std::span<std::byte> rgb) noexcept {
+    if (!plan.FValidFields()) return false;
     if (rgb.size() < cbWireBattlePlan) return false;
     const std::uint16_t w0 = static_cast<std::uint16_t>(plan.iplr | (plan.iplan << 4) | (plan.mdTactic << 8) |
         (plan.unused1 << 12) | (plan.fDelete << 14) | (plan.fDumpCargo << 15));

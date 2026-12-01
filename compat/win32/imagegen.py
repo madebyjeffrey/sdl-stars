@@ -10,7 +10,7 @@ def generate(root, output):
     definitions = dict(re.findall(r'^#define\s+(\w+)\s+(\d+)\s*$', (root / 'res/resource.h').read_text(), re.M))
     resources, images = [], []
     counts = {1: 0, 2: 0}
-    for line in (root / 'res/stars.rc').read_text().splitlines():
+    for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines():
         match = re.fullmatch(r'\s*(\w+)\s+(ICON|CURSOR)\s+"([^"]+)"\s*', line)
         if not match:
             continue
@@ -62,7 +62,7 @@ def generate(root, output):
     if not images:
         raise ValueError('No icon/cursor resources')
     output.mkdir(parents=True, exist_ok=True)
-    source = ['/* Generated canonical ICON/CURSOR resources. */', '#include "internal.h"']
+    source = ['/* Generated canonical ICON/CURSOR resources. */', '#include <SDL3/SDL.h>', '#include <cstddef>', '#include <cstdint>', 'import stars.win32;']
     manifest = ['/* Resource identities and first raw image for SDK comparison. */']
     for i, (_, _, data) in enumerate(resources):
         source += [f'static constinit const BYTE rgbImageResource{i}[] = {{']

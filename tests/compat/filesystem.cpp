@@ -1,5 +1,16 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
 /* Exercise filesystem value results with Unicode paths and non-recursive removal. */
-#include "filesystem.h"
+import stars.filesystem;
 #include <cstdio>
 #include <string>
 #include <string_view>

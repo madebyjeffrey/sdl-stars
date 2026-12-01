@@ -1,5 +1,9 @@
 /* Pixel movement, pending damage and child relocation share SDK contracts. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 static const RECT rcTest1 = {36, 12, 40, 28};
 static const RECT rcTest2 = {8, 27, 48, 32};
 static const RECT rcTest3 = {20, 20, 22, 22};
@@ -10,9 +14,14 @@ static const RECT rcTest7 = {30, 10, 40, 20};
 static const RECT rcTest8 = {33, 13, 37, 17};
 static const RECT rcTest9 = {45, 10, 48, 13};
 static const RECT rcTest10 = {0, 0, 0, 0};
+#include <limits.h>
 #include <stdio.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static int cErase;
@@ -53,7 +62,7 @@ static int TestPixels(HWND hwnd) {
     CHECK(EqualRect(&rcUpdate, &rcTest2));
     cErase = 0; CHECK(GetUpdateRect(hwnd, NULL, 1) && cErase == 1);
     CHECK(ValidateRect(hwnd, NULL));
-    CHECK(ScrollWindow(hwnd, std::numeric_limits<int>::max(), std::numeric_limits<int>::min(), &rc, NULL));
+    CHECK(ScrollWindow(hwnd, INT_MAX, INT_MIN, &rc, NULL));
     CHECK(GetUpdateRect(hwnd, &rcUpdate, 0) && EqualRect(&rcUpdate, &rc));
     CHECK(ValidateRect(hwnd, NULL));
     CHECK(ScrollWindow(hwnd, 0, 0, &rc, NULL) && !GetUpdateRect(hwnd, NULL, 0));

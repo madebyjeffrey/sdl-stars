@@ -1,11 +1,13 @@
 #ifndef STARS_ENCODING_H
 #define STARS_ENCODING_H
+#ifndef STARS_MODULE_INTERFACE
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <optional>
 #include <span>
 #include <string_view>
+#endif
 // All decoded application text and supported paths are UTF-8.
 // Strict copies/conversions return bytes written, -1 malformed or -3 capacity.
 // A failed operation leaves an empty destination.
@@ -27,31 +29,8 @@ bool FAppendUtf8(std::span<char> rgchOut, std::string_view sz);
 
 // Views borrow only for this call. They can describe a non-NUL-terminated
 // slice; text still rejects embedded NUL and output capacity includes its NUL.
-inline bool FUtf8Valid(std::string_view sz) {
-    std::size_t i = 0;
-    while (i < sz.size()) {
-        const auto uch = DecodeUtf8Char(sz.substr(i));
-        if (!uch || uch->ch == 0) return false;
-        i += uch->cch;
-    }
-    return true;
-}
-inline int CchCopyUtf8(std::span<char> rgchOut, std::string_view sz) {
-    if (rgchOut.empty()) return -3;
-    if (!FUtf8Valid(sz)) { rgchOut[0] = 0; return -1; }
-    if (sz.size() >= rgchOut.size()) { rgchOut[0] = 0; return -3; }
-    if (!sz.empty()) std::memmove(rgchOut.data(), sz.data(), sz.size());
-    rgchOut[sz.size()] = 0;
-    return static_cast<int>(sz.size());
-}
-inline std::size_t CchUtf8Prefix(std::string_view sz, std::size_t cchMax) {
-    std::size_t i = 0;
-    while (i < sz.size() && i < cchMax) {
-        const auto uch = DecodeUtf8Char(sz.substr(i));
-        if (!uch || uch->ch == 0 || uch->cch > cchMax - i) break;
-        i += uch->cch;
-    }
-    return i;
-}
+bool FUtf8Valid(std::string_view sz);
+int CchCopyUtf8(std::span<char> rgchOut, std::string_view sz);
+std::size_t CchUtf8Prefix(std::string_view sz, std::size_t cchMax);
 
 #endif

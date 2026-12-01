@@ -1,5 +1,9 @@
 /* Shared SDK comparisons for the UI's narrow strings and CRT helpers. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <io.h>
 #ifdef _WIN32
 #include <direct.h>
@@ -11,7 +15,11 @@
 #include <sys/stat.h>
 #include <time.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
 #include <unistd.h>
 #else
 #include <process.h>
@@ -35,22 +43,22 @@ int main(void) {
                 lDiv = rgn[k] < 0 ? -(int64_t)rgn[k] : rgn[k];
                 lRounded = lDiv ? (lAbs + lDiv / 2) / lDiv : 0;
                 if ((l < 0) != (rgn[k] < 0)) lRounded = -lRounded;
-                nExpected = !lDiv || lRounded <= std::numeric_limits<std::int32_t>::min() || lRounded > std::numeric_limits<std::int32_t>::max() ? -1 : (int)lRounded;
+                nExpected = !lDiv || lRounded <= INT32_MIN || lRounded > INT32_MAX ? -1 : (int)lRounded;
                 n = MulDiv(rgn[i], rgn[j], rgn[k]);
                 CHECK(n == nExpected);
             }
-    CHECK(MulDiv(std::numeric_limits<std::int32_t>::max(), std::numeric_limits<std::int32_t>::max(), std::numeric_limits<std::int32_t>::max()) == std::numeric_limits<std::int32_t>::max());
-    CHECK(MulDiv(std::numeric_limits<std::int32_t>::min(), 1, 1) == -1);
-    CHECK(MulDiv(std::numeric_limits<std::int32_t>::min(), -1, 1) == -1);
+    CHECK(MulDiv(INT32_MAX, INT32_MAX, INT32_MAX) == INT32_MAX);
+    CHECK(MulDiv(INT32_MIN, 1, 1) == -1);
+    CHECK(MulDiv(INT32_MIN, -1, 1) == -1);
     CHECK(!strcmp(sz, "Fleet #10") && lstrcmpiA(sz, "FLEET #10") == 0);
     CHECK(lstrcmpiA("a", "b") < 0 && lstrcmpiA("z", "a") > 0);
 #ifndef STARS_UI_SDL
     CHECK(wsprintfA(sz, "%ld of %ldkT: %08lx %d %s %c %%", (LONG)-1234567890,
-                    (LONG)std::numeric_limits<std::int32_t>::max(), (DWORD)0x89abcdef, 17, "cargo", 'X') == 50);
+                    (LONG)INT32_MAX, (DWORD)0x89abcdef, 17, "cargo", 'X') == 50);
     CHECK(!strcmp(sz, "-1234567890 of 2147483647kT: 89abcdef 17 cargo X %"));
     CHECK(wsprintfA(sz, "[%6.4d][%-5s][%#x][%hu]", 12, "ab", 42u, (WORD)1) > 0);
     CHECK(!strcmp(sz, "[  0012][ab   ][0x2a][1]"));
-    CHECK(wsprintfA(sz, "%.3s %hd %lu", "fleet", (SHORT)-1, (DWORD)std::numeric_limits<std::uint32_t>::max()) > 0);
+    CHECK(wsprintfA(sz, "%.3s %hd %lu", "fleet", (SHORT)-1, (DWORD)UINT32_MAX) > 0);
     CHECK(!strcmp(sz, "fle -1 4294967295"));
 #endif
     CHECK(_stricmp("Fleet", "FLEET") == 0 && _stricmp("a", "b") < 0);

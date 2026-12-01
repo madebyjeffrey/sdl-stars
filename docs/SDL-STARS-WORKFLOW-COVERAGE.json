@@ -1,0 +1,1315 @@
+{
+  "date_local": "2026-11-23",
+  "head": "66ba0a5ab1b2031d518db376d0e7ff52c89065a0",
+  "worktree": "develop with existing modified and untracked working files",
+  "compiler": "Homebrew LLVM 23.1.5, macOS arm64 Debug",
+  "count_pairs": [
+    "covered",
+    "mapped_total"
+  ],
+  "scope": "LLVM-mapped owned src/ and compat/win32/ in test-disabled stars-sdl, stars-host and stars-battle-lab",
+  "product_sha256": {
+    "stars-sdl": "0e4331101cf1a21783673ba60d3ccf798be60c6319eade773e7673e99ddeadbe",
+    "stars-host": "9e7fa4ada394af01bcb2d1eab265802c8e79905104770f3ea54d9ba23722b778",
+    "stars-battle-lab": "05ca1b7d05cd297d6228b97cc8d48cde7eee72f3ca85d519c71d8f560e2d2bd5"
+  },
+  "baseline": "SDL-STARS-COVERAGE.json",
+  "baseline_totals": {
+    "lines": [
+      68496,
+      91953
+    ],
+    "branches": [
+      39429,
+      61726
+    ],
+    "functions": [
+      3213,
+      3601
+    ],
+    "regions": [
+      55870,
+      75716
+    ]
+  },
+  "totals": {
+    "lines": [
+      80324,
+      91953
+    ],
+    "branches": [
+      46590,
+      61726
+    ],
+    "functions": [
+      3331,
+      3601
+    ],
+    "regions": [
+      64372,
+      75716
+    ]
+  },
+  "desktop_executable_only": {
+    "lines": [
+      77841,
+      89312
+    ],
+    "branches": [
+      44740,
+      59316
+    ],
+    "functions": [
+      3151,
+      3407
+    ],
+    "regions": [
+      61692,
+      72700
+    ]
+  },
+  "by_area": {
+    "src/core": {
+      "lines": [
+        35694,
+        39584
+      ],
+      "branches": [
+        20708,
+        25180
+      ],
+      "functions": [
+        1435,
+        1616
+      ],
+      "regions": [
+        27640,
+        30992
+      ]
+    },
+    "src/ui": {
+      "lines": [
+        30430,
+        37152
+      ],
+      "branches": [
+        14617,
+        21448
+      ],
+      "functions": [
+        765,
+        812
+      ],
+      "regions": [
+        19732,
+        25140
+      ]
+    },
+    "compat/win32": {
+      "lines": [
+        11573,
+        12471
+      ],
+      "branches": [
+        9748,
+        13224
+      ],
+      "functions": [
+        791,
+        813
+      ],
+      "regions": [
+        14465,
+        16649
+      ]
+    },
+    "src/platform": {
+      "lines": [
+        2460,
+        2551
+      ],
+      "branches": [
+        1431,
+        1770
+      ],
+      "functions": [
+        320,
+        327
+      ],
+      "regions": [
+        2383,
+        2756
+      ]
+    },
+    "src/host": {
+      "lines": [
+        167,
+        195
+      ],
+      "branches": [
+        86,
+        104
+      ],
+      "functions": [
+        20,
+        33
+      ],
+      "regions": [
+        152,
+        179
+      ]
+    }
+  },
+  "ctest": {
+    "desktop": {
+      "total": 222,
+      "passed": 207,
+      "failed": 15,
+      "skipped": 0,
+      "tests": {
+        "host_cli_workflow": "passed",
+        "host_cli_definitions": "passed",
+        "host_cli_score_victory": "passed",
+        "host_cli_rejects": "passed",
+        "host_cli_batch": "passed",
+        "host_cli_conditional_batch": "failed",
+        "host_cli_report_orders": "passed",
+        "host_cli_report_exact_load": "failed",
+        "host_cli_report_percent": "failed",
+        "host_cli_report_fuel_wait": "failed",
+        "test_nativeformat": "passed",
+        "test_enum_abi": "passed",
+        "test_filefamily_contract": "passed",
+        "test_fileio_contract": "passed",
+        "test_archive_contract": "passed",
+        "test_file_inspection_contract": "passed",
+        "test_library_storage_contract": "passed",
+        "test_native_publication": "passed",
+        "test_encoding_views": "passed",
+        "test_wire_codecs": "passed",
+        "test_wire_codecs_natural": "passed",
+        "test_wire_inventory": "passed",
+        "test_catalog_bytes": "passed",
+        "test_record_layout": "passed",
+        "win32_utf8_filesystem": "passed",
+        "test_help_clean": "passed",
+        "macos_bundle_unit": "passed",
+        "sdl_test_ai4": "passed",
+        "sdl_test_battle": "passed",
+        "sdl_test_bitfields": "passed",
+        "sdl_test_encoding": "passed",
+        "sdl_test_exceptions": "passed",
+        "sdl_test_log": "passed",
+        "sdl_test_memory": "passed",
+        "sdl_test_native_files": "passed",
+        "sdl_test_native_fileui": "passed",
+        "sdl_test_native_ports": "passed",
+        "sdl_test_race": "passed",
+        "sdl_test_report": "passed",
+        "sdl_test_save": "passed",
+        "sdl_test_ship": "passed",
+        "sdl_test_turn": "passed",
+        "sdl_test_turn2": "passed",
+        "sdl_test_turn3": "passed",
+        "sdl_test_util": "failed",
+        "sdl_test_utilgen": "passed",
+        "witness_s02-layout": "passed",
+        "witness_s02-presets": "passed",
+        "witness_s02-io": "passed",
+        "witness_s02-state": "passed",
+        "witness_part-availability": "passed",
+        "witness_design-buildability": "passed",
+        "witness_production-cost": "passed",
+        "witness_research": "passed",
+        "witness_native-colony": "passed",
+        "witness_mining": "passed",
+        "witness_construction-effects": "passed",
+        "witness_construction-buildability": "passed",
+        "witness_mass-driver": "passed",
+        "witness_terraform": "passed",
+        "witness_colony-capabilities": "passed",
+        "witness_production-builder": "passed",
+        "witness_host-production": "passed",
+        "witness_production-forecast": "passed",
+        "witness_host-research": "passed",
+        "witness_planet-editor": "passed",
+        "witness_production-editor": "passed",
+        "witness_restoration": "passed",
+        "witness_production-lifecycle": "passed",
+        "witness_production-presets": "passed",
+        "witness_transport-presets": "passed",
+        "witness_library-publication": "passed",
+        "win32_tab": "passed",
+        "win32_exception_callbacks": "passed",
+        "win32_client_popup": "passed",
+        "win32_sdl_paint_batch": "passed",
+        "win32_sdl_retina": "passed",
+        "win32_client_quit_setup": "passed",
+        "win32_client_quit_players": "passed",
+        "win32_client_quit_race": "passed",
+        "win32_client_quit_save-owner": "passed",
+        "win32_sdl_resource_faults": "passed",
+        "win32_sdl_resource_glyphs": "passed",
+        "win32_sdl_resource_audio_owned": "passed",
+        "win32_sdl_resource_audio_external": "passed",
+        "win32_sdl_resource_audio_failure": "passed",
+        "win32_sdl_resource_audio_muted": "passed",
+        "win32_callback_context": "passed",
+        "win32_modal_popup_input": "passed",
+        "win32_sdl_resource_guards": "passed",
+        "win32_profile_save": "passed",
+        "win32_sdl_resource_modal": "passed",
+        "win32_sdl_resource_messagebox": "passed",
+        "win32_sdl_resource_list": "passed",
+        "win32_sdl_resource_combo": "passed",
+        "win32_sdl_resource_toolbar": "passed",
+        "win32_sdl_resource_profile": "passed",
+        "win32_sdl_resource_controls": "passed",
+        "win32_sdl_resource_messages": "passed",
+        "win32_services": "passed",
+        "win32_sdl_resource_images": "passed",
+        "win32_sdl_resource_font": "passed",
+        "win32_sdl_resource_bitmap": "passed",
+        "win32_sdl_resource_dib": "passed",
+        "win32_sdl_resource_drawing_state": "passed",
+        "win32_sdl_resource_palette": "passed",
+        "win32_sdl_resource_menu": "passed",
+        "win32_sdl_resource_popup": "passed",
+        "win32_sdl_resource_menubar": "passed",
+        "win32_sdl_resource_file": "passed",
+        "win32_sdl_resource_memory": "passed",
+        "win32_sdl_contract_ui_resources": "passed",
+        "win32_filedialog_cocoa": "passed",
+        "win32_runtime": "passed",
+        "win32_input": "passed",
+        "win32_client_continue_dummy": "passed",
+        "win32_client_designer_dummy": "passed",
+        "win32_client_newgame_dummy": "passed",
+        "win32_client_game_export_dummy": "passed",
+        "win32_client_game_library_safety_dummy": "passed",
+        "win32_client_game_library_delete_dummy": "passed",
+        "win32_client_race_library_dummy": "passed",
+        "win32_client_host_library_dummy": "passed",
+        "win32_client_startup_dummy": "passed",
+        "win32_client_race_dummy": "passed",
+        "win32_client_mac_shortcuts_dummy": "passed",
+        "win32_native_tutorial_smoke_dummy": "passed",
+        "win32_controls": "passed",
+        "win32_messagebox": "passed",
+        "win32_utf8_utf8": "passed",
+        "win32_utf8_font": "passed",
+        "win32_utf8_edit": "passed",
+        "win32_utf8_profile": "passed",
+        "win32_utf8_help": "passed",
+        "win32_client_fileworkflow_dummy": "passed",
+        "win32_attention": "passed",
+        "win32_capture": "passed",
+        "win32_children": "passed",
+        "win32_desktop": "passed",
+        "win32_dialog": "passed",
+        "win32_filedialog": "passed",
+        "win32_gdi_reference": "passed",
+        "win32_geometry": "passed",
+        "win32_paint": "passed",
+        "win32_position": "passed",
+        "win32_regions": "passed",
+        "win32_scroll": "passed",
+        "win32_scrollwindow": "passed",
+        "win32_state": "passed",
+        "win32_timers": "passed",
+        "win32_windows": "passed",
+        "cpp_controls_contract": "passed",
+        "cpp_game_controls_contract": "passed",
+        "battlelab_contract": "passed",
+        "battlelab_ui": "passed",
+        "win32_client_newgame_first_turn_dummy": "passed",
+        "win32_client_newgame_transaction_dummy": "passed",
+        "win32_client_newgame_switch_save_orders_dummy": "failed",
+        "win32_client_newgame_switch_save_history_dummy": "failed",
+        "win32_client_newgame_switch_submit_orders_dummy": "failed",
+        "win32_client_newgame_switch_submit_history_dummy": "failed",
+        "win32_client_newgame_create_fail_universe_dummy": "failed",
+        "win32_client_newgame_create_fail_host_dummy": "failed",
+        "win32_client_newgame_uppercase_dummy": "passed",
+        "win32_client_newgame_recent_startup_dummy": "passed",
+        "win32_client_newgame_library_roots_dummy": "passed",
+        "win32_client_newgame_managed_game_dummy": "passed",
+        "win32_client_newgame_latest_player_dummy": "passed",
+        "win32_client_newgame_file_import_dummy": "passed",
+        "win32_client_newgame_open_import_dummy": "passed",
+        "win32_client_newgame_external_open_dummy": "passed",
+        "win32_client_newgame_startup_import_dummy": "passed",
+        "win32_native_tutorial_merge_cycle_dummy": "passed",
+        "win32_client_fleet_dummy": "passed",
+        "win32_client_polish_dummy": "passed",
+        "ui_harness_exchange": "passed",
+        "ui_harness_exchange_inbox": "failed",
+        "ui_harness_exchange_second_year": "passed",
+        "ui_harness_exchange_auto_host": "passed",
+        "ui_harness_transport_presets": "passed",
+        "ui_harness_construction": "passed",
+        "ui_harness_interrupted_construction": "passed",
+        "ui_harness_route": "passed",
+        "ui_harness_exchange_stale_year": "failed",
+        "ui_harness_campaign_planets": "passed",
+        "ui_harness_campaign_fleets": "passed",
+        "ui_harness_campaign_contacts": "passed",
+        "ui_harness_campaign_battles": "passed",
+        "ui_harness_campaign_replay": "passed",
+        "ui_harness_campaign_technology": "passed",
+        "ui_harness_campaign_scores": "passed",
+        "ui_harness_campaign_score_chart": "failed",
+        "ui_harness_campaign_colony": "passed",
+        "ui_harness_campaign_scanner": "passed",
+        "ui_harness_campaign_layout": "passed",
+        "ui_harness_campaign_survey": "passed",
+        "ui_harness_campaign_reorganize": "passed",
+        "ui_harness_campaign_research": "passed",
+        "ui_harness_campaign_designer": "passed",
+        "ui_harness_campaign_middle_ruler": "failed",
+        "ui_harness_campaign_transfer": "passed",
+        "ui_harness_campaign_exchange_ships": "passed",
+        "ui_harness_campaign_exchange_cargo": "passed",
+        "ui_harness_library": "passed",
+        "ui_harness_host": "passed",
+        "ui_harness_game": "passed",
+        "ui_harness_multiplayer": "passed",
+        "ui_harness_battlelab": "passed",
+        "ui_harness_battlelab_pairs": "passed",
+        "ui_harness_map_reports": "passed",
+        "ui_harness_save_formats": "passed",
+        "ui_harness_tutorial_assisted": "passed",
+        "ui_harness_race_design": "passed",
+        "win32_sdl_abi": "passed",
+        "test_version_generation": "passed",
+        "test_cpp_compilation_manifest": "passed",
+        "test_module_imports": "passed",
+        "test_bitfield_inventory": "passed",
+        "test_cpp_test_routing_policy": "passed",
+        "win32_nativeui_points": "passed",
+        "test_win32_type_isolation": "passed",
+        "ui_harness_routed_construction": "passed"
+      }
+    },
+    "host": {
+      "total": 47,
+      "passed": 42,
+      "failed": 5,
+      "skipped": 0,
+      "tests": {
+        "host_cli_workflow": "passed",
+        "host_cli_definitions": "passed",
+        "host_cli_score_victory": "passed",
+        "host_cli_rejects": "passed",
+        "host_cli_batch": "passed",
+        "host_cli_conditional_batch": "failed",
+        "host_cli_report_orders": "passed",
+        "host_cli_report_exact_load": "failed",
+        "host_cli_report_percent": "failed",
+        "host_cli_report_fuel_wait": "failed",
+        "test_nativeformat": "passed",
+        "test_enum_abi": "passed",
+        "test_filefamily_contract": "passed",
+        "test_fileio_contract": "passed",
+        "test_archive_contract": "passed",
+        "test_file_inspection_contract": "passed",
+        "test_library_storage_contract": "passed",
+        "test_native_publication": "passed",
+        "test_encoding_views": "passed",
+        "test_wire_codecs": "passed",
+        "test_wire_codecs_natural": "passed",
+        "test_wire_inventory": "passed",
+        "test_catalog_bytes": "passed",
+        "test_record_layout": "passed",
+        "test_ai4": "passed",
+        "test_battle": "passed",
+        "test_bitfields": "passed",
+        "test_encoding": "passed",
+        "test_exceptions": "passed",
+        "test_log": "passed",
+        "test_memory": "passed",
+        "test_native_files": "passed",
+        "test_race": "passed",
+        "test_report": "passed",
+        "test_save": "passed",
+        "test_ship": "passed",
+        "test_turn": "passed",
+        "test_turn2": "passed",
+        "test_turn3": "passed",
+        "test_util": "failed",
+        "test_utilgen": "passed",
+        "battlelab_contract": "passed",
+        "test_version_generation": "passed",
+        "test_cpp_compilation_manifest": "passed",
+        "test_module_imports": "passed",
+        "test_bitfield_inventory": "passed",
+        "test_cpp_test_routing_policy": "passed"
+      }
+    },
+    "excluded_mac_leaks": 28
+  },
+  "regression": {
+    "native-reg": {
+      "total": 519,
+      "matched": 519,
+      "with_unused_storage_warnings": 29,
+      "scenarios": [
+        "noai",
+        "oneai1",
+        "oneai2",
+        "oneai3",
+        "oneai4",
+        "oneai5",
+        "oneai6",
+        "smallai4",
+        "smallai6"
+      ],
+      "turns": [
+        0,
+        1,
+        10,
+        25,
+        50,
+        80,
+        100,
+        150
+      ]
+    },
+    "host-reg": {
+      "total": 519,
+      "matched": 519,
+      "with_unused_storage_warnings": 29,
+      "scenarios": [
+        "noai",
+        "oneai1",
+        "oneai2",
+        "oneai3",
+        "oneai4",
+        "oneai5",
+        "oneai6",
+        "smallai4",
+        "smallai6"
+      ],
+      "turns": [
+        0,
+        1,
+        10,
+        25,
+        50,
+        80,
+        100,
+        150
+      ]
+    }
+  },
+  "alternate_worlds": {
+    "accelerated": [
+      {
+        "turn": 1,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 10,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 15,
+        "with_unused_storage_warnings": 2
+      }
+    ],
+    "alliances": [
+      {
+        "turn": 1,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 10,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      }
+    ],
+    "dense": [
+      {
+        "turn": 1,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 10,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      }
+    ],
+    "contested": [
+      {
+        "turn": 1,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 15,
+        "with_unused_storage_warnings": 1
+      },
+      {
+        "turn": 80,
+        "matched": 15,
+        "with_unused_storage_warnings": 3
+      },
+      {
+        "turn": 120,
+        "matched": 15,
+        "with_unused_storage_warnings": 2
+      },
+      {
+        "turn": 160,
+        "matched": 15,
+        "with_unused_storage_warnings": 2
+      },
+      {
+        "turn": 200,
+        "matched": 15,
+        "with_unused_storage_warnings": 2
+      }
+    ],
+    "frontier": [
+      {
+        "turn": 1,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 80,
+        "matched": 15,
+        "with_unused_storage_warnings": 3
+      },
+      {
+        "turn": 120,
+        "matched": 15,
+        "with_unused_storage_warnings": 3
+      },
+      {
+        "turn": 160,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 200,
+        "matched": 15,
+        "with_unused_storage_warnings": 0
+      }
+    ],
+    "league": [
+      {
+        "turn": 1,
+        "matched": 33,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 40,
+        "matched": 33,
+        "with_unused_storage_warnings": 0
+      },
+      {
+        "turn": 80,
+        "matched": 33,
+        "with_unused_storage_warnings": 3
+      },
+      {
+        "turn": 120,
+        "matched": 33,
+        "with_unused_storage_warnings": 9
+      },
+      {
+        "turn": 160,
+        "matched": 33,
+        "with_unused_storage_warnings": 8
+      },
+      {
+        "turn": 200,
+        "matched": 33,
+        "with_unused_storage_warnings": 4
+      }
+    ]
+  },
+  "tutorial": {
+    "scenario": "merge-cycle",
+    "status": "partial",
+    "fullTutorial": false,
+    "actions": 513,
+    "pages": 50,
+    "rejectedGenerate": true,
+    "detail": "bounded scenario; complete tutorial remains unverified"
+  },
+  "checks": {
+    "conditional_batch": {
+      "human_orders_present": [
+        false,
+        false
+      ],
+      "individual_turns": [
+        0,
+        0
+      ],
+      "batch_turns": [
+        0,
+        1
+      ],
+      "batch_exit": 1,
+      "test_disabled_host_reproduced": true,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/94"
+    },
+    "inbox": {
+      "private_message_records_for_recipient": 1,
+      "isolated_recipient_timeout_seconds": 30,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/97"
+    },
+    "new_game_after_failure": {
+      "failure_points": [
+        "universe",
+        "host"
+      ],
+      "expected_name": "failed-game",
+      "retry_name": "failed-game (Revision 2)",
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/96"
+    },
+    "switch_retry": {
+      "actions": [
+        "save",
+        "submit"
+      ],
+      "blocked": [
+        "orders",
+        "history"
+      ],
+      "retained_pending_research": true,
+      "retry_after_unblock": "second write error",
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/95"
+    },
+    "report_cleanup": {
+      "parent_fixture": "clear.report-path",
+      "expected_removed": true,
+      "report_still_present": true,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/98"
+    },
+    "score_chart": {
+      "test": "ui_harness_campaign_score_chart",
+      "observed": "selection popup remains open",
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/99"
+    },
+    "stale_submission": {
+      "test": "ui_harness_exchange_stale_year",
+      "year_before": 1,
+      "stale_order_turn": 0,
+      "observed_next_turn": 2,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/100"
+    },
+    "middle_button_measurement": {
+      "test": "ui_harness_campaign_middle_ruler",
+      "observed": "no UI reply after middle-button release",
+      "passing_control": "Shift+right drag, then open Research",
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/101"
+    },
+    "report_exact_load": {
+      "test": "host_cli_report_exact_load",
+      "expected": [
+        "Load Exactly 42kT",
+        "Load Exactly 16mg"
+      ],
+      "observed": [
+        "-- ",
+        "-- "
+      ],
+      "saved_actions_verified": true,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/102"
+    },
+    "report_percent": {
+      "test": "host_cli_report_percent",
+      "expected": [
+        "Fill Up to 42%",
+        "Wait for 75%"
+      ],
+      "observed": [
+        "Fill Up to % 42%",
+        "Wait for % 75%"
+      ],
+      "saved_actions_verified": true,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/103"
+    },
+    "report_fuel_wait": {
+      "test": "host_cli_report_fuel_wait",
+      "current": "Wait for 60% fuel",
+      "next_task": "Patrol  150ly",
+      "reported_task": "Patrol  150ly",
+      "reported_destination": "(Delayed)",
+      "mineral_wait_control": true,
+      "issue": "https://github.com/madebyjeffrey/sdl-stars/issues/104"
+    }
+  },
+  "previous_workflow_totals": {
+    "lines": [
+      74071,
+      91953
+    ],
+    "branches": [
+      42744,
+      61726
+    ],
+    "functions": [
+      3281,
+      3601
+    ],
+    "regions": [
+      60106,
+      75716
+    ]
+  },
+  "previous_workflow_by_area": {
+    "src/core": {
+      "lines": [
+        34190,
+        39584
+      ],
+      "branches": [
+        19674,
+        25180
+      ],
+      "functions": [
+        1419,
+        1616
+      ],
+      "regions": [
+        26492,
+        30992
+      ]
+    },
+    "src/ui": {
+      "lines": [
+        26097,
+        37152
+      ],
+      "branches": [
+        12344,
+        21448
+      ],
+      "functions": [
+        746,
+        812
+      ],
+      "regions": [
+        17194,
+        25140
+      ]
+    },
+    "compat/win32": {
+      "lines": [
+        11162,
+        12471
+      ],
+      "branches": [
+        9217,
+        13224
+      ],
+      "functions": [
+        776,
+        813
+      ],
+      "regions": [
+        13889,
+        16649
+      ]
+    },
+    "src/platform": {
+      "lines": [
+        2460,
+        2551
+      ],
+      "branches": [
+        1428,
+        1770
+      ],
+      "functions": [
+        320,
+        327
+      ],
+      "regions": [
+        2382,
+        2756
+      ]
+    },
+    "src/host": {
+      "lines": [
+        162,
+        195
+      ],
+      "branches": [
+        81,
+        104
+      ],
+      "functions": [
+        20,
+        33
+      ],
+      "regions": [
+        149,
+        179
+      ]
+    }
+  },
+  "previous_desktop_executable_only": {
+    "lines": [
+      71593,
+      89312
+    ],
+    "branches": [
+      40899,
+      59316
+    ],
+    "functions": [
+      3101,
+      3407
+    ],
+    "regions": [
+      57429,
+      72700
+    ]
+  },
+  "clean_run": {
+    "totals": {
+      "lines": [
+        80020,
+        91953
+      ],
+      "branches": [
+        46408,
+        61726
+      ],
+      "functions": [
+        3329,
+        3601
+      ],
+      "regions": [
+        64162,
+        75716
+      ]
+    },
+    "groups": {
+      "build": {
+        "passed": 203,
+        "failed": 15
+      },
+      "host": {
+        "passed": 41,
+        "failed": 5
+      },
+      "external_workflows": {
+        "passed": 11
+      }
+    },
+    "followup_tests": [
+      "ui_harness_campaign_exchange_cargo",
+      "ui_harness_interrupted_construction",
+      "ui_harness_routed_construction",
+      "host_cli_score_victory",
+      "sdl_test_race",
+      "test_race",
+      "ui_harness_campaign_colony",
+      "sdl_test_turn",
+      "test_turn",
+      "sdl_test_turn2",
+      "test_turn2",
+      "sdl_test_encoding",
+      "test_encoding",
+      "host_cli_workflow"
+    ]
+  },
+  "targets": {
+    "lines": {
+      "percent": 90,
+      "minimum_covered": 82758,
+      "shortfall": 2434
+    },
+    "branches": {
+      "percent": 80,
+      "minimum_covered": 49381,
+      "shortfall": 2791
+    }
+  },
+  "assisted_tutorial": {
+    "test": "ui_harness_tutorial_assisted",
+    "method": "Panic > Complete Turn, generate and inspect each returned year",
+    "final_page": 80,
+    "generated_years": 37,
+    "final_year": 2437,
+    "completion_dialog_dismissed": true
+  },
+  "passing_profile_sources": {
+    "baseline": "Prior passing union measured against the same product binaries",
+    "external_workflows": {
+      "regression-sdl": "passed",
+      "regression-host": "passed",
+      "turn-accelerated": "passed",
+      "turn-alliances": "passed",
+      "turn-dense": "passed",
+      "turn-contested": "passed",
+      "turn-frontier": "passed",
+      "turn-league": "passed",
+      "roundtrip": "passed",
+      "gameplay-json": "passed",
+      "gameplay-cbor": "passed"
+    },
+    "additional_desktop_workflows": [],
+    "unit_contracts": [
+      "set and clear 16 message filter groups with unrelated preferences preserved",
+      "cargo order matrix and fleet gifts",
+      "stargate traversal, damage and refusals",
+      "split-fleet pursuit by five target classes, with and without an escort and with automatic tracking disabled",
+      "twelve Mystery Trader encounters, payment and repeat visits, rewards and actual research advances",
+      "campaign news covers named winners, packet losses and UTF-8 enemy designs",
+      "six detached AI histories, compared with companion resolution and restored byte for byte",
+      "256 race seeds, small and tiny 10-seat hosted worlds, technology and population traits, all leftover-point choices, and 20 reopened returns",
+      "generated Battle Lab combat replay and survivor bounds"
+    ],
+    "independent_util_cases": {
+      "desktop": 16,
+      "host": 15
+    },
+    "portable_wrapper_contracts": [
+      "win32_attention",
+      "win32_capture",
+      "win32_children",
+      "win32_desktop",
+      "win32_dialog",
+      "win32_filedialog",
+      "win32_gdi_reference",
+      "win32_geometry",
+      "win32_paint",
+      "win32_position",
+      "win32_regions",
+      "win32_scroll",
+      "win32_scrollwindow",
+      "win32_state",
+      "win32_timers",
+      "win32_windows"
+    ],
+    "repeated_desktop_workflows": [
+      "ui_harness_campaign_battles",
+      "ui_harness_campaign_colony",
+      "ui_harness_campaign_contacts",
+      "ui_harness_campaign_designer",
+      "ui_harness_campaign_fleets",
+      "ui_harness_campaign_layout",
+      "ui_harness_campaign_planets",
+      "ui_harness_campaign_reorganize",
+      "ui_harness_campaign_replay",
+      "ui_harness_campaign_research",
+      "ui_harness_campaign_scanner",
+      "ui_harness_campaign_scores",
+      "ui_harness_campaign_survey",
+      "ui_harness_campaign_technology",
+      "ui_harness_campaign_transfer",
+      "ui_harness_transport_presets"
+    ]
+  },
+  "format_verification": {
+    "roundtrip_files": 519,
+    "roundtrips_passed": 519,
+    "gameplay": {
+      "json": {
+        "matched": 179,
+        "through_turn": 10
+      },
+      "cbor": {
+        "matched": 179,
+        "through_turn": 10
+      }
+    }
+  },
+  "workflow_branch_hotspots": [
+    {
+      "function": "FTutorTaskDone",
+      "file": "src/ui/tutor.cpp",
+      "missing": 293,
+      "mapped": 1244,
+      "unverified": "Manual tutorial actions, incorrect attempts and resumption after page 50."
+    },
+    {
+      "function": "SatisfyOrders",
+      "file": "src/core/turn3.cpp",
+      "missing": 224,
+      "mapped": 622,
+      "unverified": "Transport waits, competing fleets, partial cargo and occupied destinations."
+    },
+    {
+      "function": "CommandHandler",
+      "file": "src/ui/mdi.cpp",
+      "missing": 192,
+      "mapped": 460,
+      "unverified": "Frame commands under player, tutorial and read-only game states."
+    },
+    {
+      "function": "ClickInShipOrders",
+      "file": "src/ui/shipui.cpp",
+      "missing": 163,
+      "mapped": 180,
+      "unverified": "Editable order tiles with gated, patrol, minefield and transfer destinations."
+    },
+    {
+      "function": "FExportLibraryOrders",
+      "file": "src/ui/libraryui.cpp",
+      "missing": 64,
+      "mapped": 124,
+      "unverified": "Cancel or retry export with a partial destination, an existing copy or a conflicting turn."
+    },
+    {
+      "function": "FRunLogRecord",
+      "file": "src/core/log.cpp",
+      "missing": 124,
+      "mapped": 452,
+      "unverified": "Order replay when fleets, designs or destinations change before hosting."
+    }
+  ],
+  "files": {
+    "compat/win32/include/messagepayload.h": {"sha256": "7c88833ff47895ef47b6ab4abfa30b315773194c59ebc53941511446515bffca", "lines": [1, 1], "branches": [2, 4], "functions": [1, 1], "regions": [5, 5]},
+    "compat/win32/include/resourcecodec.h": {"sha256": "5d76c7f908da04d9e969f14d3ec47d1e9d7c47e2168e8710c550983d470a5aaa", "lines": [43, 43], "branches": [17, 28], "functions": [3, 3], "regions": [32, 32]},
+    "compat/win32/include/wincompat_structs.h": {"sha256": "dd353492dd881a318111cd87bca5bedbbedebfa694d3af81dce7a1c0679672c7", "lines": [0, 2], "branches": [0, 0], "functions": [0, 2], "regions": [0, 2]},
+    "compat/win32/include/wincompat_values.h": {"sha256": "4754d1a3d9469edaa4c0557214593e3e812aec405638e9a5320f69b3c3d8c7c4", "lines": [16, 16], "branches": [0, 0], "functions": [6, 6], "regions": [6, 6]},
+    "compat/win32/src/accelerator.cpp": {"sha256": "ef84d6fad11743137495b50912ba340460ac1177d04bb48775bacbc1b8e0b9ce", "lines": [98, 99], "branches": [86, 116], "functions": [7, 7], "regions": [137, 150]},
+    "compat/win32/src/audio.cpp": {"sha256": "2d6bdbd07761062da194a96b4f4fb530350c868d0467e3167913b4b820fcc011", "lines": [34, 37], "branches": [45, 52], "functions": [3, 4], "regions": [70, 74]},
+    "compat/win32/src/audio_io.cpp": {"sha256": "8001fe04ea568ea71f5ec30a86f4ba3ed1f0bda4c61cdd2069376ecbe56747ef", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/callback.cpp": {"sha256": "25cb4ebfe71e152eac76baf74c5d3073aa197adb17df45a3c698ad04d509082d", "lines": [33, 36], "branches": [4, 6], "functions": [4, 4], "regions": [20, 27]},
+    "compat/win32/src/calls.cpp": {"sha256": "692d0ede6c2b98081f70df6ec873a0ae651b1684e8b83c5754c142321aff004a", "lines": [100, 105], "branches": [0, 0], "functions": [20, 21], "regions": [20, 21]},
+    "compat/win32/src/choice_io.cpp": {"sha256": "13b733a514388a6299341cfe381d994d9d0ca73fc36750ee80e4d2633708308c", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/chooser_io.cpp": {"sha256": "44190158a553535aa5169581eb9ec8ed673e1250e5a917232a110eda2d681af5", "lines": [6, 6], "branches": [1, 2], "functions": [3, 3], "regions": [7, 8]},
+    "compat/win32/src/cleanup.h": {"sha256": "591b7888d4bef802ef014f346ae875a1fcc9d7997bb0e440f37d356986de509f", "lines": [16, 18], "branches": [4, 4], "functions": [9, 9], "regions": [19, 22]},
+    "compat/win32/src/combo.cpp": {"sha256": "5a6f8ea135571d229976c63ac48785212f16265f1e42f0386d1ddaed498eb838", "lines": [439, 462], "branches": [450, 646], "functions": [19, 19], "regions": [609, 730]},
+    "compat/win32/src/control.cpp": {"sha256": "861f5405c4857ba7cb1440a42bff11975871bfa0554dc29c745df8bf6491693c", "lines": [332, 337], "branches": [310, 398], "functions": [17, 17], "regions": [415, 456]},
+    "compat/win32/src/dialog.cpp": {"sha256": "54f5411be0d550d6efe2cd53cc36dde03008adcaab018bcd71587f46891ca835", "lines": [297, 298], "branches": [231, 310], "functions": [23, 23], "regions": [350, 391]},
+    "compat/win32/src/dialog_template.cpp": {"sha256": "a4f046e121a388cb25bb7e2423d7e85309cfb39ae75d003ead393ae189c83a8a", "lines": [100, 111], "branches": [77, 100], "functions": [6, 6], "regions": [128, 150]},
+    "compat/win32/src/dib.cpp": {"sha256": "84f5c043b873908310b2313afd8e35d52e05a6bd71a1bbc3a61f53c37440d345", "lines": [100, 102], "branches": [82, 98], "functions": [5, 5], "regions": [123, 128]},
+    "compat/win32/src/display_io.cpp": {"sha256": "eba52410bd2296464ec8fc3c7cd67030bde299f642771f252aaf9f578a561c92", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/document.cpp": {"sha256": "2c854da63e80c8c66dbb7c62cd35eeca1fedd842b1c9c40a41563ed32d6671b9", "lines": [34, 35], "branches": [21, 26], "functions": [3, 3], "regions": [36, 46]},
+    "compat/win32/src/edit.cpp": {"sha256": "81d1c40bfc8fcef2f960e1ec11a993a27ad3486a69d62e593907ef36459b2342", "lines": [663, 727], "branches": [657, 938], "functions": [32, 32], "regions": [877, 1092]},
+    "compat/win32/src/entry.cpp": {"sha256": "96eae131b12de43879d907684e56b0cd36d71e3c5cfa31ba1f8450a192cba3fc", "lines": [34, 62], "branches": [14, 32], "functions": [2, 2], "regions": [29, 52]},
+    "compat/win32/src/external_io.cpp": {"sha256": "12d8415685bf831d606b6cbb0c9fc45d00a9825a3232db6bb4f44ac4acfb0e51", "lines": [6, 6], "branches": [1, 2], "functions": [3, 3], "regions": [7, 8]},
+    "compat/win32/src/file.cpp": {"sha256": "0228f04b0eb83334b4874e4b7f9d148bfaee5841f25d912fb3e7dd9f29176ff1", "lines": [186, 201], "branches": [131, 196], "functions": [11, 11], "regions": [209, 263]},
+    "compat/win32/src/filedialog.cpp": {"sha256": "8051beafdc5fc842da11673cf55a66fc5b7761c86a3448b224cba17d376562c5", "lines": [582, 698], "branches": [458, 712], "functions": [29, 31], "regions": [739, 891]},
+    "compat/win32/src/filedialog_cocoa.cpp": {"sha256": "6f6949966369b3d464dd7d97e8f8cb8d50f036dfb96238ad0a19075da1738804", "lines": [11, 25], "branches": [7, 30], "functions": [1, 3], "regions": [12, 37]},
+    "compat/win32/src/filedialog_cocoa.mm": {"sha256": "c5e8719673e4db2a8b3ea9cf5e7968eb8b7f14d5b7f2a5c88c211738e6fac5ba", "lines": [0, 77], "branches": [0, 48], "functions": [0, 4], "regions": [0, 87]},
+    "compat/win32/src/folder_io.cpp": {"sha256": "7d924626cd3f5f295c9af30e765f5ca051b02a95254349bf72be3995caa066af", "lines": [6, 6], "branches": [1, 2], "functions": [3, 3], "regions": [7, 8]},
+    "compat/win32/src/font.cpp": {"sha256": "5e75d523d8d9eb46c27dd72f3d74c4c28d0d85754bfd2189d6fdf8e90eae34f9", "lines": [261, 276], "branches": [157, 232], "functions": [14, 14], "regions": [291, 343]},
+    "compat/win32/src/help.cpp": {"sha256": "b107f86a42a33f25c679cd1a648cdb21c9f1eb7f1996376ae198e3c1c02771e9", "lines": [149, 172], "branches": [83, 122], "functions": [3, 3], "regions": [140, 160]},
+    "compat/win32/src/image.cpp": {"sha256": "e07527f9426c1ea457c2a9660612aa5e949925c0aedd38e336991a62c629c7fa", "lines": [259, 287], "branches": [226, 320], "functions": [23, 23], "regions": [348, 416]},
+    "compat/win32/src/input.cpp": {"sha256": "d4864d97987136a5c83403b3f0c2f38a20115d34d5309643953e82b58f9602a4", "lines": [539, 595], "branches": [573, 722], "functions": [25, 26], "regions": [698, 807]},
+    "compat/win32/src/input_io.cpp": {"sha256": "2ed9550e528380a636ed8917195ef73e3e7e32661ab039ef4a335c5c40b6ee1f", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/inspect.cpp": {"sha256": "e75e6956b48a3b61c78ed880f05627c9d0e7c1ae9d327fc0e88b6dae3cf660de", "lines": [290, 305], "branches": [179, 264], "functions": [17, 17], "regions": [295, 353]},
+    "compat/win32/src/last_error.cpp": {"sha256": "ef92677d09cdf06091764a4f72f8b35ecc069b1b0f83ef2e58aef7f079b2e1ea", "lines": [2, 2], "branches": [0, 0], "functions": [2, 2], "regions": [2, 2]},
+    "compat/win32/src/list.cpp": {"sha256": "0acd93bd7adc69f3b53923b5f4ee7bbab68166f67b38d8990b71cd532efab4a5", "lines": [544, 570], "branches": [559, 772], "functions": [23, 23], "regions": [745, 883]},
+    "compat/win32/src/memory.cpp": {"sha256": "a604bc5b93a689392448bd72f1a7d0f9c62f7f4a3f90445700e0e11d33d2c81a", "lines": [154, 175], "branches": [67, 102], "functions": [19, 22], "regions": [125, 152]},
+    "compat/win32/src/menu.cpp": {"sha256": "792801b03f9a7229d6a2ba7ca4f0e64dc411f4cbe2856766f6c87bcdacf4341f", "lines": [802, 827], "branches": [671, 956], "functions": [52, 52], "regions": [1063, 1211]},
+    "compat/win32/src/message.cpp": {"sha256": "bf68bee4c0e0e7ac6a938e621ece9492adf218441e5b063b35f024530f8ca9a3", "lines": [416, 444], "branches": [303, 382], "functions": [33, 33], "regions": [431, 484]},
+    "compat/win32/src/message_alloc_io.cpp": {"sha256": "ab3f9271303cbef332a2fcf1827a0fe158b9477fb078df2a48497dc5aa4ec45b", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/messagebox.cpp": {"sha256": "82f4082cca843e2d54ca7fa40b8c5b2b54975a0b51d45d825e2d1ca8275af7de", "lines": [268, 282], "branches": [244, 326], "functions": [12, 12], "regions": [342, 400]},
+    "compat/win32/src/paint.cpp": {"sha256": "641d7f4ec3880b9b37b847e3b982e91556ba1092256e021517baefe865589b53", "lines": [1767, 1832], "branches": [1421, 1830], "functions": [118, 118], "regions": [2187, 2384]},
+    "compat/win32/src/path_io.cpp": {"sha256": "24756ae8166b32f30dceaf8a8c8856af94767fd948be82da4c667f4499b3dc71", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/platform.h": {"sha256": "2bfd8f5e1b26d5c3d30ecd8a3fa2ea50466ac80e8ee2aba2e5671e644f1fb886", "lines": [8, 8], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "compat/win32/src/profile.cpp": {"sha256": "59caf557c7a4cbb7a31bfb54b3859aa45811d6f7be799adc4b3f21ff36ceaa6e", "lines": [287, 296], "branches": [242, 286], "functions": [17, 17], "regions": [363, 387]},
+    "compat/win32/src/profile_save.cpp": {"sha256": "e1538016daacbb2374e4bfcabd35b8ab1854a617fb53b41620a9de8730430555", "lines": [54, 55], "branches": [44, 46], "functions": [7, 7], "regions": [79, 87]},
+    "compat/win32/src/profile_text_io.cpp": {"sha256": "35b1188a20cc3d05855e5d50c6238c103829da46674f64e0a27b5aab05d43745", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/rect.cpp": {"sha256": "fca239853a106659d79b29d2c7485deed6aa488c508e184a3dcb145baf34f0e8", "lines": [51, 56], "branches": [31, 42], "functions": [7, 7], "regions": [46, 51]},
+    "compat/win32/src/render_io.cpp": {"sha256": "410e47417d0095bb2e9f3abeeba9a686dab1cdac6b4e1c795acffbeb1d22984e", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/resource.cpp": {"sha256": "6d5c53b5504bfb58db6a5d4b44768e03df20ce193f8a8f7f792947de45669d8b", "lines": [142, 148], "branches": [96, 116], "functions": [14, 14], "regions": [154, 168]},
+    "compat/win32/src/scroll.cpp": {"sha256": "02bc225b5f9685de7f8d63ca8071d9729842413a8f398054195f3faae7a2ab10", "lines": [401, 405], "branches": [420, 528], "functions": [20, 20], "regions": [572, 626]},
+    "compat/win32/src/services.cpp": {"sha256": "d8d36e2f76fd6d0adce2d17f5b846033f7c4beff452db2261cfdefb496b80457", "lines": [34, 40], "branches": [21, 26], "functions": [10, 13], "regions": [39, 47]},
+    "compat/win32/src/session.cpp": {"sha256": "0f7664be7181a56def46a3114ce5b311b9ef54a935148e7d258eb3e4a50a3eec", "lines": [0, 14], "branches": [0, 2], "functions": [0, 2], "regions": [0, 6]},
+    "compat/win32/src/system.cpp": {"sha256": "d94f3a4989b2a1a450c82dc02d23bb419b010f9811b497830f8dfd5626b2ccb0", "lines": [76, 79], "branches": [97, 124], "functions": [5, 5], "regions": [112, 123]},
+    "compat/win32/src/tab.cpp": {"sha256": "e11799d90a9de4b6d80a33b86771959e9a93005e0efd0915c588dd71da6d3806", "lines": [163, 164], "branches": [92, 114], "functions": [9, 9], "regions": [119, 132]},
+    "compat/win32/src/time.cpp": {"sha256": "19b6130ea04878ddaf0fa5b827e4cdb248eaeb5a95863d052b0a3366adc86e16", "lines": [3, 3], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "compat/win32/src/time_io.cpp": {"sha256": "d201b33ad0bbc548af1e85e510c721d3994469796243a4f15f5e24e91fff32df", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "compat/win32/src/timer.cpp": {"sha256": "ff0991fb2ba3426a93b2afe022b600d0f366abf77f1838e6f3b24c3d6c398b52", "lines": [90, 90], "branches": [75, 92], "functions": [9, 9], "regions": [113, 121]},
+    "compat/win32/src/toolbar.cpp": {"sha256": "7688ac0cbf17431e408498c631d17737c489cf0ec121466e64a784c6c26ba762", "lines": [391, 420], "branches": [321, 466], "functions": [22, 23], "regions": [432, 518]},
+    "compat/win32/src/window.cpp": {"sha256": "9bfe6798533c798afa11b92c2c44ccc44573bc7a82224c51e7afa9782de157ae", "lines": [1212, 1320], "branches": [1200, 1562], "functions": [85, 85], "regions": [1813, 1989]},
+    "compat/win32/src/window_cocoa.mm": {"sha256": "ed5a2f7073d3e9555b2680fedb1b352848bbe8d88364c4dcdc553a855f4b6d7a", "lines": [13, 36], "branches": [7, 22], "functions": [3, 3], "regions": [17, 31]},
+    "compat/win32/src/window_io.cpp": {"sha256": "7da4470edd92689d1a47c8daca17814a77db68a549b9ea941c662909e63d4895", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/ai.cpp": {"sha256": "1f2342118438992f0d9c9ffc3625a46b3dbe3aa1df1dd284a53145d1ee691ebd", "lines": [1318, 1511], "branches": [1010, 1238], "functions": [10, 12], "regions": [1325, 1492]},
+    "src/core/ai2.cpp": {"sha256": "1c0d101ee421154881a8251e75da11753abec0a7ec82c7a8c8ac657c0b959cb5", "lines": [633, 833], "branches": [403, 598], "functions": [6, 6], "regions": [579, 761]},
+    "src/core/ai3.cpp": {"sha256": "7f089d1a2ab9496c2186090e7c3c600c3219cc9329769932e739f2e0f9c97621", "lines": [1047, 1107], "branches": [858, 986], "functions": [6, 6], "regions": [1096, 1165]},
+    "src/core/ai4.cpp": {"sha256": "86db9f94d4bc0177ba9c8ace5e649738effc68da2e16fb77ea2adec5b0d1bb64", "lines": [1414, 1469], "branches": [903, 1018], "functions": [17, 17], "regions": [1148, 1204]},
+    "src/core/aicodec.h": {"sha256": "3a7e5bfd6b682435bcdcd42209359f4fa16a01caca23eb0432f7feb0331e0071", "lines": [18, 18], "branches": [14, 14], "functions": [2, 2], "regions": [20, 20]},
+    "src/core/aiutil.cpp": {"sha256": "c9f01331bf7820d42ab2ad30b21882d3588651bc8a37f9c4c10eeb0a6e15a7c9", "lines": [2675, 2817], "branches": [1588, 1760], "functions": [61, 62], "regions": [2051, 2163]},
+    "src/core/aiviews.h": {"sha256": "034d558b5f691ee1276c57477a457db0ac738ce8c59eea863b4bd5d45be88b92", "lines": [70, 80], "branches": [2, 6], "functions": [57, 67], "regions": [66, 92]},
+    "src/core/alert_io.cpp": {"sha256": "706ca921a24507ebaa87e23d8e4cddbf7e4db1fe440be93efec792fcf5252e3b", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/appstate.h": {"sha256": "319e0f37b0edf9ba409a63b858a8676127a690ffaf1fdafac505580753c6a188", "lines": [18, 21], "branches": [4, 4], "functions": [4, 7], "regions": [9, 12]},
+    "src/core/battle.cpp": {"sha256": "32d1092728f1e510841b75d6b59ab5318a8c422a3a3f3d46c5b03ba3f8116ea0", "lines": [2762, 3095], "branches": [1499, 1809], "functions": [38, 40], "regions": [1888, 2128]},
+    "src/core/battlecodec.h": {"sha256": "49c0d1ffbe640fbf8090d79e059d4b6bd15a7fec26a9aef5ec3f5311d20b520a", "lines": [71, 71], "branches": [21, 28], "functions": [5, 5], "regions": [37, 38]},
+    "src/core/battlelab.cpp": {"sha256": "a5395eea7caf3c1ea00bff90818a89ef29b4704f0e703fb8b8526f5c987554b3", "lines": [250, 262], "branches": [159, 196], "functions": [15, 15], "regions": [235, 248]},
+    "src/core/battlelabcompare.cpp": {"sha256": "c02f1935d1e03894f2d332ddb3a4eaa0dde8653daf1a9cf1fd3f6a70e1d44819", "lines": [85, 85], "branches": [61, 84], "functions": [6, 6], "regions": [97, 107]},
+    "src/core/battlelabgenerate.cpp": {"sha256": "0c9171b1d7eba5cb30e29f2c7187575685933e384316b76ca6a8b8ace33c97fc", "lines": [168, 169], "branches": [178, 194], "functions": [8, 8], "regions": [211, 219]},
+    "src/core/battlelabstorage.cpp": {"sha256": "8579ebde5ceec5c72e8aff9e57386a148a0e47e66450a5fe9fe252daef1f602a", "lines": [264, 264], "branches": [169, 202], "functions": [23, 23], "regions": [195, 198]},
+    "src/core/battlelabtactics.cpp": {"sha256": "2b4f922d9866bea1f64a7187932b7cea7038762cb21d49a2627fbbd6e6d72d40", "lines": [211, 212], "branches": [263, 308], "functions": [23, 23], "regions": [363, 383]},
+    "src/core/battleviews.h": {"sha256": "b70ad07d5e52dbb1192b034e986211e46e461fc35c28290913c62d11d41aefe5", "lines": [80, 132], "branches": [1, 3], "functions": [74, 114], "regions": [82, 130]},
+    "src/core/build.cpp": {"sha256": "1b41e8012f3f2a9f2c7096f9f61809f6e6ff00b37f6c7148a53f6f8ccc7556ff", "lines": [140, 154], "branches": [97, 116], "functions": [5, 5], "regions": [131, 141]},
+    "src/core/capacity_io.cpp": {"sha256": "a9ffeba3fb208747c048a1997a4f7e58a9bb11a06910412c4747f9ebb5632dd2", "lines": [4, 6], "branches": [1, 2], "functions": [1, 3], "regions": [3, 8]},
+    "src/core/colony_io.cpp": {"sha256": "53e5568762863dc98b5e99728a2355ff30508e2bbcba35571ea7cfbdfaecb1b8", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/common.h": {"sha256": "5c144a729c8e7e9567659387f6d19bbc69d34c719a2c54243e2eac4fb6450aec", "lines": [11, 11], "branches": [0, 0], "functions": [3, 3], "regions": [3, 3]},
+    "src/core/create.cpp": {"sha256": "c32faec1bd0ba899fa681d713593f55ec5374760e3737c932dfe968246fc093b", "lines": [1390, 1604], "branches": [782, 1038], "functions": [12, 13], "regions": [1049, 1247]},
+    "src/core/file.cpp": {"sha256": "d84a3845ef8276516f5269d1acb82b6d07a19c112989505cf7216c0c0284789a", "lines": [1320, 1533], "branches": [682, 913], "functions": [22, 23], "regions": [960, 1137]},
+    "src/core/fleet_query_io.cpp": {"sha256": "23b271165c8f933fa635773502fdf10130ec245c7d71ff9e8eafff57827c05dd", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/globals.cpp": {"sha256": "20d4328a049f1f430d7812ae0f3bb1b6bd576fd45a5b47e414e9f8d8f4994258", "lines": [33, 33], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "src/core/heap_io.cpp": {"sha256": "47d12dba373bf5f6018f12ab80e300605fb79aee9fcce4ce30536d213c49e5c7", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/host_profile.cpp": {"sha256": "eb73bc312a77263a16e5b080f36f32aa13de3c4943d773eaa5e33356490780e1", "lines": [66, 71], "branches": [44, 56], "functions": [3, 3], "regions": [67, 71]},
+    "src/core/libraryinspect.cpp": {"sha256": "aa07e2927c3a3ddd01e2020566bb06dc90b71b358e926c981abaa5a32d52ae78", "lines": [68, 68], "branches": [86, 106], "functions": [4, 4], "regions": [120, 124]},
+    "src/core/liststorage.h": {"sha256": "aadd4964c94f206d91ff32e4324ae92a40f71e8e9a366e849eb830eedaf1b445", "lines": [13, 13], "branches": [1, 2], "functions": [1, 1], "regions": [5, 10]},
+    "src/core/log.cpp": {"sha256": "d3c500e88bfcbecafb928eb2788c79b5ae19f4cf199ff362fc4e49df963210b4", "lines": [1314, 1470], "branches": [688, 882], "functions": [33, 33], "regions": [932, 1105]},
+    "src/core/logcodec.h": {"sha256": "24f466723daf32abe95ac68fc32a998c82a9b30e32f05d8a351ef500ff84add1", "lines": [36, 36], "branches": [26, 38], "functions": [6, 6], "regions": [40, 40]},
+    "src/core/logviews.h": {"sha256": "337dcf66cd94db13bed115adc608174ee5680b74ba53666e60318ee8514f1671", "lines": [34, 34], "branches": [0, 0], "functions": [26, 26], "regions": [26, 26]},
+    "src/core/memory.cpp": {"sha256": "a30303f482fdad8c0d3c2c8099f578a94510e4ffae345950e0a2cacd720bb6c2", "lines": [424, 458], "branches": [152, 198], "functions": [42, 44], "regions": [252, 312]},
+    "src/core/memory.h": {"sha256": "199de7a5b1e824b60b0b13a6efdc9e9461a385df46c87a5307c01f12adac018a", "lines": [27, 27], "branches": [12, 20], "functions": [5, 5], "regions": [31, 48]},
+    "src/core/messagecodec.h": {"sha256": "a33645952e56003e72358e372125fc7d01ee7304561722679c746d787d89fab2", "lines": [24, 24], "branches": [12, 20], "functions": [5, 5], "regions": [23, 24]},
+    "src/core/messageviews.h": {"sha256": "f68e823c162bac7fe9865b9963032d32b22d9f680906eb9e9431bc006e5f70da", "lines": [21, 22], "branches": [0, 0], "functions": [21, 22], "regions": [23, 24]},
+    "src/core/mine.cpp": {"sha256": "294e5abd70cf7c9cd26d092110ee258697f27cfc72e189ac0bea42b6d4b5bbaa", "lines": [164, 167], "branches": [112, 116], "functions": [3, 3], "regions": [136, 138]},
+    "src/core/msg.cpp": {"sha256": "d66e4181ef5a011657a2cf336671762d665d7c24f3b43e639f4ace70c797a488", "lines": [884, 914], "branches": [466, 514], "functions": [31, 31], "regions": [482, 502]},
+    "src/core/msg.h": {"sha256": "0c02cfa6f126c15729074610dab8e5cdc580e330b113ab7ddf0628181f33cb4f", "lines": [1, 3], "branches": [0, 0], "functions": [1, 3], "regions": [1, 3]},
+    "src/core/part_query_io.cpp": {"sha256": "2182832c491cfea89ea2481c471c9ab13274ebee56ff1913ee2bc22669b4415f", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/parts.cpp": {"sha256": "cfca4bb3b77e25ada0ac6be599ecddc1395a9c72f635a4b6a39165faf10a2707", "lines": [413, 415], "branches": [438, 448], "functions": [10, 11], "regions": [480, 482]},
+    "src/core/partviews.h": {"sha256": "bf9264aa209e28f43d85fec0da5a7d4f960e30cd9c1de3a4c22f5edc9dacfe25", "lines": [45, 46], "branches": [0, 0], "functions": [19, 20], "regions": [24, 25]},
+    "src/core/partviews_impl.h": {"sha256": "e2b88e0cec243b20673600e8442735b0db09456a05a4a4cbcdc8f4e37dd8a025", "lines": [1, 22], "branches": [0, 0], "functions": [1, 2], "regions": [1, 2]},
+    "src/core/planet.cpp": {"sha256": "1a7235e7a0f84cbd59a2072bd52098b9f52fb5d8c3da1a492a739d6141844fb4", "lines": [927, 972], "branches": [462, 516], "functions": [31, 32], "regions": [627, 661]},
+    "src/core/planet.h": {"sha256": "ec27c7059136987b597fd05fb3bb683247ef9607c7be7dd7082336bc05999988", "lines": [3, 4], "branches": [0, 0], "functions": [3, 4], "regions": [3, 4]},
+    "src/core/planet_query_io.cpp": {"sha256": "2e9e06d9e68487a48753321604756967c1246c57657aaedab6261523021b5101", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/player_choice_io.cpp": {"sha256": "815050e68d69be1dbfba0c9c834d09b9a2aa981817888c3e00e5c2831003009b", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/presentation_io.cpp": {"sha256": "eb5315263d282fe01cadaaa243d20c57b76a64954123e73f79b98d1a1b28756a", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/produce.cpp": {"sha256": "1c2f361f40d14c8551a81a8b2b1a9f7dd7d26c1a022f876944243cacbd9dcfaa", "lines": [557, 560], "branches": [340, 346], "functions": [7, 7], "regions": [402, 406]},
+    "src/core/production_io.cpp": {"sha256": "8f0de9708ee74ee037f9942e03db26bbb432edf84a1a33d714b8be539fb613ea", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/race.cpp": {"sha256": "1007983fb27a6590239f6b99207ed26edef6c23c370638185056a7b0e4dd30d5", "lines": [827, 874], "branches": [422, 480], "functions": [14, 14], "regions": [589, 624]},
+    "src/core/race_query_io.cpp": {"sha256": "65a44702e1227c3152fd3262a035b6c725beff200e05fdcbf4e0d30a58b0e3ee", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/random_io.cpp": {"sha256": "91099e0f8c3f0a41f4f1420c5a95c4523d703e360546200b993c2b5357936ab5", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/record_io.cpp": {"sha256": "e948816c64f15f6275a52b40bf67a09a6afde57977d45cb47aca71cd136c8306", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/recordcodec.h": {"sha256": "4a715da324c2a86c9cf71baacc5daad792ad7464d16f6aa170687780221877bc", "lines": [567, 567], "branches": [334, 398], "functions": [43, 43], "regions": [490, 515]},
+    "src/core/report.cpp": {"sha256": "5187d4832ea0f162dc8662141e6c639a98cf7a9ee2a7366e9d41fe8a818df41a", "lines": [660, 768], "branches": [280, 368], "functions": [10, 10], "regions": [352, 423]},
+    "src/core/report.h": {"sha256": "81d238b5023a5c5c2aa409cbd9f4a2d84490feb22c2183bd93fda4415ea229d8", "lines": [2, 4], "branches": [0, 0], "functions": [2, 4], "regions": [2, 4]},
+    "src/core/research.cpp": {"sha256": "731783886b3e7a0ee5b832f9048ac28198224e5af5fa5fe8f986353ed332e055", "lines": [159, 159], "branches": [86, 86], "functions": [4, 4], "regions": [100, 100]},
+    "src/core/research_io.cpp": {"sha256": "70f47224e639d5182530fa04b46a4b48f21c1fcf6394e9e7e8faed3017e74229", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/save.cpp": {"sha256": "7adef55d7bff1df543cbecccaa188bfa8f25cba4b11b7e12c61b529cfeb9577b", "lines": [1646, 1870], "branches": [993, 1222], "functions": [43, 44], "regions": [1261, 1455]},
+    "src/core/savecbor.cpp": {"sha256": "e4d2be75f7b786ea722e9f22928903eb8ee92c0c0e82bf691ae75d8acaa03593", "lines": [119, 125], "branches": [78, 90], "functions": [12, 12], "regions": [116, 121]},
+    "src/core/savedocument.cpp": {"sha256": "ad8219c797761bf5f3a0f141052292221a9003db1005c5cc57a08a411276ed01", "lines": [563, 580], "branches": [626, 920], "functions": [24, 24], "regions": [900, 1001]},
+    "src/core/saveedit.cpp": {"sha256": "0771177029b422a85ed8d671c7b835a95f231225b5b5244dc435e369d055fd4f", "lines": [183, 184], "branches": [134, 142], "functions": [10, 10], "regions": [165, 166]},
+    "src/core/savefields.cpp": {"sha256": "adf26d3464a5e5380b7b9c97f0521830b271d46e5f241856da37d33a636417ad", "lines": [910, 935], "branches": [395, 434], "functions": [46, 46], "regions": [463, 472]},
+    "src/core/saveformat.h": {"sha256": "ae60722d9d53c6bdb654aaf7f7e992fc2e63b4b9f0e930fd68684b5832912950", "lines": [0, 1], "branches": [0, 0], "functions": [0, 1], "regions": [0, 1]},
+    "src/core/savejson.cpp": {"sha256": "f824d75140f171b25eb7df080935aa36d70c8ace97b2cab90a35b0e3f215c514", "lines": [756, 847], "branches": [500, 696], "functions": [44, 44], "regions": [677, 790]},
+    "src/core/savevalue.h": {"sha256": "b08050a5e50a38dfd841c6c87f263feda81cbe3ca5d6e3129d4192b2aa9b398d", "lines": [26, 26], "branches": [2, 2], "functions": [12, 12], "regions": [19, 19]},
+    "src/core/ship.cpp": {"sha256": "c8e7ab3b4006fcd85f95b1791c41f03a6c38a4156d3aeab55255049a04d11ddf", "lines": [1042, 1167], "branches": [628, 745], "functions": [26, 26], "regions": [835, 909]},
+    "src/core/ship2.cpp": {"sha256": "ba4e01e524d2b3133e265e3458eb7c2e39c331bcd5c7dac739591fc5e68f20ff", "lines": [710, 862], "branches": [349, 504], "functions": [14, 16], "regions": [451, 589]},
+    "src/core/streamcodec.h": {"sha256": "3545c6bb2028c1b5da853d8b89df9913902370415857677b921a13d0de5f1a8f", "lines": [48, 48], "branches": [24, 30], "functions": [10, 10], "regions": [42, 42]},
+    "src/core/streamviews.h": {"sha256": "949a2b177ef62520d9fde5a16dc3a64395e2c067dc19305e263fff0bd2911951", "lines": [54, 61], "branches": [0, 0], "functions": [46, 53], "regions": [46, 53]},
+    "src/core/strings.cpp": {"sha256": "79a8dc6e7b4f82fec6b9623595172ea25b8e612174e7aa779cc1c65131f501f9", "lines": [46, 46], "branches": [8, 8], "functions": [1, 1], "regions": [10, 10]},
+    "src/core/structs.h": {"sha256": "5b20bb8999bdf3518f445c85d9c801dbe01091038de01ff7b6b9ccc72c40e9b6", "lines": [367, 619], "branches": [145, 146], "functions": [149, 234], "regions": [275, 361]},
+    "src/core/taskviews.h": {"sha256": "43da44db3fcce3f73c0b5b9813d585ea5635f08f72e7253864545b66444ffea9", "lines": [13, 13], "branches": [0, 0], "functions": [5, 5], "regions": [10, 10]},
+    "src/core/text_io.cpp": {"sha256": "6759a04c9d2d4dd0054a59f603f55b59e98a5eda2004c37c70d84ca9bfa22944", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/thing.cpp": {"sha256": "6128a43213798b4235b81fe9eabf1e291e3bf4526ac58fdc467b76ecf5548856", "lines": [461, 523], "branches": [250, 302], "functions": [7, 7], "regions": [332, 372]},
+    "src/core/thingviews.h": {"sha256": "ecb172ffdb5513fa4af073d14a9f34b32c9b7011f2d782b6302da02b30a6b278", "lines": [59, 61], "branches": [0, 0], "functions": [59, 61], "regions": [59, 61]},
+    "src/core/turn.cpp": {"sha256": "bc5b49e4a4f2525a56b81bf7347ad4603c7e0ecc1da628034d095e005f120e5c", "lines": [1691, 2016], "branches": [908, 1211], "functions": [16, 16], "regions": [1207, 1468]},
+    "src/core/turn2.cpp": {"sha256": "4dce01a8496546d81b0390784f441278159544e85c96ed45f830e800eddaca03", "lines": [2122, 2247], "branches": [1210, 1367], "functions": [28, 28], "regions": [1510, 1640]},
+    "src/core/turn3.cpp": {"sha256": "d9029f052908c8dd027e900827457b263d1394ca6b35e89d57b3d1851d1fff2c", "lines": [620, 895], "branches": [398, 622], "functions": [1, 1], "regions": [535, 738]},
+    "src/core/turn_io.cpp": {"sha256": "6baac5f3ef981962b2edde6dd7b9c382d3ed3c2514285ce943bc8bf380bc88e4", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/core/util.cpp": {"sha256": "8acef2ff134d8e0c7591ea7652d168a3e478903efb11da8df3a9e18e65aa57c9", "lines": [2254, 2469], "branches": [1105, 1312], "functions": [68, 72], "regions": [1453, 1610]},
+    "src/core/util.h": {"sha256": "fd249ef6dd4c45e0f0d5d86c6756084530a29e3158117eb761e3a26056746d7a", "lines": [11, 16], "branches": [0, 0], "functions": [11, 16], "regions": [11, 16]},
+    "src/core/utilgen.cpp": {"sha256": "3a13b376bd9c5ebbaea2d5d6a12ccfab6a9302cb9cb3d4a0ca87f17a1ec96939", "lines": [684, 698], "branches": [269, 286], "functions": [34, 34], "regions": [386, 398]},
+    "src/host/host.cpp": {"sha256": "5c943eab55d7d6ee9cc42589c5fc24baa383f7a185b13952034e3b7cab1d646c", "lines": [142, 157], "branches": [86, 104], "functions": [4, 4], "regions": [136, 150]},
+    "src/host/hostui.cpp": {"sha256": "fde0972c7208aacc6b2464a5e0e61fd8f2c2c871b301caf5f47214f9c1d7c90e", "lines": [25, 38], "branches": [0, 0], "functions": [16, 29], "regions": [16, 29]},
+    "src/platform/byteview.h": {"sha256": "1cf3d361b83935c870bf9b7f89266a7bb81965268f23d5f42a4d9449af33a26f", "lines": [80, 84], "branches": [18, 44], "functions": [17, 18], "regions": [60, 148]},
+    "src/platform/callbackcontext.cpp": {"sha256": "d392d610bb0673bf5c289f0c67ddcd4cfb7f87e9d2382ae184775584578e0aed", "lines": [6, 6], "branches": [0, 0], "functions": [2, 2], "regions": [2, 2]},
+    "src/platform/callbackcontext.h": {"sha256": "47491ebf9c59a29c50ccb7b2e8c58cb405fcb85c56fa7f1f1c2cc5a8f650d1ce", "lines": [3, 3], "branches": [0, 0], "functions": [3, 3], "regions": [4, 4]},
+    "src/platform/encoding.cpp": {"sha256": "ec2e189b22c36b30176aef65d7402da7b09014cad39eb3c612814a8067835dc7", "lines": [112, 115], "branches": [102, 114], "functions": [6, 6], "regions": [153, 161]},
+    "src/platform/encoding.h": {"sha256": "6d1453f74f176baeac1847829366d42941b9dee4011f746c9e879363b543192b", "lines": [26, 26], "branches": [24, 24], "functions": [3, 3], "regions": [33, 33]},
+    "src/platform/errors.cpp": {"sha256": "ad90b7b1aaef217e8f0a216b425add5d0db82add2acd00e7b8f03c70cf2f39a7", "lines": [15, 15], "branches": [12, 12], "functions": [9, 9], "regions": [22, 22]},
+    "src/platform/errors.h": {"sha256": "6f21810bda0d57224b5eb4c195d4be042f2909ac04261b3c053c725b02825c82", "lines": [2, 2], "branches": [0, 0], "functions": [2, 2], "regions": [4, 4]},
+    "src/platform/file_guard.h": {"sha256": "5d881e44b6c912e4dc7d23fc19abcb8fc164c929526ea2f1a6987384066b7030", "lines": [3, 3], "branches": [4, 4], "functions": [3, 3], "regions": [8, 8]},
+    "src/platform/filefamily.cpp": {"sha256": "8793d36d3b10710610b08f6cbbc940772596d77c583a006728af6694a311633b", "lines": [217, 234], "branches": [117, 156], "functions": [20, 20], "regions": [166, 177]},
+    "src/platform/filefamily.h": {"sha256": "3b295af4986259b8afffe2d5ff5781e880e685611a91fb923c98a4399ce3e2f9", "lines": [1, 1], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "src/platform/fileio.cpp": {"sha256": "c31521d75772e9e8edcd8b0c93f3bdbfff8debd8a76ed45818cdbd757be0a5d7", "lines": [925, 931], "branches": [441, 564], "functions": [110, 110], "regions": [797, 952]},
+    "src/platform/fileio.h": {"sha256": "f0fc663707fbdd506c610da5e4532b72a6d03bca036e35629103bcefea89974e", "lines": [14, 15], "branches": [0, 0], "functions": [4, 5], "regions": [4, 5]},
+    "src/platform/filesession.h": {"sha256": "51c7ed8ec56686eb157b352d2226416c97fc1240db7eeee6d666ff85a1dd5713", "lines": [1, 1], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "src/platform/filesystem.cpp": {"sha256": "f8275c8d6ac43805edc86bcd583f191825774dadf89d91feda5f2e8e058acd17", "lines": [79, 90], "branches": [41, 52], "functions": [12, 12], "regions": [69, 84]},
+    "src/platform/library_file_io.cpp": {"sha256": "16e425bdf91b080d5f7e4b7a07fd6f76cfe1a774a081b6aa0b3b38f60f73624f", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/platform/library_storage.cpp": {"sha256": "093dac7ea590d3e4d7539692abf32835762290949f56cb917bef67620cd7cc0a", "lines": [166, 169], "branches": [127, 154], "functions": [14, 14], "regions": [180, 186]},
+    "src/platform/libraryzip.cpp": {"sha256": "f0e494f3fd1a22c3338a05c202e90182bde2e7a8a397e5c1d7994867fa157eab", "lines": [292, 307], "branches": [249, 298], "functions": [17, 17], "regions": [375, 407]},
+    "src/platform/locking.h": {"sha256": "b467b9cf69e00ada764f763e1d62394551912a60a490ea4cf426ef295a39a6c8", "lines": [4, 4], "branches": [1, 2], "functions": [2, 2], "regions": [3, 4]},
+    "src/platform/native.cpp": {"sha256": "9b9d2c780c07395aa188282c1c4f04f8b65eb13b936bfc0e030064c12c348eb9", "lines": [119, 126], "branches": [42, 50], "functions": [22, 22], "regions": [87, 92]},
+    "src/platform/native.h": {"sha256": "a9b5f25d7de795ad9eae1d3298577bac6c2fd88ae49991fc4de8c8b26097b9d7", "lines": [13, 14], "branches": [0, 0], "functions": [3, 4], "regions": [3, 4]},
+    "src/platform/native_publish.cpp": {"sha256": "89990c782046c07d34aecff3c7cd56821a72bb06e339aaff02d6e626d0c3f7dc", "lines": [10, 10], "branches": [2, 2], "functions": [7, 7], "regions": [12, 12]},
+    "src/platform/nativeformat.cpp": {"sha256": "9875fc44ea0974f6ae7185f79e137f0622b88d4042dfbb140a3cdcbed878a1ff", "lines": [222, 238], "branches": [205, 242], "functions": [13, 14], "regions": [263, 299]},
+    "src/platform/nativeformat.h": {"sha256": "1f96f91c1032fee70a1c1cb2095dfad72c750b56e201867336733832f9e08bbe", "lines": [20, 26], "branches": [0, 0], "functions": [10, 12], "regions": [17, 19]},
+    "src/platform/nativeobject.h": {"sha256": "5cd8e52f49e94cf0b9b205e7635e2dcb8c2154d9adfa587b8428551d5c7331bf", "lines": [18, 18], "branches": [4, 8], "functions": [4, 4], "regions": [16, 26]},
+    "src/platform/ownership.h": {"sha256": "467f21f6034cb00d5b052890186e729446ec62df4789dbfcdc8f37e98d3328ad", "lines": [6, 6], "branches": [3, 4], "functions": [4, 4], "regions": [9, 9]},
+    "src/platform/path_utf8.h": {"sha256": "9e8027503378d1dfbb53846b5cabc9bed75f1cc873e97772e0a520029483c66e", "lines": [14, 14], "branches": [2, 2], "functions": [2, 2], "regions": [5, 5]},
+    "src/platform/value.h": {"sha256": "d23a1dc2cf8c75197d1888c0d4dce74b23c9a692c49576a35b0862e7ca4864e1", "lines": [12, 12], "branches": [4, 4], "functions": [7, 7], "regions": [15, 15]},
+    "src/platform/windowtypes.h": {"sha256": "98ad842f62e3248e9002d9d1300d9b7da352b1cab9ac7cbb82ddf2d6388b072f", "lines": [0, 1], "branches": [0, 0], "functions": [0, 1], "regions": [0, 1]},
+    "src/platform/wire.h": {"sha256": "7bbff9b90dec89ae6790a0cb58a560ba830c48bfe7f7596db586265db65d3613", "lines": [74, 74], "branches": [31, 32], "functions": [19, 19], "regions": [66, 67]},
+    "src/ui/battlelabmain.cpp": {"sha256": "6d00cff43836410d571d40921c1e9dedff08bc8ea50bd5781b04531b9162d0bb", "lines": [1338, 1454], "branches": [934, 1322], "functions": [85, 86], "regions": [1427, 1682]},
+    "src/ui/battleui.cpp": {"sha256": "6355dad81bcef06c7ed16d1f5e4001d34ec32458a3f3506d4f7aa648c27c5a5e", "lines": [222, 376], "branches": [118, 206], "functions": [4, 4], "regions": [99, 188]},
+    "src/ui/buildui.cpp": {"sha256": "7ea10197a6f8c6a5a9d0ceb23ed0ecc5cde7e7ae5a46818549d2b44171307a47", "lines": [1460, 1747], "branches": [650, 919], "functions": [19, 19], "regions": [896, 1115]},
+    "src/ui/control_io.cpp": {"sha256": "7fe588d81f42ae40cb049e012fa20c44d7ecfc7bec5da2e2b883a404823ca880", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/ui/controls.cpp": {"sha256": "428afca690e9bcfb6efd11fe564513b6c97f120ebb43976fbae55e951615983f", "lines": [368, 388], "branches": [214, 324], "functions": [66, 72], "regions": [401, 481]},
+    "src/ui/controls.h": {"sha256": "34ea6fe8efc3a0d04eb23f2aa21574c3cbfaed12b0d705e3e57b59896068c603", "lines": [4, 4], "branches": [0, 0], "functions": [4, 4], "regions": [4, 4]},
+    "src/ui/controls_extra.cpp": {"sha256": "dbe9c3e746f7a6480c01ecef6689c45e257ece69b747365672fe7b4ec99d862a", "lines": [204, 221], "branches": [137, 224], "functions": [32, 36], "regions": [246, 299]},
+    "src/ui/controls_layout.cpp": {"sha256": "99767605e96a986188523e39617a9215703cfb68b86bac5d79e486e9648bee3a", "lines": [162, 163], "branches": [100, 134], "functions": [16, 16], "regions": [160, 174]},
+    "src/ui/createui.cpp": {"sha256": "b98f4c7606eee1f472cbb784b9b8912466ba269b47587213918b15a3e48f147f", "lines": [732, 953], "branches": [370, 560], "functions": [11, 12], "regions": [486, 641]},
+    "src/ui/desktop_choice_io.cpp": {"sha256": "442d7b1ef5444f5e0b315c18f71321711c01075dfd434c4a7ef229fa57004bbe", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/ui/file_selection_ui.h": {"sha256": "a64306accb482a89a5491a3b1f2ede9f9fefb6edc23eb30ff2772885e47ca574", "lines": [22, 22], "branches": [10, 12], "functions": [2, 2], "regions": [15, 16]},
+    "src/ui/fileui.cpp": {"sha256": "470b0663b0601a04a51cace5a9023aa4f714006526744c6b113f15a7f5d0dbb5", "lines": [113, 133], "branches": [66, 82], "functions": [6, 6], "regions": [81, 93]},
+    "src/ui/globalsui.cpp": {"sha256": "24a8d6da6e762ee8dbd01e0acff66461dc01c0f28369326997a95f37ff36cc6c", "lines": [127, 127], "branches": [5, 6], "functions": [5, 5], "regions": [11, 12]},
+    "src/ui/init.cpp": {"sha256": "d3986dc7bfc8bcfd9bad7c00a71e5c9f20d102e88f6b36c1259228ef534789d9", "lines": [624, 662], "branches": [180, 272], "functions": [9, 9], "regions": [302, 358]},
+    "src/ui/library_path_io.cpp": {"sha256": "1dfead568d1c4f47b8e3744a286ab7e1e330c464223cee32e07b5ba26d48379a", "lines": [6, 6], "branches": [2, 2], "functions": [3, 3], "regions": [8, 8]},
+    "src/ui/library_publication_io.cpp": {"sha256": "08228f9d397e0037b0b18e7198f4101345e43464636706cbe1d39d995a391ed5", "lines": [10, 10], "branches": [4, 4], "functions": [4, 4], "regions": [12, 12]},
+    "src/ui/library_publication_io.h": {"sha256": "3ba9763fb20a4c956d8302c86b75fd8840d18551ac4462172270dae8bd30191b", "lines": [4, 6], "branches": [0, 0], "functions": [2, 4], "regions": [2, 4]},
+    "src/ui/libraryui.cpp": {"sha256": "aa3a20a70dd92889afd31b90e4ebb7a68b5ece1e8d0dda234ba354102a489626", "lines": [2693, 2991], "branches": [1650, 2584], "functions": [141, 150], "regions": [2772, 3277]},
+    "src/ui/logui.cpp": {"sha256": "e5649eb21a4eebc9f42338c63006383edd4eace2f41fc8135488baea8c5e4387", "lines": [63, 80], "branches": [18, 26], "functions": [2, 2], "regions": [31, 41]},
+    "src/ui/mdi.cpp": {"sha256": "a7cd8f0195e15ec338d56334ce87a603b6d8fd3aae624e098373cf279c7b2deb", "lines": [1894, 2709], "branches": [924, 1570], "functions": [22, 24], "regions": [1073, 1665]},
+    "src/ui/mineui.cpp": {"sha256": "bcaf52cbcf806a964f30353b0f7eebd1895a6b06f1265a5452045f39201413a8", "lines": [1068, 1341], "branches": [379, 610], "functions": [9, 10], "regions": [534, 732]},
+    "src/ui/msgui.cpp": {"sha256": "b23c7d159ca7ab27b6a3f5fb9e31fa6800fc372b79a64044985811e623dded19", "lines": [602, 746], "branches": [247, 384], "functions": [7, 7], "regions": [336, 446]},
+    "src/ui/nativeui.cpp": {"sha256": "a9344840ade73acb8f28f0c1bafc9c450796552504fb1838ca1a558d0c743e97", "lines": [55, 74], "branches": [28, 54], "functions": [8, 8], "regions": [49, 65]},
+    "src/ui/nativeui.h": {"sha256": "989d1a8f2db5bdea0fc18554360f31500dec411f6f0e3828c4d312127d5c4a12", "lines": [24, 24], "branches": [0, 0], "functions": [5, 5], "regions": [5, 5]},
+    "src/ui/planetpaneui.cpp": {"sha256": "6100384c761870dbfa86527a9a3370731882a961a469ebb2631f48c65e2b11a9", "lines": [125, 127], "branches": [88, 122], "functions": [7, 7], "regions": [133, 158]},
+    "src/ui/planetui.cpp": {"sha256": "1efd171648bdd297b4c54f6cde4430b010de5096a0182a23020502b2e7f61345", "lines": [1482, 1854], "branches": [527, 804], "functions": [25, 26], "regions": [708, 988]},
+    "src/ui/popup.cpp": {"sha256": "b8cb9b6158b1c7137bd566b50b65e8ab64373d01bf79adfe9a37b51f7d556bbb", "lines": [721, 1045], "branches": [279, 434], "functions": [10, 12], "regions": [346, 467]},
+    "src/ui/preferencesui.cpp": {"sha256": "a8469d4b7cc45d4292533de6e4d2af32941a1a823ef3367123cf00e04be521cd", "lines": [195, 197], "branches": [95, 116], "functions": [7, 7], "regions": [136, 141]},
+    "src/ui/produceui.cpp": {"sha256": "6f4e7b6dc1561e92f0ca0bd77b146d8dc6339fb92b8527e247dab4e76f8a7487", "lines": [780, 821], "branches": [356, 404], "functions": [12, 12], "regions": [415, 440]},
+    "src/ui/raceui.cpp": {"sha256": "ee1f30fb61879857e02f4b3987b51901013ff7321e7372cc650816bfb9def6e1", "lines": [1184, 1410], "branches": [492, 702], "functions": [20, 20], "regions": [614, 762]},
+    "src/ui/reportui.cpp": {"sha256": "f2a387b9c0114ded6dd7a1cf4a73cf5b4611d511961b17b0175ebe9e93d1bfc5", "lines": [2295, 2663], "branches": [1030, 1310], "functions": [20, 21], "regions": [1083, 1299]},
+    "src/ui/researchui.cpp": {"sha256": "460d06d7818f7420c35f1b3f00c3ba03ee5ce0c34e1b08a9208b30d37804e598", "lines": [1722, 1916], "branches": [783, 966], "functions": [9, 9], "regions": [856, 999]},
+    "src/ui/scan.cpp": {"sha256": "297c87458fba953d64ddf8c3587f25b0ffd0f4d3a532181f073716bc544c077e", "lines": [2571, 3004], "branches": [1256, 1740], "functions": [34, 35], "regions": [1684, 2040]},
+    "src/ui/scaninspect.cpp": {"sha256": "6e845860f6072f72ffaeb6036ddfb94ef5fcfbc828b78b9f36dee12dfde8215e", "lines": [233, 243], "branches": [155, 252], "functions": [12, 12], "regions": [241, 305]},
+    "src/ui/ship2ui.cpp": {"sha256": "66b56e5499c60459eca261f3b79bf098e10444f86e283a2551216c971f1a9ec8", "lines": [318, 356], "branches": [180, 218], "functions": [6, 6], "regions": [147, 170]},
+    "src/ui/shipui.cpp": {"sha256": "51f97685791453da71da898cb74f174ce0bd2355d614a18284356bb19eea178c", "lines": [2104, 2657], "branches": [859, 1322], "functions": [33, 35], "regions": [1180, 1590]},
+    "src/ui/stars.cpp": {"sha256": "8c05e7740412f7191573b2ece3a8fd6dc311cd4098bf018f9baddc1f94441844", "lines": [258, 403], "branches": [160, 288], "functions": [9, 9], "regions": [206, 308]},
+    "src/ui/tb.cpp": {"sha256": "2612504b54f5950b4fcecac09d1f933c3500cc2106c1cda13bc1e62b55ad2fec", "lines": [478, 654], "branches": [261, 412], "functions": [12, 14], "regions": [259, 408]},
+    "src/ui/thingui.cpp": {"sha256": "992b2fcb408860a00dde5df446ab963af8bae38ea53e70e5c95a075aa7c91ee4", "lines": [37, 47], "branches": [8, 18], "functions": [1, 1], "regions": [15, 23]},
+    "src/ui/tutor.cpp": {"sha256": "dfd4d006b9168bffc6b250f529df9c8f5896ec4875f119b02c96f110435722c2", "lines": [2088, 2939], "branches": [1299, 1902], "functions": [26, 33], "regions": [1706, 2301]},
+    "src/ui/tutor2.cpp": {"sha256": "9c3556c5d409f01f040d87f10d58b1dd86234465149bee758802a57ffa645b70", "lines": [53, 53], "branches": [15, 16], "functions": [1, 1], "regions": [22, 23]},
+    "src/ui/uistate.h": {"sha256": "f817e6c0b6a3154f911a84321935c0fd47f8f6a2a7ab95792e217f5f08547cec", "lines": [1, 1], "branches": [0, 0], "functions": [1, 1], "regions": [2, 2]},
+    "src/ui/utilgenui.cpp": {"sha256": "00832d1f283fc008ace727021dcabc662ffabc5604d29a59286f4b25381c14b7", "lines": [1025, 1258], "branches": [389, 548], "functions": [38, 41], "regions": [531, 669]},
+    "src/ui/utilgenui.h": {"sha256": "61f5d279873ae5cc71d0a2b7cbaee331328ee97b78ba373cde02bf907d5b8556", "lines": [3, 3], "branches": [0, 0], "functions": [1, 1], "regions": [1, 1]},
+    "src/ui/utilui.cpp": {"sha256": "8f429b4720992825b0195eebcf54f82cdffe72deb50b3df9a8fdde753ba1798f", "lines": [66, 94], "branches": [16, 42], "functions": [2, 2], "regions": [30, 58]},
+    "src/ui/vcr.cpp": {"sha256": "d2295413b155a2e9a8d4f7ec483f70fc0d539fad25b9b8311005a0fd318e3986", "lines": [884, 1158], "branches": [329, 533], "functions": [11, 13], "regions": [451, 654]}
+  }
+}

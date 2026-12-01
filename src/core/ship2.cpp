@@ -1,12 +1,30 @@
-#include "common.h"
-#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
 #include <limits>
-#include "appstate.h"
-#include "turn_io.h"
-#include "colony_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+#include <algorithm>
 
 std::int16_t FStargateJump(APPSESSION &app, FLEET *lpfl, std::int16_t isbsSrc, std::int16_t isbsDst, std::int16_t dDist) {
     std::int16_t   dpPerShdefNew;
@@ -611,7 +629,7 @@ std::int32_t CMineSweepFromLpfl(APPSESSION &app, FLEET *lpfl) {
     if (lPowTot <= 0) {
         return 0;
     }
-    return static_cast<std::int32_t>(std::min<std::int64_t>(lPowTot, std::numeric_limits<std::int32_t>::max()));
+    return static_cast<std::int32_t>((std::min<std::int64_t>)(lPowTot, std::numeric_limits<std::int32_t>::max()));
 }
 
 std::int32_t CMineSweepFromLphul(APPSESSION &app, HUL *lphul) {

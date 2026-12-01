@@ -1,6 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Check the Cocoa adapter boundary without requiring an interactive panel. */
-#include "filedialog_backend.h"
-#include "filedialog_cocoa_bridge.h"
+import stars.win32;
 #include <stdio.h>
 #include <string.h>
 

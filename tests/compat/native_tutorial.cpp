@@ -1,15 +1,39 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* STARS_TEST_TUTORIAL: drive the actual SDL client; never complete tasks by
  * assigning tutorial or game state. The smoke scenario is deliberately bounded.
  */
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "../../src/ui/desktop_choice_io.h"
-#include "../../compat/win32/src/choice_io.h"
+import stars.ui;
+import stars.core;
+import stars.errors;
+import stars.win32;
 
-#include <stars_compat.h>
-#include "internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 

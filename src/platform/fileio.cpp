@@ -1,9 +1,11 @@
-#include "path_utf8.h"
-#include "fileio.h"
-#include "filesession.h"
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 #include <atomic>
-#include "encoding.h"
-
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -39,6 +41,8 @@
 #include <sys/file.h>
 #include <unistd.h>
 #endif
+
+import stars.filesystem;
 
 namespace fs = std::filesystem;
 
@@ -571,9 +575,14 @@ int IRenameNativePath(std::string_view szOldPath, std::string_view szNewPath, bo
                 error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS ? EEXIST : EACCES;
         return -1;
 #else
-        static_cast<void>(fReplace); static_cast<void>(fSync);
+        static_cast<void>(fReplace);
         std::error_code ec; fs::rename(PathFromUtf8(szOldPath), PathFromUtf8(szNewPath), ec);
         if (ec) { SetError(ec); return -1; }
+        if (fSync) {
+            const auto oldParent = PathFromUtf8(szOldPath).parent_path(), newParent = PathFromUtf8(szNewPath).parent_path();
+            if (ISyncNativeDirectory(SzFromUtf8(newParent.u8string())) != 0) return -1;
+            if (oldParent != newParent && ISyncNativeDirectory(SzFromUtf8(oldParent.u8string())) != 0) return -1;
+        }
         return 0;
 #endif
     });
@@ -754,6 +763,7 @@ NATIVEFILEOWNER NfoNativeTemporary(void) {
 }
 
 void NATIVEFILEDELETE::operator()(NATIVEFILE *pf) const noexcept { delete pf; }
+NATIVEFILESESSION::NATIVEFILESESSION() noexcept = default;
 NATIVEFILESESSION::~NATIVEFILESESSION() noexcept { Close(); }
 void NATIVEFILESESSION::Close() noexcept {
     try {
@@ -783,6 +793,24 @@ NATIVEFILEOPENRESULT HfNativeOpenLegacy(std::string_view szPath, NATIVEFILEOPENO
     std::lock_guard<std::mutex> guard(Files().lock);
     for (int i = 3; i <= std::numeric_limits<std::int16_t>::max(); ++i) if (!Files().rg[i]) { Files().rg[i].reset(pf.release()); return {static_cast<std::int16_t>(i), false}; }
     errno = EMFILE; return {};
+    });
+}
+
+NATIVEFILEOWNER NfoTakeNativeLegacy(std::int16_t hf) {
+    std::lock_guard<std::mutex> guard(Files().lock);
+    if (hf < 0) return {nullptr, ICloseNativeFile};
+    return {Files().rg[static_cast<unsigned>(hf)].release(), ICloseNativeFile};
+}
+
+std::int16_t HfNativeTemporaryLegacy() {
+    return FileCall<std::int16_t>(nullptr, -1, [&]() -> std::int16_t {
+        auto file = NfoNativeTemporary();
+        if (!file) return -1;
+        std::lock_guard<std::mutex> guard(Files().lock);
+        for (int i = 3; i <= std::numeric_limits<std::int16_t>::max(); ++i) {
+            if (!Files().rg[i]) { Files().rg[i].reset(file.release()); return static_cast<std::int16_t>(i); }
+        }
+        errno = EMFILE; return -1;
     });
 }
 

@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_MDI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 extern char rgTOWidth[2][2];
 

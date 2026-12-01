@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_CREATEUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 void             NewGameWizard(APPSESSION &app, HWND hwnd, std::int16_t fReadOnly);
 std::int16_t          FGetNewGameName(APPSESSION &app, HWND hwnd, std::span<char, 256> szFileSuggest);

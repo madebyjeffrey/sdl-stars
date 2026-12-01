@@ -87,7 +87,12 @@ def workflow(host, work):
         assert (work / "game.hst").read_bytes() == original and check.read_bytes() == previous_report
 
     # Recover a detached AI history using the same layout its companion game supplies.
-    checkpoint = fixtures / "regression/native/smallai6/checkpoints/080"
+    checkpoint = work / "ai-history-source"
+    checkpoint.mkdir()
+    shutil.copyfile(fixtures / "regression/smallai6.def", checkpoint / "game.def")
+    copy_utf8_fixture(fixtures / "newgame/tiny/humanoid.r1", checkpoint / "human.r1")
+    run(host, checkpoint, "--save-format=binary", "-s12345", "-a", "game.def")
+    run(host, checkpoint, "--save-format=binary", "-s12345", "-g80", "game.hst", expected=1, timeout=90)
     family, detached = work / "family", work / "detached"
     family.mkdir()
     detached.mkdir()
@@ -101,7 +106,7 @@ def workflow(host, work):
         canonical = json.loads((family / "family.json").read_bytes())
         assert json.loads((detached / "detached.json").read_bytes()) == canonical
         layouts = [r["data"]["kind"] for seg in canonical["segments"] for r in seg["records"] if r["type"] == "aiHistory"]
-        # The last seat has no AI continuation payload in this checkpoint.
+        # The last seat has no AI continuation payload at this checkpoint.
         assert layouts == (["starbases"] if ai < 4 else ["planetary"] if ai == 4 else []), (name, layouts)
         if layouts:
             run(host, detached, "--convert-save", name, "no-hint.json", "--save-format=json", expected=1)

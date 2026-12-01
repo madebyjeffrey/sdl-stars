@@ -238,8 +238,9 @@ def Generate(outdir):
         else:
             # Planet names have no IDs; code needs only how many there are.
             header += ["enum PlanetNameCount {", "    cPlanetName = {},".format(cTable), "};", ""]
-        body = ["// " + GENERATED.format(file), '#include "{}"'.format(include), ""]
+        body = ["// " + GENERATED.format(file), '#include <cstdint>', 'import stars.ui;' if include == 'win.h' else 'import stars.core;', ""]
         if fArgs:
+            header += ["enum MessageCount {", "    cMessage = {},".format(cTable), "};", ""]
             rgcArgs = [0] * cTable
             for row in rows:
                 rgcArgs[row.id] = row.args

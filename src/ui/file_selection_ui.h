@@ -3,8 +3,10 @@
 
 #include "../platform/errors.h"
 #include "../../compat/win32/include/file_selection.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <string_view>
 #include <utility>
+#endif
 
 namespace ui::files {
 

@@ -1,24 +1,35 @@
+#include <array>
+#include <bit>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <cassert>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include <cinttypes>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include "colony_io.h"
-#include "common.h"
-#include "heap_io.h"
-#include "liststorage.h"
-#include "planet_query_io.h"
-#include "production_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
-#include "research_io.h"
-#include "turn_io.h"
 static FLEET  fleet;
 static FLEET *fleetPointers[2];
 alignas(PLORD) static unsigned char orderBytes[sizeof(PLORD) + sizeof(ORDER)];
@@ -38,7 +49,7 @@ static int16_t  resource, resourceLater, forcedBuilt, terminalStatus;
 static uint16_t wordStatus;
 static int      terminalYear, firstYear;
 static unsigned spare;
-static int      mineYield, capacity, capacityLater, unitOre, unitResources, mutateResource, queryOwner, firstAfterResource;
+static int      mineYield, capacity, capacityLater, unitOre, unitResources, mutateResource, queryOwner;
 static int      tracedIndex[400], tracedItem[400], tracedPartial[400], tracedAlchemy[400], tracedYear[400];
 static unsigned tracedCount[400], tracedPct[400], tracedUnused[400];
 static int32_t  lastResources[4];
@@ -61,7 +72,7 @@ static void *TestLpAlloc(APPSESSION &, uint16_t cb, HeapType ht) {
     assert(ht == htOrd && cb >= 4);
     escape(1);
     assert(heaps < 8);
-    size_t actual = cb + 4 * spare;
+    size_t actual = cb + sizeof(PROD) * spare;
     void  *p = malloc(actual);
     assert(p);
     memset(p, 0xa5, actual);
@@ -77,7 +88,7 @@ static void TestFreeLp(APPSESSION &, void *p, HeapType ht) {
     assert(seen && seen->lpplprod == p);
     lastPlanet = *seen;
     assert(seen->lpplprod->iprodMac <= 255);
-    memcpy(savedRows, seen->lpplprod->rgprod(), seen->lpplprod->iprodMac * 4);
+    memcpy(savedRows, seen->lpplprod->rgprod(), seen->lpplprod->iprodMac * sizeof(PROD));
     heap[i].live = 0;
     frees++;
     free(p);
@@ -98,7 +109,6 @@ static int16_t TestCResourcesAtPlanet(APPSESSION &, PLANET *p, int16_t player) {
         original.iPlayer = 1;
         p->fNoResearch = mutateResource == 2;
     }
-    firstAfterResource = p->cFactories;
     return year > 1 ? resourceLater : resource;
 }
 static int16_t TestCMaxOperableMines(APPSESSION &, PLANET *p, int16_t player, int16_t next) {
@@ -206,7 +216,7 @@ static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *p
     int       index = -1;
     uintptr_t at = (uintptr_t)row, base = (uintptr_t)p->lpplprod->rgprod();
     if (at >= base && at < base + (heap[slot(p->lpplprod)].bytes - 4))
-        index = (int)((at - base) / 4);
+        index = (int)((at - base) / sizeof(PROD));
     assert((index == -1) == (partial == NULL));
     tracedIndex[builds] = index;
     tracedItem[builds] = row->iItem;
@@ -242,7 +252,7 @@ static int16_t TestCBuildProdItem(APPSESSION &app, PLANET *p, PROD *row, PROD *p
 static uint16_t TestExtent(APPSESSION &, const void *p) { return (uint16_t)heap[slot(p)].bytes; }
 
 static PLPROD *queue(APPSESSION &app, unsigned capacity, unsigned count) {
-    PLPROD *q = LpplAlloc<PLPROD>(app, 4, capacity, htOrd);
+    PLPROD *q = LpplAlloc<PLPROD>(app, sizeof(PROD), capacity, htOrd);
     q->iprodMac = count;
     for (unsigned i = 0; i < capacity; i++)
         q->rgprod()[i] = PROD{};
@@ -277,7 +287,6 @@ static void reset(APPSESSION &app) {
     unitResources = 10;
     mutateResource = 0;
     queryOwner = -1;
-    firstAfterResource = -1;
     original.id = 5;
     original.iPlayer = 0;
     original.rgwtMin[3] = 1000;
@@ -346,7 +355,7 @@ int main(void) {
     RANDOMIOSCOPE scopeRandom(ioRandom);
     app.state.rglpfl = fleetPointers;
     orders = LpStartPl<PLORD, ORDER>(std::as_writable_bytes(std::span{orderBytes, static_cast<std::size_t>(sizeof(orderBytes))}));
-    static_assert(sizeof(PROD) == 4 && sizeof(PLPROD) == 4 && offsetof(PLANET, lpplprod) == 52, "native forecast layout");
+    static_assert(cbWireProd == 4 && sizeof(PLPROD) == 4 && offsetof(PLANET, lpplprod) + sizeof(void *) == sizeof(PLANET), "native forecast layout");
     PRODUCTIONESTIMATE result;
     reset(app);
     original.lpplprod = queue(app, 0, 0);
@@ -371,7 +380,7 @@ int main(void) {
     begin();
     result = estimate(app, NULL, 0);
     CHECK(result.iFirst == 1 && result.iLast == 1 && year == 1 && builds == 1 && growths == 0 && lastPlanet.cFactories == 0);
-    CHECK(memcmp(&before, &original, sizeof(before)) == 0 && memcmp(&prior, original.lpplprod->rgprod(), 4) == 0);
+    CHECK(memcmp(&before, &original, sizeof(before)) == 0 && memcmp(&prior, original.lpplprod->rgprod(), sizeof(PROD)) == 0);
     for (unsigned status = 0; status < 65536; status++) {
         reset(app);
         original.lpplprod = queue(app, 2, 2);
@@ -495,7 +504,7 @@ int main(void) {
     script = 4;
     begin();
     result = estimate(app, NULL, 65534);
-    CHECK(lastPlanet.cMines == 2 && !lastPlanet.cFactories && !growths);
+    CHECK(lastPlanet.cMines == 4095 && !lastPlanet.cFactories && !growths);
     reset(app);
     original.lpplprod = queue(app, 1, 1);
     original.lpplprod->rgprod()[0] = row(1, 11, 1);

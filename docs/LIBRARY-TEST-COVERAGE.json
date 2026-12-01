@@ -1,0 +1,707 @@
+{
+  "scope": [
+    "src/platform/libraryzip.cpp",
+    "src/platform/library_storage.cpp",
+    "src/platform/library_file_io.cpp",
+    "src/core/libraryinspect.cpp"
+  ],
+  "platform": "macOS arm64",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "head": "1a6b1250404c5b93a36cafc2e16866c6d6571d3b",
+  "working_tree": "Includes uncommitted library extraction passes, tests and the ZIP ownership fix. The top-level source hashes describe the initial before/after measurements; zip_fix has separate updated hashes. HEAD alone does not identify these measurements.",
+  "tests": [
+    "test_archive_contract",
+    "test_file_inspection_contract",
+    "test_library_storage_contract"
+  ],
+  "production_sha256": {
+    "src/platform/libraryzip.cpp": "a87d339dce30b59647f5d73122427a17a55a886562ecf11bebabfc8932303a6d",
+    "src/platform/library_storage.cpp": "3ef830728ba7b6c454885f78ef76d1f4d5786b313d19a1d97ee9de52a6760f8c",
+    "src/platform/library_file_io.cpp": "4badafc5aac8564bf6a619286c290f6fa9d506be615c38a6f4817dac96f0ed9a",
+    "src/core/libraryinspect.cpp": "65003e722708cf8abe05360e66d0bb8df8d18241332c095d4b1f9f1e70637b20"
+  },
+  "before": {
+    "files": {
+      "src/core/libraryinspect.cpp": {
+        "branches": {
+          "count": 110,
+          "covered": 82,
+          "notcovered": 28,
+          "percent": 74.54545454545455
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 67,
+          "covered": 67,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 120,
+          "covered": 115,
+          "notcovered": 5,
+          "percent": 95.83333333333334
+        }
+      },
+      "src/platform/library_file_io.cpp": {
+        "branches": {
+          "count": 2,
+          "covered": 2,
+          "notcovered": 0,
+          "percent": 100
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 6,
+          "covered": 6,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 8,
+          "covered": 8,
+          "notcovered": 0,
+          "percent": 100
+        }
+      },
+      "src/platform/library_storage.cpp": {
+        "branches": {
+          "count": 162,
+          "covered": 122,
+          "notcovered": 40,
+          "percent": 75.30864197530865
+        },
+        "functions": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "lines": {
+          "count": 169,
+          "covered": 163,
+          "percent": 96.44970414201184
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 186,
+          "covered": 175,
+          "notcovered": 11,
+          "percent": 94.08602150537635
+        }
+      },
+      "src/platform/libraryzip.cpp": {
+        "branches": {
+          "count": 320,
+          "covered": 211,
+          "notcovered": 109,
+          "percent": 65.9375
+        },
+        "functions": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "lines": {
+          "count": 305,
+          "covered": 288,
+          "percent": 94.42622950819673
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 407,
+          "covered": 349,
+          "notcovered": 58,
+          "percent": 85.74938574938575
+        }
+      }
+    },
+    "total": {
+      "lines": {
+        "count": 547,
+        "covered": 524,
+        "percent": 95.79524680073126
+      },
+      "branches": {
+        "count": 594,
+        "covered": 417,
+        "percent": 70.20202020202021
+      },
+      "functions": {
+        "count": 37,
+        "covered": 37,
+        "percent": 100.0
+      },
+      "regions": {
+        "count": 721,
+        "covered": 647,
+        "percent": 89.73647711511789
+      }
+    }
+  },
+  "after": {
+    "files": {
+      "src/core/libraryinspect.cpp": {
+        "branches": {
+          "count": 110,
+          "covered": 91,
+          "notcovered": 19,
+          "percent": 82.72727272727273
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 67,
+          "covered": 67,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 120,
+          "covered": 117,
+          "notcovered": 3,
+          "percent": 97.5
+        }
+      },
+      "src/platform/library_file_io.cpp": {
+        "branches": {
+          "count": 2,
+          "covered": 2,
+          "notcovered": 0,
+          "percent": 100
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 6,
+          "covered": 6,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 8,
+          "covered": 8,
+          "notcovered": 0,
+          "percent": 100
+        }
+      },
+      "src/platform/library_storage.cpp": {
+        "branches": {
+          "count": 162,
+          "covered": 134,
+          "notcovered": 28,
+          "percent": 82.71604938271605
+        },
+        "functions": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "lines": {
+          "count": 169,
+          "covered": 166,
+          "percent": 98.22485207100591
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 186,
+          "covered": 180,
+          "notcovered": 6,
+          "percent": 96.7741935483871
+        }
+      },
+      "src/platform/libraryzip.cpp": {
+        "branches": {
+          "count": 320,
+          "covered": 244,
+          "notcovered": 76,
+          "percent": 76.25
+        },
+        "functions": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "lines": {
+          "count": 305,
+          "covered": 290,
+          "percent": 95.08196721311475
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 407,
+          "covered": 366,
+          "notcovered": 41,
+          "percent": 89.92628992628993
+        }
+      }
+    },
+    "total": {
+      "lines": {
+        "count": 547,
+        "covered": 529,
+        "percent": 96.70932358318099
+      },
+      "branches": {
+        "count": 594,
+        "covered": 471,
+        "percent": 79.29292929292929
+      },
+      "functions": {
+        "count": 37,
+        "covered": 37,
+        "percent": 100.0
+      },
+      "regions": {
+        "count": 721,
+        "covered": 671,
+        "percent": 93.06518723994452
+      }
+    }
+  },
+  "desktop_unit_case_counts": {
+    "sdl_test_ai4": 1,
+    "sdl_test_battle": 4,
+    "sdl_test_encoding": 16,
+    "sdl_test_exceptions": 13,
+    "sdl_test_log": 21,
+    "sdl_test_memory": 11,
+    "sdl_test_native_files": 4,
+    "sdl_test_native_fileui": 11,
+    "sdl_test_native_ports": 16,
+    "sdl_test_race": 13,
+    "sdl_test_report": 5,
+    "sdl_test_save": 26,
+    "sdl_test_ship": 8,
+    "sdl_test_turn": 11,
+    "sdl_test_turn2": 3,
+    "sdl_test_turn3": 4,
+    "sdl_test_util": 15,
+    "sdl_test_utilgen": 18
+  },
+  "verification": {
+    "desktop_non_leak": {
+      "passed": 120,
+      "total": 128,
+      "failed": [
+        "test_cpp_compilation_manifest",
+        "test_cpp_test_routing_policy",
+        "win32_sdl_resource_popup",
+        "win32_client_continue_dummy",
+        "win32_client_designer_dummy",
+        "win32_client_newgame_dummy",
+        "win32_client_fileworkflow_dummy",
+        "win32_print_map"
+      ]
+    },
+    "desktop_leak_checks": {
+      "total": 29,
+      "status": "Incomplete: task-port access failures; broad run interrupted after two timeouts"
+    },
+    "host_ctest": {
+      "passed": 30,
+      "total": 32
+    },
+    "desktop_unit_programs": {
+      "passed": 18,
+      "total": 18,
+      "enumerated_cases": 200
+    },
+    "tutorial_smoke": {
+      "passed": 1,
+      "total": 1
+    },
+    "linked_witnesses": {
+      "passed": 26,
+      "total": 26
+    },
+    "focused_library_workflows": {
+      "passed": 5,
+      "total": 5
+    },
+    "local_asan_ubsan": {
+      "passed": 3,
+      "total": 3,
+      "leak_detection": false
+    },
+    "regression": {
+      "native": {
+        "matching_files": 519,
+        "scenarios": 9,
+        "through_turn": 150,
+        "warnings": 25,
+        "differences_or_errors": 0,
+        "skipped_inputs": 0
+      },
+      "host": {
+        "matching_files": 519,
+        "scenarios": 9,
+        "through_turn": 150,
+        "warnings": 25,
+        "differences_or_errors": 0,
+        "skipped_inputs": 0
+      }
+    },
+    "remote_ci": "Configured; not executed during this review",
+    "commit": "Blocked: .git/index.lock creation denied by filesystem permissions"
+  },
+  "zip_fix": {
+    "production_sha256": {
+      "src/platform/libraryzip.cpp": "e6e44a49bba595b3780f915d77e16533b757ad45add3fa499820a9db87c6a8ec",
+      "src/platform/library_storage.cpp": "3ef830728ba7b6c454885f78ef76d1f4d5786b313d19a1d97ee9de52a6760f8c",
+      "src/platform/library_file_io.cpp": "4badafc5aac8564bf6a619286c290f6fa9d506be615c38a6f4817dac96f0ed9a",
+      "src/core/libraryinspect.cpp": "65003e722708cf8abe05360e66d0bb8df8d18241332c095d4b1f9f1e70637b20"
+    },
+    "files": {
+      "src/core/libraryinspect.cpp": {
+        "branches": {
+          "count": 110,
+          "covered": 91,
+          "notcovered": 19,
+          "percent": 82.72727272727273
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 67,
+          "covered": 67,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 120,
+          "covered": 117,
+          "notcovered": 3,
+          "percent": 97.5
+        }
+      },
+      "src/platform/library_file_io.cpp": {
+        "branches": {
+          "count": 2,
+          "covered": 2,
+          "notcovered": 0,
+          "percent": 100
+        },
+        "functions": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 3,
+          "covered": 3,
+          "percent": 100
+        },
+        "lines": {
+          "count": 6,
+          "covered": 6,
+          "percent": 100
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 8,
+          "covered": 8,
+          "notcovered": 0,
+          "percent": 100
+        }
+      },
+      "src/platform/library_storage.cpp": {
+        "branches": {
+          "count": 162,
+          "covered": 134,
+          "notcovered": 28,
+          "percent": 82.71604938271605
+        },
+        "functions": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 14,
+          "covered": 14,
+          "percent": 100
+        },
+        "lines": {
+          "count": 169,
+          "covered": 166,
+          "percent": 98.22485207100591
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 186,
+          "covered": 180,
+          "notcovered": 6,
+          "percent": 96.7741935483871
+        }
+      },
+      "src/platform/libraryzip.cpp": {
+        "branches": {
+          "count": 320,
+          "covered": 270,
+          "notcovered": 50,
+          "percent": 84.375
+        },
+        "functions": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "instantiations": {
+          "count": 17,
+          "covered": 17,
+          "percent": 100
+        },
+        "lines": {
+          "count": 307,
+          "covered": 292,
+          "percent": 95.11400651465797
+        },
+        "mcdc": {
+          "count": 0,
+          "covered": 0,
+          "notcovered": 0,
+          "percent": 0
+        },
+        "regions": {
+          "count": 407,
+          "covered": 375,
+          "notcovered": 32,
+          "percent": 92.13759213759214
+        }
+      }
+    },
+    "total": {
+      "lines": {
+        "count": 549,
+        "covered": 531,
+        "percent": 96.72131147540983
+      },
+      "branches": {
+        "count": 594,
+        "covered": 497,
+        "percent": 83.67003367003367
+      },
+      "functions": {
+        "count": 37,
+        "covered": 37,
+        "percent": 100.0
+      },
+      "regions": {
+        "count": 721,
+        "covered": 680,
+        "percent": 94.31345353675451
+      }
+    },
+    "verification": {
+      "regression_before_fix": "Failed on deleted exhausted.zip.tmp.999; separate long-path reproduction deleted existing destination",
+      "desktop_unit_programs": {
+        "passed": 18,
+        "total": 18,
+        "enumerated_cases": 200
+      },
+      "tutorial_smoke": {
+        "passed": 1,
+        "total": 1
+      },
+      "desktop_selected_contracts_and_workflows": {
+        "passed": 8,
+        "total": 8
+      },
+      "host_ctest": {
+        "passed": 30,
+        "total": 32,
+        "failures": [
+          "test_cpp_compilation_manifest",
+          "test_cpp_test_routing_policy"
+        ],
+        "cause": "Existing tracked compat/win32/src/tab.c"
+      },
+      "asan_ubsan_contracts": {
+        "passed": 3,
+        "total": 3,
+        "leak_detection": false
+      },
+      "regression": {
+        "native": {
+          "matching_files": 519,
+          "scenarios": 9,
+          "through_turn": 150,
+          "warnings": 25,
+          "differences_or_errors": 0,
+          "skipped_inputs": 0
+        },
+        "host": {
+          "matching_files": 519,
+          "scenarios": 9,
+          "through_turn": 150,
+          "warnings": 25,
+          "differences_or_errors": 0,
+          "skipped_inputs": 0
+        }
+      },
+      "baseline_changes": "None; no simulation scenarios moved at any turn",
+      "broader_suite": "Initial review limitations retained; unrelated UI/PDF/leak checks not rerun"
+    }
+  },
+  "measurement_order": [
+    "before",
+    "after",
+    "zip_fix"
+  ],
+  "tab_migration": {
+    "source": "compat/win32/src/tab.cpp",
+    "registration": "Compiled in stars_win32; registered only by the test, not normal application startup",
+    "source_sha256": "c1513e4dcaf1f95e4f5722b4c7ac44b80bbfc0f20a8f1faa09b5c771447ccb15",
+    "test": "win32_tab",
+    "desktop_policy_checks": {
+      "passed": 2,
+      "total": 2
+    },
+    "desktop_wrapper_selection": {
+      "passed": 9,
+      "total": 9
+    },
+    "host_ctest": {
+      "passed": 32,
+      "total": 32
+    },
+    "desktop_unit_programs": {
+      "passed": 18,
+      "total": 18,
+      "enumerated_cases": 200
+    },
+    "tutorial_smoke": {
+      "passed": 1,
+      "total": 1
+    },
+    "asan_ubsan_tab": {
+      "passed": 1,
+      "total": 1,
+      "leak_detection": false
+    },
+    "native_regression": {
+      "matching_files": 519,
+      "warnings": 25,
+      "differences_or_errors": 0,
+      "skipped_inputs": 0
+    },
+    "broader_suite": "Previous unrelated UI/PDF/leak limitations remain unqualified; historical tab.c policy failures are now resolved"
+  }
+}

@@ -1,15 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "text_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "heap_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "random_io.h"
 
 std::uint8_t rgbrcStart[136] = {68,  65,  88,  20,  136, 129, 17,  136, 129, 24,  20,  134, 65,  72,  130, 65,  88,  130, 23,  134, 19,  17,  81,
                            130, 134, 104, 40,  21,  49,  97,  131, 134, 104, 56,  22,  19,  49,  104, 131, 22,  97,  56,  134, 19,  68,  18,
@@ -246,7 +261,7 @@ void DropSalvage(APPSESSION &app, THING *&plpth, std::span<std::int32_t, 3> rgwt
                 lpth->thp().SetWtMax(3000);
                 { const auto rgwtMinForThing = +(LOWORD(wt)); auto &thForThing = *(lpth); thForThing.thp().SetRgwtMin(i, thForThing.thp().rgwtMin(i) + rgwtMinForThing); }
                 rgwtMinerals[i] -= wt;
-                // The caller must know salvage was deposited if the next allocation fails.
+                // Keep the salvage already deposited if the next packet cannot be allocated.
                 plpth = lpth;
                 lpth = LpthNew(app, iplr, ithMineralPacket);
                 if (!lpth) {
@@ -904,8 +919,9 @@ bool CheckWeapons(APPSESSION &app, TOK *ptok, std::span<std::uint8_t, 64> rgfIni
         ptok->pctCap = pctCap / 10;
     }
     ptok->pctBeamDef = pctBeamDef / 10;
-    ptok->dxyMax = dxyMax;
-    ptok->dxyLim = dxyLim;
+    // Unarmed tokens use the original four-bit all-ones range sentinel.
+    ptok->dxyMax = dxyMax == -1 ? 15 : dxyMax;
+    ptok->dxyLim = dxyLim == -1 ? 15 : dxyLim;
     ptok->initMin = initMin;
     ptok->initMac = initMac;
     if (ldp & 0xffff0000) {
@@ -1041,7 +1057,8 @@ LTooManyTokens:
         if (fDampeningField && ptokT->grobj != grobjPlanet) {
             ptokT->spd = ptokT->spd - 4 <= 0 ? 0 : ptokT->spd - 4;
         }
-        FEncodeTok(*ptokT, std::as_writable_bytes(std::span(app.state.lpbBattleCur, cbWireTok)));
+        if (!FEncodeTok(*ptokT, std::as_writable_bytes(std::span(app.state.lpbBattleCur, cbWireTok))))
+            StarsThrowError(starsErrorFile, idsGameFileAppearsCorruptUnableLoadFile);
         app.state.lpbBattleCur += cbWireTok;
         if (ptokT->initMin != 0xff && (initMin == -1 || ptokT->initMin < initMin)) {
             initMin = ptokT->initMin;
@@ -2265,7 +2282,8 @@ std::int16_t DxyFromSpdRound(std::uint16_t spd, std::int16_t iRound) {
     return dxy;
 }
 
-std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std::span<const std::uint16_t, 16> rggrfAttack, std::uint16_t grfPlayer, std::uint16_t grfSpectator) {
+std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std::span<const std::uint16_t, 16> rggrfAttack, std::uint16_t grfPlayer, std::uint16_t grfSpectator, const BATTLECONTROLLER *lpController) {
+    std::array<std::int32_t, 256> rgShieldInitial{};
     std::int16_t  cShipsInvolved;
     TOK     *ptok;
     std::uint16_t wt;
@@ -2359,6 +2377,8 @@ std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std:
     BdvFromPrefix(std::span<std::uint8_t, cbWireBattleData>{lpbtldata, cbWireBattleData}).SetIdPlanet(lpfl->idPlanet);
     BdvFromPrefix(std::span<std::uint8_t, cbWireBattleData>{lpbtldata, cbWireBattleData}).SetPt(lpfl->pt);
     BdvFromPrefix(std::span<std::uint8_t, cbWireBattleData>{lpbtldata, cbWireBattleData}).SetId(app.state.idBattle++);
+    if (lpController && lpController->pfnDecide)
+        for (itok = 0; itok < app.state.vctok; itok++) rgShieldInitial[itok] = app.state.vrgtok[itok].dpShield;
     for (iRound = 0; iRound < 16; iRound++) {
         grplrLeft = 0;
         for (itok = 0; itok < app.state.vctok; itok++) {
@@ -2373,6 +2393,32 @@ std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std:
         }
         if (!((grplrLeft - 1) & grplrLeft))
             break;
+        if (lpController && lpController->pfnDecide) {
+            for (itok = 0; itok < app.state.vctok; itok++) {
+                auto &tok = app.state.vrgtok[itok];
+                if (!tok.fActive || tok.grobj == grobjPlanet) continue;
+                std::int16_t enemyRange = -1;
+                for (std::int16_t enemy = 0; enemy < app.state.vctok; enemy++) {
+                    const auto &other = app.state.vrgtok[enemy];
+                    if (!other.fActive || !(rggrfAttack[tok.iplr] & (1u << other.iplr))) continue;
+                    const auto distance = DzFromBrcBrc(tok.brc, other.brc);
+                    if (enemyRange < 0 || distance < enemyRange) enemyRange = distance;
+                }
+                const BATTLEOBSERVATION observation{static_cast<std::int16_t>(iRound + 1),
+                    static_cast<std::int16_t>(tok.iplr), static_cast<std::int16_t>(tok.ishdef),
+                    static_cast<std::int16_t>(tok.csh), tok.dpShield, rgShieldInitial[itok], tok.mdTactic == mdTacticDisengage,
+                    enemyRange, static_cast<std::int16_t>(tok.mdTarget0 == mdTargetArmedShips ? tok.dxyLim : 0)};
+                BATTLEORDERS orders;
+                if (!lpController->pfnDecide(lpController->lpContext, observation, orders) ||
+                    orders.mdTactic > mdTacticMaxDamage || orders.mdTarget1 > mdTargetFreighters || orders.mdTarget2 > mdTargetFreighters) continue;
+                // Once withdrawal starts, its countdown cannot be reset or cancelled.
+                if (tok.mdTactic != mdTacticDisengage) {
+                    tok.mdTactic = orders.mdTactic;
+                    if (tok.mdTactic == mdTacticDisengage) tok.dzDis = 7;
+                }
+                tok.mdTarget1 = orders.mdTarget1; tok.mdTarget2 = orders.mdTarget2;
+            }
+        }
         ptok = app.state.vrgtok;
         for (itok = 0; itok < app.state.vctok; itok++) {
             if (ptok->fActive) {
@@ -2421,10 +2467,10 @@ std::int16_t FDoCoolBattle(APPSESSION &app, FLEET *lpfl, std::int16_t cplr, std:
                                         ptok->fActive = 0;
                                         continue;
                                     }
-                                    ptok->dzDis += 0x7ff;
+                                    ptok->dzDis--;
                                 }
                                 DxyMoveTokTo(app, ptok, j, rggrfAttack[ptok->iplr]);
-                                ptok->dMovesLeft += 3;
+                                ptok->dMovesLeft--;
                                 if (ptok->grobj != grobjPlanet && (brcOrig != ptok->brc || ptok->initMin == 0xff)) {
                                     BevFromPrefix(std::span<std::uint8_t, cbWireBattleRecord>{lpbtlrec, cbWireBattleRecord}).SetBrcDest(ptok->brc);
                                 } else {

@@ -1,5 +1,21 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Decode standard dialog resources before creating any window or control. */
-#include "internal.h"
+import stars.win32;
 #include <limits>
 #include <new>
 #include <stdexcept>

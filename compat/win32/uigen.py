@@ -18,7 +18,7 @@ def compile_resources(root):
     constant_pattern = r'^inline constexpr auto (\w+) = (?:(?:[A-Z0-9_]+\(|std::(?:u?int(?:8|16|32|64)_t)\{))?((?:0x[0-9a-fA-F]+|\d+))(?:\)|\})?;'
     for name, value in re.findall(constant_pattern, constants, re.M):
         definitions.setdefault(name, value)
-    lines = [line.strip() for line in (root / 'res/stars.rc').read_text().splitlines()]
+    lines = [line.strip() for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines()]
     resources = []
 
     def number(value):
@@ -200,7 +200,7 @@ def compile_resources(root):
 def generate(root, output):
     resources = compile_resources(root)
     output.mkdir(parents=True, exist_ok=True)
-    source = ['/* Generated from canonical res/stars.rc. */', '#include "internal.h"']
+    source = ['/* Generated from canonical res/stars.rc. */', '#include <SDL3/SDL.h>', '#include <cstddef>', '#include <cstdint>', 'import stars.win32;']
     manifest = ['/* Generated standard Win32 resource bytes for SDK comparison. */']
     for i, (_, _, data) in enumerate(resources):
         body = [f'static constinit const BYTE rgbUIResource{i}[] = {{']

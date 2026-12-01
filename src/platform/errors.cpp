@@ -1,4 +1,6 @@
-#include "errors.h"
+#include <cstdint>
+#include <type_traits>
+import stars.errors;
 #include <exception>
 #include <utility>
 

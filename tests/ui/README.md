@@ -1,8 +1,14 @@
 # Driving the SDL desktop
 
-The [campaign runner](../campaigns/README.md) registers these workflows with CTest.
-Point it at the Debug build of a checkout that includes the desktop test driver.
-That checkout's own CMake and Make targets can also run the scenarios.
+Run `make test-ui` from the repository root. It builds the platform Debug preset and runs the scripted journeys below, the registered headless desktop workflows, the Battle Lab smoke suite, the UI resource inventory, and the tutorial checkpoints enabled in that build. CTest reports each result and returns a failure status if a check fails.
+
+`make test-workflows` also runs the host CLI workflows and compares six alternate universes through 40 or 200 turns, including a 16-seat league in both executables. It also runs the [allied, competitive and stewardship 2,000-turn campaigns](../scaffold/README.md#16-player-endurance-campaign) with 16 distinct computer-controlled races. Independent groups continue after a failure. The [workflow coverage report](../../docs/SDL-STARS-WORKFLOW-TESTING.md) includes measured coverage, known failures and reproduction commands.
+
+To run only the Python-driven journeys after building, use the appropriate build directory:
+
+```sh
+ctest --test-dir dist/macos-sdl-debug -L ui-harness --output-on-failure
+```
 
 To watch a single run and keep its evidence:
 
@@ -49,7 +55,7 @@ Use `sdl-debug` on Linux and `windows-sdl-debug` with the corresponding `.exe` o
 | campaign_exchange_cargo | stars-sdl and stars-host | Transfer colonists one way and fuel back between two fleets. Check cancellation, conservation of all five cargo fields and saved balances after reopening. |
 | campaign_exchange_ships | stars-sdl and stars-host | Exchange two different ship designs between fleets in the same orbit. Check all sixteen design counts on cancellation, acceptance and reopening. |
 
-These are workflow assertions. The resource inventory separately checks the compiled dialog templates and controls. Scenario coverage for rare game states requires staging suitable turns. OS-owned pickers, actual device input and visual release testing require a headed manual check.
+These are workflow assertions. The resource inventory separately checks the compiled dialog templates and controls. Scenario coverage for rare game states requires staging suitable turns. OS-owned pickers, actual device input and visual release testing are covered in the [manual testing strategy](../../docs/MANUAL-UI-TESTING.md).
 
 ## Write a scenario
 

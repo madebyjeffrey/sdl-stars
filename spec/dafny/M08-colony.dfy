@@ -26,10 +26,10 @@ module M08Colony {
     requires 1<=current<=99 && 1<=original<=99 && 0<=ideal<=100
   {
     if ability==0 || fImmune then Bounds(None,None) else
-    var min := Max(1,original-ability);
-    var max := Min(99,original+ability);
-    var lo := if min<current then At(min) else None;
-    var hi := if max>current then At(max) else None;
+    var lower := Max(1,original-ability);
+    var upper := Min(99,original+ability);
+    var lo := if lower<current then At(lower) else None;
+    var hi := if upper>current then At(upper) else None;
     if fHelp then
       if current==ideal then Bounds(None,None)
       else if current>ideal then Bounds(if lo.At? then At(Max(lo.value,ideal)) else None,None)

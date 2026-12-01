@@ -2,11 +2,13 @@
 #define STARS_DECOMPILED_LOG_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
 #include <string_view>
+#endif
 
 void    LogSplitFleet(APPSESSION &app, std::int16_t id);
 void    LogMergeFleet(APPSESSION &app, std::int16_t id);

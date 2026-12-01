@@ -1,8 +1,25 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Completed panes must reach the renderer together, including native live resize. */
-#include "internal.h"
-#include "../../compat/win32/src/render_io.h"
+import stars.win32;
 
-#include <stars_compat.h>
 #include <stdio.h>
 static unsigned cPresent;
 static BOOL fFailPresent, fFailSize, fDestroySize, fFailPaint, fFailShow, fDestroyShow;
@@ -81,7 +98,7 @@ static LRESULT  PaintProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
 
 int main(void) {
     WNDCLASS wc = {};
-    HWND hwnd;
+    HWND hwnd, hwndList, hwndBar;
     win32::MSG msg;
     SDL_Event event = {};
     HDC hdc;
@@ -209,6 +226,24 @@ int main(void) {
             CHECK(win32::DestroyWindow(hwnd));
         } else CHECK(!win32::IsWindow(hwnd) && !FStarsErrorPending());
     }
+    fDestroyShow = 0;
+    hwnd = win32::CreateWindowExA(0, wc.lpszClassName, "First scrollbar paint", win32::WS_OVERLAPPEDWINDOW,
+                        0, 0, 320, 160, NULL, NULL, wc.hInstance, NULL);
+    CHECK(hwnd);
+    hwndList = win32::CreateWindowExA(0, "LISTBOX", "", win32::WS_CHILD | win32::WS_VISIBLE | win32::WS_VSCROLL,
+                            10, 10, 200, 130, hwnd, (HMENU)(INT_PTR)10, wc.hInstance, NULL);
+    CHECK(hwndList);
+    for (int i = 0; i < 30; i++) win32::SendMessageA(hwndList, win32::LB_ADDSTRING, 0, reinterpret_cast<LPARAM>("Component"));
+    hwndBar = hwndList->rghwndScroll[win32::SB_VERT];
+    CHECK(hwndBar && hwndBar->fVisible && FCompatCanvas(hwndBar));
+    // Initialization can validate a control before its ancestor is exposed.
+    // First show must paint the nested scrollbar, not publish its empty canvas.
+    CHECK(win32::ValidateRect(hwndBar, nullptr));
+    win32::ShowWindow(hwnd, win32::SW_SHOW);
+    CHECK(win32::IsWindow(hwnd));
+    CHECK(CrComposite(hwnd, 10 + hwndBar->rcChild.left + 8, 90) == win32::GetSysColor(win32::COLOR_SCROLLBAR));
+    CHECK(!hwndBar->fUpdate && !hwnd->fPresentPending);
+    CHECK(win32::DestroyWindow(hwnd));
     StarsCompatShutdown();
     return 0;
 }

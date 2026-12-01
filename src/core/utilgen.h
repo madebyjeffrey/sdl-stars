@@ -2,12 +2,14 @@
 #define STARS_DECOMPILED_UTILGEN_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <array>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#endif
 
 extern std::int16_t aiPNChunkOffset[];
 extern std::uint8_t acPN[];

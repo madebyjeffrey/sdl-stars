@@ -2,12 +2,24 @@
 #include "../../compat/win32/src/display_io.h"
 #endif
 /* Window states and normal placement, shared with the Windows SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #ifndef _WIN32
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 static BOOL fFakeDisplay, fFailDisplay;
 bool SDL_GetDisplayBounds(SDL_DisplayID id, SDL_Rect *rc);
 bool SDL_GetDisplayUsableBounds(SDL_DisplayID id, SDL_Rect *rc);

@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_RESEARCH_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <span>
+#endif
 
 extern std::uint16_t rggrbitBrParts[17];
 extern std::int32_t  rglTechCost[27];

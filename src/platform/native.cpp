@@ -1,5 +1,26 @@
-#include "common.h"
-#include "ownership.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+import stars.filesystem;
+import stars.core;
+import stars.foundation;
 
 #include <algorithm>
 #include <cerrno>
@@ -159,6 +180,8 @@ std::int64_t LNativeTime(void) { return static_cast<std::int64_t>(std::time(null
 NATIVEFILEOPENRESULT HfOpenFile(std::string_view szFile, NATIVEFILEOPENOPTIONS nfo) {
     return HfNativeOpenLegacy(szFile, nfo);
 }
+NATIVEFILEOWNER NfoTakeFile(std::int16_t hf) { return NfoTakeNativeLegacy(hf); }
+std::int16_t HfTemporaryFile() { return HfNativeTemporaryLegacy(); }
 std::optional<std::size_t> CbReadFile(std::int16_t hf, std::span<std::byte> rg) { return CbNativeReadLegacy(hf, rg); }
 std::optional<std::size_t> CbWriteFile(std::int16_t hf, std::span<const std::byte> rg) { return CbNativeWriteLegacy(hf, rg); }
 std::int32_t LSeekFile(std::int16_t hf, std::int32_t l, NATIVESEEKORIGIN iOrigin) { return LNativeSeekLegacy(hf, l, iOrigin); }
@@ -170,5 +193,5 @@ void MakeDir(std::string_view szDir) { ICreateNativeDirectory(szDir, 0777); }
 bool FEnsureNativeDir(std::string_view pszDir) { return FEnsureNativeDirectory(pszDir); }
 bool FNativeEnumerateDirectory(APPSESSION &app, std::string_view pszDir, const FNativeDirectoryEntryProc &pfnEntry) {
     if (!pfnEntry) return false;
-    return FNativeEnumerateDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
+    return FEnumerateNativeDirectory(pszDir, [&](std::string_view pszEntry) { return pfnEntry(app, pszEntry); });
 }

@@ -1,4 +1,9 @@
-#include "encoding.h"
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+import stars.encoding;
 #include <algorithm>
 #include <cstring>
 
@@ -21,6 +26,33 @@ std::optional<UTF8CHAR> DecodeUtf8Char(std::string_view sz) noexcept {
     if ((c == 3 && ch < 0x800) || (c == 4 && ch < 0x10000) || ch > 0x10ffff ||
         (ch >= 0xd800 && ch <= 0xdfff)) return std::nullopt;
     return UTF8CHAR{ch, c};
+}
+
+bool FUtf8Valid(std::string_view sz) {
+    std::size_t i = 0;
+    while (i < sz.size()) {
+        const auto uch = DecodeUtf8Char(sz.substr(i));
+        if (!uch || uch->ch == 0) return false;
+        i += uch->cch;
+    }
+    return true;
+}
+int CchCopyUtf8(std::span<char> rgchOut, std::string_view sz) {
+    if (rgchOut.empty()) return -3;
+    if (!FUtf8Valid(sz)) { rgchOut[0] = 0; return -1; }
+    if (sz.size() >= rgchOut.size()) { rgchOut[0] = 0; return -3; }
+    if (!sz.empty()) std::memmove(rgchOut.data(), sz.data(), sz.size());
+    rgchOut[sz.size()] = 0;
+    return static_cast<int>(sz.size());
+}
+std::size_t CchUtf8Prefix(std::string_view sz, std::size_t cchMax) {
+    std::size_t i = 0;
+    while (i < sz.size() && i < cchMax) {
+        const auto uch = DecodeUtf8Char(sz.substr(i));
+        if (!uch || uch->ch == 0 || uch->cch > cchMax - i) break;
+        i += uch->cch;
+    }
+    return i;
 }
 
 bool FAppendUtf8(std::span<char> rgchOut, std::string_view sz) {

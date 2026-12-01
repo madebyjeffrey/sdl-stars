@@ -1,4 +1,4 @@
-#include "uistate.h"
+import stars.ui;
 /* Use the application's configured tables while intercepting commands in a
    separate window, so Save, Submit and Quit never act on real game files. */
 static UINT idMacCommand;

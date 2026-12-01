@@ -1,16 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "text_io.h"
-#include "production_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "capacity_io.h"
-#include "random_io.h"
 
 std::int32_t vrgAiPacketDist[2] = {aiPacketDistanceSquaredSingleMassDriver, aiPacketDistanceSquaredTwoMassDrivers};
 std::uint8_t vrgSBMacAisb[6] = {aiSbRecipeMacSpaceDock, aiSbRecipeMacSpaceStation,     aiSbRecipeMacUltraStationEarly,
@@ -2209,7 +2223,7 @@ void EnsureAiStarbaseDesigns(APPSESSION &app) {
     return;
 }
 
-void EnsureMacintiStarbaseDesigns(APPSESSION &app, std::span<std::uint8_t, 4> rgSB) {
+void EnsureMacintiStarbaseDesigns(APPSESSION &app, std::span<std::uint8_t, 10> rgSB) {
     std::int16_t k;
     std::int16_t iOld;
     std::int16_t cAge;
@@ -2322,7 +2336,7 @@ std::int16_t FCreateAiStarbase(APPSESSION &app, std::int16_t ishdef, std::int16_
             if (lphs->cItem >= 4) {
                 lphs->cItem >>= 3 - iLevel;
             } else if (iLevel <= 1 && app.state.rgplr[app.state.idPlayer].idAi != idAiCybertron && (lphs->grhst == hstSpecialSB || lphs->cItem > 1)) {
-                lphs->cItem += 0xff;
+                lphs->cItem--;
             }
         }
     }

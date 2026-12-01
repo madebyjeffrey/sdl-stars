@@ -1,10 +1,17 @@
+#include <SDL3/SDL.h>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <utility>
+#include <variant>
 /* Stars' wildcard filters need a browser independent of SDL's extension-only API. */
-#include "filedialog_backend.h"
-#include "file_selection.h"
-#include "choice_io.h"
-#include "chooser_io.h"
-#include "cleanup.h"
-#include "native.h"
+import stars.win32;
+import stars.native;
 #include <dirent.h>
 #include <cerrno>
 #include <cstdlib>

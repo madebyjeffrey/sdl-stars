@@ -1,14 +1,69 @@
+#include <cstdio>
+#include <cstddef>
 // Dump all statically initialized tables for the independent pre-migration hash check.
 #include "data_tables.cpp"
 #include "text_strings.cpp"
 #include "text_messages.cpp"
 #include "text_planets.cpp"
 #include "text_tutorial.cpp"
+// Reconstruct only the historical table images whose runtime fields expanded.
+// Golden hashes remain frozen; this is independent of native field offsets.
+#include <array>
+#include <cstdlib>
+#include <span>
+#include <vector>
+static void Append(std::vector<std::byte> &rgb, std::span<const std::byte> part) {
+    rgb.insert(rgb.end(), part.begin(), part.end());
+}
+static void AppendWord(std::vector<std::byte> &rgb, std::uint16_t w) {
+    rgb.push_back(static_cast<std::byte>(w));
+    rgb.push_back(static_cast<std::byte>(w >> 8));
+}
+static void AppendHistorical(std::vector<std::byte> &rgb, const HULDEF &v) {
+    Append(rgb, std::as_bytes(std::span(&v.hul, 1)));
+    AppendWord(rgb, v.init | (v.imdAttack << 6) | (v.imdCategory << 10) | (v.unused << 14));
+    AppendWord(rgb, v.wrcCargo);
+    Append(rgb, std::as_bytes(std::span(v.rgbrc)));
+}
+static void AppendHistorical(std::vector<std::byte> &rgb, const SHDEF &v) {
+    Append(rgb, std::as_bytes(std::span(&v.hul, 1)));
+    AppendWord(rgb, v.det | (v.fInclude << 8) | (v.fFree << 9) | (v.ishdef << 10) | (v.fGift << 15));
+    Append(rgb, std::as_bytes(std::span(&v, 1)).subspan(offsetof(SHDEF, turn)));
+}
+static void AppendHistorical(std::vector<std::byte> &rgb, const BTLPLAN &v) {
+    AppendWord(rgb, v.iplr | (v.iplan << 4) | (v.mdTactic << 8) | (v.unused1 << 12) | (v.fDelete << 14) | (v.fDumpCargo << 15));
+    AppendWord(rgb, v.mdTarget1 | (v.mdTarget2 << 4) | (v.iplrAttack << 8) | (v.unused2 << 13));
+    Append(rgb, std::as_bytes(std::span(v.szName)));
+}
+static void AppendHistorical(std::vector<std::byte> &rgb, const PLAYER &v) {
+    std::array<std::byte, cbWirePlayer> encoded{};
+    if (!FEncodePlayer(v, encoded)) std::abort();
+    Append(rgb, encoded);
+}
+static void AppendHistorical(std::vector<std::byte> &rgb, const AIPART &v) {
+    AppendWord(rgb, v.ibit | (v.iItem << 4) | (v.cItem << 9) | (v.fRandom << 13));
+}
+template<class T, std::size_t N> static void AppendHistorical(std::vector<std::byte> &rgb, const T (&table)[N]) {
+    for (const auto &v : table) {
+        if constexpr (!std::is_array_v<T>) { if (!v.FValidFields()) std::abort(); }
+        AppendHistorical(rgb, v);
+    }
+}
+template<class T, std::size_t N> static void DumpHistorical(const char *name, const T (&table)[N]) {
+    std::vector<std::byte> rgb;
+    for (const auto &v : table) {
+        if constexpr (!std::is_array_v<T>) { if (!v.FValidFields()) std::abort(); }
+        AppendHistorical(rgb, v);
+    }
+    std::printf("%s %zu ", name, rgb.size());
+    for (auto b : rgb) std::printf("%02x", std::to_integer<unsigned>(b));
+    std::puts("");
+}
 int main(void) {
-printf("rghuldef %zu ",sizeof(rghuldef)); for(size_t i=0;i<sizeof(rghuldef);i++) printf("%02x",((unsigned char*)rghuldef)[i]); puts("");
-printf("rgshdefSBT %zu ",sizeof(rgshdefSBT)); for(size_t i=0;i<sizeof(rgshdefSBT);i++) printf("%02x",((unsigned char*)rgshdefSBT)[i]); puts("");
-printf("rgshdefT %zu ",sizeof(rgshdefT)); for(size_t i=0;i<sizeof(rgshdefT);i++) printf("%02x",((unsigned char*)rgshdefT)[i]); puts("");
-printf("rghuldefSB %zu ",sizeof(rghuldefSB)); for(size_t i=0;i<sizeof(rghuldefSB);i++) printf("%02x",((unsigned char*)rghuldefSB)[i]); puts("");
+DumpHistorical("rghuldef", rghuldef);
+DumpHistorical("rgshdefSBT", rgshdefSBT);
+DumpHistorical("rgshdefT", rgshdefT);
+DumpHistorical("rghuldefSB", rghuldefSB);
 printf("rgengine %zu ",sizeof(rgengine)); for(size_t i=0;i<sizeof(rgengine);i++) printf("%02x",((unsigned char*)rgengine)[i]); puts("");
 printf("rgarmor %zu ",sizeof(rgarmor)); for(size_t i=0;i<sizeof(rgarmor);i++) printf("%02x",((unsigned char*)rgarmor)[i]); puts("");
 printf("rgscanner %zu ",sizeof(rgscanner)); for(size_t i=0;i<sizeof(rgscanner);i++) printf("%02x",((unsigned char*)rgscanner)[i]); puts("");
@@ -23,11 +78,11 @@ printf("rgbomb %zu ",sizeof(rgbomb)); for(size_t i=0;i<sizeof(rgbomb);i++) print
 printf("rgtorp %zu ",sizeof(rgtorp)); for(size_t i=0;i<sizeof(rgtorp);i++) printf("%02x",((unsigned char*)rgtorp)[i]); puts("");
 printf("rgbeam %zu ",sizeof(rgbeam)); for(size_t i=0;i<sizeof(rgbeam);i++) printf("%02x",((unsigned char*)rgbeam)[i]); puts("");
 printf("rgspecialSB %zu ",sizeof(rgspecialSB)); for(size_t i=0;i<sizeof(rgspecialSB);i++) printf("%02x",((unsigned char*)rgspecialSB)[i]); puts("");
-printf("rgbtlplanT %zu ",sizeof(rgbtlplanT)); for(size_t i=0;i<sizeof(rgbtlplanT);i++) printf("%02x",((unsigned char*)rgbtlplanT)[i]); puts("");
-printf("vrgplrDef %zu ",sizeof(vrgplrDef)); for(size_t i=0;i<sizeof(vrgplrDef);i++) printf("%02x",((unsigned char*)vrgplrDef)[i]); puts("");
-printf("vrgplrComp %zu ",sizeof(vrgplrComp)); for(size_t i=0;i<sizeof(vrgplrComp);i++) printf("%02x",((unsigned char*)vrgplrComp)[i]); puts("");
+DumpHistorical("rgbtlplanT", rgbtlplanT);
+DumpHistorical("vrgplrDef", vrgplrDef);
+DumpHistorical("vrgplrComp", vrgplrComp);
 printf("vrgcAiParts %zu ",sizeof(vrgcAiParts)); for(size_t i=0;i<sizeof(vrgcAiParts);i++) printf("%02x",((unsigned char*)vrgcAiParts)[i]); puts("");
-printf("vrgAiParts %zu ",sizeof(vrgAiParts)); for(size_t i=0;i<sizeof(vrgAiParts);i++) printf("%02x",((unsigned char*)vrgAiParts)[i]); puts("");
+DumpHistorical("vrgAiParts", vrgAiParts);
 printf("vrgAiRobotoidResOrder %zu ",sizeof(vrgAiRobotoidResOrder)); for(size_t i=0;i<sizeof(vrgAiRobotoidResOrder);i++) printf("%02x",((unsigned char*)vrgAiRobotoidResOrder)[i]); puts("");
 printf("vrgAiTurinDroneResOrder %zu ",sizeof(vrgAiTurinDroneResOrder)); for(size_t i=0;i<sizeof(vrgAiTurinDroneResOrder);i++) printf("%02x",((unsigned char*)vrgAiTurinDroneResOrder)[i]); puts("");
 printf("vrgAiISResOrder %zu ",sizeof(vrgAiISResOrder)); for(size_t i=0;i<sizeof(vrgAiISResOrder);i++) printf("%02x",((unsigned char*)vrgAiISResOrder)[i]); puts("");

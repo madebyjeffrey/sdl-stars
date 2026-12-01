@@ -9,7 +9,7 @@ from pathlib import Path
 def generate(root, output):
     definitions = dict(re.findall(r'^#define\s+(\w+)\s+(\d+)\s*$', (root / 'res/resource.h').read_text(), re.M))
     resources = []
-    for line in (root / 'res/stars.rc').read_text().splitlines():
+    for line in (root / 'res/stars.rc').read_text(encoding='utf-8').splitlines():
         if not re.search(r'\bBITMAP\b', line):
             continue
         match = re.fullmatch(r'\s*(\w+)\s+BITMAP\s+"([^"]+)"\s*', line)
@@ -37,7 +37,7 @@ def generate(root, output):
     if not resources:
         raise ValueError('No bitmap resources found')
     output.mkdir(parents=True, exist_ok=True)
-    source = ['/* Generated from res/stars.rc and its BMP files. */', '#include "internal.h"']
+    source = ['/* Generated from res/stars.rc and its BMP files. */', '#include <SDL3/SDL.h>', '#include <cstddef>', '#include <cstdint>', 'import stars.win32;']
     manifest = ['/* Generated bitmap identities for native and SDK reference tests. */']
     for i, (identity, data) in enumerate(resources):
         source.append(f'alignas(4) static constinit const BYTE rgbResource{i}[] = {{')

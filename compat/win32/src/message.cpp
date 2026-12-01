@@ -1,14 +1,29 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* C++20 adaptation of Free API message queue and winuser_message.cpp.
  * Copyright (c) 2026 Robert Vokac. MIT license: ../LICENSE.free-api.
  * Stars adaptation: real filters, synchronous sends and no fallback window routing.
  */
-#include "internal.h"
+import stars.win32;
 #include <cstring>
-#include "message_alloc_io.h"
-#include <stars_compat.h>
 #include <cstdlib>
-#include "ownership.h"
-#include "locking.h"
+import stars.foundation;
 #include <atomic>
 #include <initializer_list>
 #include <new>

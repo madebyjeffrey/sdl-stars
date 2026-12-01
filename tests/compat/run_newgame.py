@@ -1,4 +1,6 @@
 """Create managed games, resolve collisions, and reopen in a fresh client."""
+from functools import partial
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -188,28 +190,26 @@ def check_snapshot_path_limit(executable):
         assert not list((library / 'Games').iterdir())
 
 
-def check_failed_switch_save(executable):
+def check_failed_switch_save(executable, choice, failure):
     fixture = Path(__file__).parents[1] / 'scaffold/fixtures/regression/native/oneai2/checkpoints/000'
-    for choice in ('save', 'submit'):
-        for failure in ('orders', 'history', 'history-write'):
-            with tempfile.TemporaryDirectory(prefix='stars-failed-switch-save-') as directory:
-                work = Path(directory)
-                source = work / 'exchange'
-                source.mkdir()
-                for extension in ('.xy', '.hst', '.m1', '.m2'):
-                    shutil.copyfile(fixture / ('game' + extension), source / ('exchange' + extension))
-                run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
-                    STARS_CLIENT_IMPORT_NAME='save-failure')
-                run(executable, work, STARS_CLIENT_LIBRARY_OPEN='save-failure',
-                    STARS_CLIENT_LIBRARY_OPEN_PLAYER='2', STARS_CLIENT_EXPECT_PLAYER='2',
-                    STARS_CLIENT_EXPECT_SWITCHED_PLAYER='1', STARS_CLIENT_SWITCH_CHOICE=choice,
-                    STARS_CLIENT_SWITCH_FAIL_SAVE=failure)
-                managed = work / 'library/Games/save-failure'
-                orders = (managed / 'save-failure.x2').read_bytes()
-                assert (managed / 'save-failure.h2').is_file()
-                # The BOF flags follow the two-byte record header and 14 payload bytes.
-                assert len(orders) >= 18
-                assert bool(int.from_bytes(orders[16:18], 'little') & 0x100) == (choice == 'submit')
+    with tempfile.TemporaryDirectory(prefix='stars-failed-switch-save-') as directory:
+        work = Path(directory)
+        source = work / 'exchange'
+        source.mkdir()
+        for extension in ('.xy', '.hst', '.m1', '.m2'):
+            shutil.copyfile(fixture / ('game' + extension), source / ('exchange' + extension))
+        run(executable, work, STARS_CLIENT_IMPORT_SOURCE=str(source),
+            STARS_CLIENT_IMPORT_NAME='save-failure')
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='save-failure',
+            STARS_CLIENT_LIBRARY_OPEN_PLAYER='2', STARS_CLIENT_EXPECT_PLAYER='2',
+            STARS_CLIENT_EXPECT_SWITCHED_PLAYER='1', STARS_CLIENT_SWITCH_CHOICE=choice,
+            STARS_CLIENT_SWITCH_FAIL_SAVE=failure)
+        managed = work / 'library/Games/save-failure'
+        orders = (managed / 'save-failure.x2').read_bytes()
+        assert (managed / 'save-failure.h2').is_file()
+        # The BOF flags follow the two-byte record header and 14 payload bytes.
+        assert len(orders) >= 18
+        assert bool(int.from_bytes(orders[16:18], 'little') & 0x100) == (choice == 'submit')
 
 
 def check_uppercase_imports(executable):
@@ -269,7 +269,7 @@ def check_recent_startup(executable):
                         assert 'RecentImportChoice=' + choice in text
 
 
-def check_failed_creation(executable):
+def check_failed_creation_matrix(executable):
     for failure, journal in (('universe', 'none'), ('host', 'none'), ('universe', 'empty'),
                              ('host', 'empty'), ('host', 'recoverable')):
         with tempfile.TemporaryDirectory(prefix='stars-failed-creation-') as directory:
@@ -298,24 +298,14 @@ def check_failed_creation(executable):
                 run(executable, work, **choices)
                 run(executable, work, STARS_CLIENT_LIBRARY_OPEN='failed-game')
                 assert not leftovers, leftovers
-                assert not (target / 'save-transactions').exists()
+                control = target / 'save-transactions'
+                files = {p.relative_to(control).as_posix() for p in control.rglob('*') if p.is_file()}
+                assert files <= {'failed-game/lock'}, files
+                assert not (control / 'failed-game/transaction').exists()
                 assert {p.name for p in games.iterdir()} == {'failed-game', 'playable'}
 
 
-def main():
-    executable = Path(sys.argv[1]).resolve()
-    if sys.argv[2:] == ['--create-failure']:
-        check_failed_creation(executable)
-        return 0
-    check_first_player_turn(executable)
-    check_import_transaction(executable)
-    check_backup_import(executable)
-    check_snapshot_path_limit(executable)
-    if sys.argv[2:] == ['--import-snapshot']:
-        return 0
-    check_failed_switch_save(executable)
-    check_uppercase_imports(executable)
-    check_recent_startup(executable)
+def check_wizard(executable):
     for all_pages, name in ((False, 'fresh-game'), (False, 'nouvelle-partie-Ω'),
                            (True, 'setup-all-pages'), (True, 'avancée-Ω')):
         with tempfile.TemporaryDirectory(prefix='stars-newgame-') as directory:
@@ -370,6 +360,28 @@ def main():
                     if title == 'GAME':
                         assert not list((games / 'gAmE').iterdir())
 
+def check_failed_creation(executable, failure):
+    with tempfile.TemporaryDirectory(prefix='stars-failed-creation-') as directory:
+        work = Path(directory)
+        games = work / 'library/Games'
+        prior = games / 'playable' / 'playable.xy'
+        run(executable, work, STARS_CLIENT_NEW_GAME=str(prior), STARS_CLIENT_LIBRARY_NAME='playable')
+        before = {p: p.read_bytes() for p in prior.parent.iterdir() if p.is_file()}
+        target = games / 'failed-game'
+        choices = dict(STARS_CLIENT_NEW_GAME=str(target / 'failed-game.xy'),
+                       STARS_CLIENT_GAME_TITLE='failed-game', STARS_CLIENT_LIBRARY_NAME='failed-game')
+        run(executable, work, **choices, STARS_CLIENT_LIBRARY_FAIL_WRITE=failure)
+        assert all(p.read_bytes() == content for p, content in before.items())
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='playable')
+        leftovers = [p.relative_to(games) for p in [target, *target.rglob('*')] if p.exists()]
+        if leftovers:
+            print(f"{failure} failure left {leftovers}", flush=True)
+        run(executable, work, **choices)
+        run(executable, work, STARS_CLIENT_LIBRARY_OPEN='failed-game')
+        assert not leftovers, leftovers
+
+
+def check_library_roots(executable):
     with tempfile.TemporaryDirectory(prefix='stars-native-library-root-') as directory:
         work = Path(directory)
         games = work / 'pref' / 'Stars!' / 'Games'
@@ -394,6 +406,8 @@ def main():
         assert (path.parent / '.library').is_file()
         run(executable, work, settings_root=True, STARS_CLIENT_LIBRARY_OPEN=name)
 
+
+def check_managed_game(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-game-') as directory:
         work = Path(directory)
         games = work / 'library' / 'Games'
@@ -725,6 +739,8 @@ def main():
             STARS_CLIENT_IMPORT_NAME='invalid-type', STARS_CLIENT_IMPORT_INVALID_EXPECTED='1')
         assert not (work / 'library' / 'Games' / 'invalid-type').exists()
 
+
+def check_latest_player(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-continue-latest-') as directory:
         work = Path(directory)
         fixture = Path(__file__).parents[1] / 'scaffold' / 'fixtures' / 'regression' / 'native' / 'oneai2' / 'checkpoints' / '000'
@@ -755,6 +771,8 @@ def main():
             STARS_CLIENT_EXPECT_PLAYER='1', STARS_CLIENT_EXPECT_CONTINUE_GAME='latest-session',
             STARS_CLIENT_EXPECT_CONTINUE_YEAR='2400')
 
+
+def check_file_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-file-') as directory:
         work = Path(directory)
         source = work / 'exchange'
@@ -768,6 +786,8 @@ def main():
         assert (imported / 'managed-file.m1').is_file()
         assert (imported / 'managed-file.m2').is_file()
 
+
+def check_open_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-import-open-') as directory:
         work = Path(directory)
         generated_work = work / 'generated'
@@ -786,6 +806,8 @@ def main():
         assert all((imported / ('managed-playable' + ext)).is_file() for ext in ('.xy', '.hst', '.m1'))
         run(executable, client_work, STARS_CLIENT_LIBRARY_OPEN='managed-playable')
 
+
+def check_external_open(executable):
     with tempfile.TemporaryDirectory(prefix='stars-external-open-') as directory:
         work = Path(directory)
         source = work / 'external'
@@ -800,6 +822,8 @@ def main():
         assert (imported / 'external-open-game.m1').is_file()
         assert {p.name: p.read_bytes() for p in source.iterdir()} == original
 
+
+def check_startup_import(executable):
     with tempfile.TemporaryDirectory(prefix='stars-startup-import-') as directory:
         work = Path(directory)
         source = work / 'external'
@@ -815,8 +839,44 @@ def main():
         run(executable, work, STARS_CLIENT_STARTUP_SOURCE=str(managed), STARS_CLIENT_STARTUP_MANAGED='1')
         assert len(list((work / 'library' / 'Games').iterdir())) == 1
 
-    return 0
+
+CASES = {
+    "first_turn": check_first_player_turn,
+    "transaction": check_import_transaction,
+    "backup_import": check_backup_import,
+    "snapshot_path": check_snapshot_path_limit,
+    "create_failure_matrix": check_failed_creation_matrix,
+    **{f"switch_{choice}_{failure}": partial(check_failed_switch_save, choice=choice, failure=failure)
+       for choice in ("save", "submit") for failure in ("orders", "history", "history-write")},
+    **{f"create_fail_{failure}": partial(check_failed_creation, failure=failure)
+       for failure in ("universe", "host")},
+    "uppercase": check_uppercase_imports,
+    "recent_startup": check_recent_startup,
+    "wizard": check_wizard,
+    "library_roots": check_library_roots,
+    "managed_game": check_managed_game,
+    "latest_player": check_latest_player,
+    "file_import": check_file_import,
+    "open_import": check_open_import,
+    "external_open": check_external_open,
+    "startup_import": check_startup_import,
+}
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('executable', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--case', choices=CASES)
+    selection.add_argument('--import-snapshot', action='store_true')
+    selection.add_argument('--create-failure', action='store_true')
+    args = parser.parse_args()
+    cases = CASES
+    if args.import_snapshot:
+        cases = ('first_turn', 'transaction', 'backup_import', 'snapshot_path')
+    elif args.create_failure:
+        cases = ('create_failure_matrix',)
+    elif args.case:
+        cases = (args.case,)
+    for name in cases:
+        CASES[name](args.executable.resolve())

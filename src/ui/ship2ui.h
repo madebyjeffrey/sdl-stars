@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_SHIP2UI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 INT_PTR  ZipOrderDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 void             EnableZipBtns(APPSESSION &app, HWND hwnd, std::int16_t iSel);

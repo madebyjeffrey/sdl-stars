@@ -50,20 +50,19 @@ add_custom_command(
 find_package(Freetype REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(STARS_FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
-pkg_check_modules(STARS_CAIRO REQUIRED IMPORTED_TARGET cairo>=1.16 cairo-pdf)
 # Linked runtime fixtures in the parent directory consume these dependencies.
-foreach(STARS_DEPENDENCY Freetype::Freetype PkgConfig::STARS_FONTCONFIG PkgConfig::STARS_CAIRO)
+foreach(STARS_DEPENDENCY Freetype::Freetype PkgConfig::STARS_FONTCONFIG)
     set_property(TARGET ${STARS_DEPENDENCY} PROPERTY IMPORTED_GLOBAL TRUE)
 endforeach()
 
 # Only adapted implementations are built, never the upstream reference copy.
-add_library(stars_win32 STATIC src/callback.cpp src/calls.cpp src/toolbar.cpp src/inspect.cpp src/session.cpp src/help.cpp src/document.cpp src/print.cpp src/filedialog.cpp src/audio.cpp src/messagebox.cpp src/combo.cpp src/dialog.cpp src/dialog_template.cpp src/image.cpp src/accelerator.cpp src/menu.cpp src/rect.cpp src/time.cpp src/window.cpp src/message.cpp src/input.cpp src/control.cpp src/edit.cpp src/list.cpp src/paint.cpp src/dib.cpp src/resource.cpp src/memory.cpp src/timer.cpp src/services.cpp src/system.cpp src/scroll.cpp src/profile.cpp src/profile_save.cpp src/last_error.cpp src/file.cpp src/font.cpp "${STARS_BITMAP_GENERATED}/font_resources.cpp" "${STARS_BITMAP_GENERATED}/bitmap_resources.cpp" "${STARS_BITMAP_GENERATED}/ui_resources.cpp" "${STARS_BITMAP_GENERATED}/image_resources.cpp")
-target_sources(stars_win32 PRIVATE src/choice_io.cpp src/render_io.cpp src/window_io.cpp src/display_io.cpp src/input_io.cpp src/path_io.cpp src/external_io.cpp src/audio_io.cpp src/time_io.cpp src/folder_io.cpp src/message_alloc_io.cpp src/profile_text_io.cpp)
+add_library(stars_win32 STATIC src/callback.cpp src/calls.cpp src/toolbar.cpp src/inspect.cpp src/session.cpp src/help.cpp src/document.cpp src/filedialog.cpp src/audio.cpp src/messagebox.cpp src/combo.cpp src/dialog.cpp src/dialog_template.cpp src/image.cpp src/accelerator.cpp src/menu.cpp src/rect.cpp src/time.cpp src/window.cpp src/message.cpp src/input.cpp src/control.cpp src/edit.cpp src/list.cpp src/paint.cpp src/dib.cpp src/resource.cpp src/memory.cpp src/timer.cpp src/services.cpp src/system.cpp src/scroll.cpp src/profile.cpp src/profile_save.cpp src/last_error.cpp src/file.cpp src/font.cpp "${STARS_BITMAP_GENERATED}/font_resources.cpp" "${STARS_BITMAP_GENERATED}/bitmap_resources.cpp" "${STARS_BITMAP_GENERATED}/ui_resources.cpp" "${STARS_BITMAP_GENERATED}/image_resources.cpp")
+target_sources(stars_win32 PRIVATE src/tab.cpp src/choice_io.cpp src/render_io.cpp src/window_io.cpp src/display_io.cpp src/input_io.cpp src/path_io.cpp src/external_io.cpp src/audio_io.cpp src/time_io.cpp src/folder_io.cpp src/message_alloc_io.cpp src/profile_text_io.cpp)
 if(STARS_BUILD_TESTS)
     set_source_files_properties(src/memory.cpp PROPERTIES COMPILE_DEFINITIONS STARS_TEST_MEMORY_OBSERVE=1)
 endif()
 target_link_libraries(stars_win32 PUBLIC stars_win32_headers stars_sanitizers stars_encoding stars_errors stars_filesystem ZLIB::ZLIB
-    PRIVATE SDL3::SDL3 Freetype::Freetype PkgConfig::STARS_FONTCONFIG PkgConfig::STARS_CAIRO m)
+    PRIVATE SDL3::SDL3 Freetype::Freetype PkgConfig::STARS_FONTCONFIG m)
 if(APPLE)
     enable_language(OBJCXX)
     target_sources(stars_win32 PRIVATE src/window_cocoa.mm)
@@ -92,9 +91,5 @@ elseif(STARS_NATIVE_FILE_DIALOGS AND WIN32)
 endif()
 
 target_compile_options(stars_win32 PRIVATE -Wall -Wextra -Werror)
-
-if(WIN32)
-    target_compile_definitions(stars_win32 PUBLIC _FILE_OFFSET_BITS=64)
-endif()
 
 target_include_directories(stars_win32 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

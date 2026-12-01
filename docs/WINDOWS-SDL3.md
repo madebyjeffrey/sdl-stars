@@ -22,7 +22,7 @@ Then install the native Windows packages:
 
 ```sh
 pacman -S --needed \
-  mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-clang \
   mingw-w64-ucrt-x86_64-cmake \
   mingw-w64-ucrt-x86_64-ninja \
   mingw-w64-ucrt-x86_64-pkgconf \
@@ -31,14 +31,14 @@ pacman -S --needed \
   mingw-w64-ucrt-x86_64-sdl3 \
   mingw-w64-ucrt-x86_64-freetype \
   mingw-w64-ucrt-x86_64-fontconfig \
-  mingw-w64-ucrt-x86_64-cairo \
+  mingw-w64-ucrt-x86_64-zlib \
   mingw-w64-ucrt-x86_64-libwmf
 ```
 
 Use the UCRT64 packages and tools consistently. The `/usr/bin` compiler, if
 installed, targets the MSYS environment rather than a standalone Windows app.
-The GCC package supplies the C++20 compiler used by the application and wrapper,
-and the C11 compiler used by independent storage and Windows SDK references.
+The Clang package supplies the C++20 compiler and dependency scanner for
+the application and wrapper, plus the C11 compiler for independent SDK references.
 
 ## Build and package from PowerShell
 
@@ -168,8 +168,7 @@ browsing and cancellation preserve the process directory. A hook pumps wrapper
 messages while the native modal dialog is open, cancelling on owner destruction
 or pending quit. `STARS_FILE_DIALOG_BACKEND=compat` selects the constructed picker
 for deterministic headless checks; `STARS_NATIVE_FILE_DIALOGS=OFF` builds only that
-picker. Native desktop interaction remains to be qualified. Printing continues
-through the PDF backend; CUPS printer names are Linux-only.
+picker. Native desktop interaction remains to be qualified.
 
 
 ## SDL-only consolidation verification (2026-10-12)

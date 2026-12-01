@@ -1,9 +1,31 @@
-#include "win.h"
-#include "appstate.h"
-#include "uistate.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "random_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.core;
 
 void SelectOursAtObject(APPSESSION &app, POINT16 *ppt) {
     std::int16_t id;
@@ -100,19 +122,5 @@ void DrawABunchOfStars(APPSESSION &app, HDC hdc, RECT *prc) {
         }
     }
     PopRandom(app);
-    return;
-}
-
-void DrawPlanetPrintDot(HDC hdc, std::int16_t x, std::int16_t y, std::int16_t iSize) {
-    if (iSize == 0) {
-        win32::PatBlt(hdc, x - 3, y - 1, 7, 3, win32::BLACKNESS);
-        win32::PatBlt(hdc, x - 1, y - 3, 3, 7, win32::BLACKNESS);
-        win32::PatBlt(hdc, x - 2, y - 2, 5, 5, win32::BLACKNESS);
-    } else {
-        win32::PatBlt(hdc, x - 5, y - 2, 11, 5, win32::BLACKNESS);
-        win32::PatBlt(hdc, x - 2, y - 5, 5, 11, win32::BLACKNESS);
-        win32::PatBlt(hdc, x - 4, y - 3, 9, 7, win32::BLACKNESS);
-        win32::PatBlt(hdc, x - 3, y - 4, 7, 9, win32::BLACKNESS);
-    }
     return;
 }

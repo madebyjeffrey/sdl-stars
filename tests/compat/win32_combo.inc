@@ -1,12 +1,24 @@
 /* String/edit/owner-draw combo behavior and canonical dialog creation vs SDK. */
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include "../../res/resource.h"
 #include "ui_manifest.h"
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include <stars_compat.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.win32;
+#else
 #include "internal.h"
+#endif
 #endif
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)
 static int cSel, cDrop, cClose, cDraw, cDelete, cErrors;
@@ -149,7 +161,7 @@ int main(void) {
         hdlg = CreateDialogParamA(NULL, rgUIManifest[i].pszName, hwnd, NULL, 0);
         CHECK(hdlg); cDialogs++; CHECK(DestroyWindow(hdlg));
     }
-    CHECK(cDialogs == 38);
+    CHECK(cDialogs == 42);
     hdlg = CreateDialogParamA(NULL, MAKEINTRESOURCE(IDD_PASSWORD), hwnd, NULL, 0); CHECK(hdlg);
     hchild = CreateWindowExA(0, "ComboBox", "", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWN,
                           10, 70, 100, 80, hdlg, (HMENU)999, hinst, NULL); CHECK(hchild);
@@ -231,5 +243,5 @@ int main(void) {
 #if !defined(_WIN32) || defined(STARS_UI_SDL)
     StarsCompatShutdown();
 #endif
-    puts("Combo data, interaction and all 34 dialog templates passed"); return 0;
+    puts("Combo data, interaction and all 37 dialog templates passed"); return 0;
 }

@@ -1,7 +1,20 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
 /* Narrow common-control toolbar contracts used by the native Stars UI. */
-#include "internal.h"
-#include "cleanup.h"
-#include <commctrl.h>
+import stars.win32;
 #include <algorithm>
 #include <iterator>
 #include <new>

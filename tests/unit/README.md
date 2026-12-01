@@ -1,7 +1,9 @@
 # Unit tests
 
-Each `test_<name>.cpp` is an Acutest program linked with the game core and SDL
-wrapper UI. `make test-unit` builds the platform SDL preset and runs the game
+Each `test_<name>.cpp` is an Acutest program linked through `stars_desktop`,
+the same core, static UI library and SDL wrapper composition as the client.
+See [library organization](../../docs/LIBRARIES.md).
+`make test-unit` builds the platform SDL preset and runs the game
 unit programs; `CLIENT_PRESET` can override the preset. Use CTest's `-R` filter
 for a subset. Executables are in `<build>/tests-client/sdl_test_<name>`.
 
@@ -63,6 +65,64 @@ C++ delivery.
   behavior needs two generations. `test_turn.cpp` shows the plumbing and
   `test_ai4.cpp` a full example.
 
+## Bitfield removal checkpoint
+
+`make test-bitfields` runs the frozen field-behaviour tests, the remaining-field
+inventory, both wire-codec witnesses and the existing record-layout check. The
+behaviour tests also run automatically in `make test-unit` and `make test-host`.
+For an already-built host directory, use
+`ctest --test-dir dist/host-release -R 'bitfield|wire_codecs|record_layout' --output-on-failure`.
+
+`bitfield_contract.inc` freezes the original widths of 352 fields in 51
+structures. The 246 fields in the 27 types listed in `runtime_field_types.inc`
+now use `bool`, `uint8_t` or `uint16_t`. Their tests check every former valid
+value, independent neighbouring fields and copies, Boolean normalization, and
+rejection of values beyond the former width by `FValidFields()`. Those integers
+retain an excessive value rather than silently wrapping at the old bit width.
+The other 106 fields retain bitfield assignment/arithmetic/truncation tests.
+Neither suite compares padding or uses native object bytes as a game baseline.
+
+Single-bit assignments intentionally use Boolean conversion (2 becomes true).
+Multi-bit fields use their native integer widths; serialization validates the
+original domains before writing anything. Negative codec tests check that an
+invalid record, including a later invalid queue row, leaves output untouched.
+Installation counts explicitly stop at 4095. Battle countdowns and design-count
+decrements use ordinary subtraction instead of additions that relied on narrow
+bitfield overflow. The inventory prevents reintroducing bitfields into migrated
+types or adding uncharacterized bitfields elsewhere. Do not regenerate frozen
+widths when migrating another type.
+
+Storage-dependent allocator headers, record headers, order-replay records and
+encoded THING payload structures retain their bitfields. Their removal needs a
+separate storage migration. Existing manual packed-word accessors are also
+outside this declaration migration.
+
+The linked production witnesses compare semantic fields or encode queue words
+explicitly, rather than assuming a native `PROD` occupies four bytes. Catalog
+checks reconstruct the old table images and retain their frozen hashes. Large
+planet-array tests cover growth past 64 KiB, rollback, commit, reset and overflow
+rejection. Run both full turn regressions, unit suites and SDL tutorial checks;
+field coverage alone does not prove every workflow. Wire record sizes remain
+fixed even though native runtime structures and queue strides grow.
+
+Migration verification on macOS (2026-11-16): Debug build, 68 selected desktop
+unit/witness/policy/tutorial checks and all 37 host checks pass. Both full
+regressions match 519 checkpoints through turn 150, with 29 unused-storage
+warnings and no differences/errors or skipped reference inputs. Baselines are
+unchanged. A huge packed galaxy creates, reloads and advances two turns; unit
+coverage also exercises 999- and 1100-planet array allocation/rollback. Windows
+and Linux execution remain separate platform checks.
+
+An additional non-leak UI/compatibility sweep passed 62 of 67 checks. Outstanding
+failures are `win32_sdl_resource_combo` (its inventory still expects 37 dialogs,
+while the canonical resource test expects 38), `win32_client_newgame_dummy`
+(the flat-file snapshot encounters `save-transactions`),
+`win32_client_game_export_dummy` and `win32_client_game_library_delete_dummy`
+(directory-snapshot expectations), and `win32_client_host_library_dummy`
+(order-replacement workflow, stage 8, reports failure updating `Hosted.m2`).
+These broader failures remain unresolved; the successful migration checks above
+are not a claim that the entire desktop CTest collection passes.
+
 ## Golden files
 
 `test_report.cpp` checks the universe, planet and fleet dumps against
@@ -111,3 +171,8 @@ substitution, state doubles and private production clones. See
 [the implementation ledger](../../docs/CPP-C-IMPLEMENTATION.md) for the current
 platform, regression, sanitizer, native-leak and tutorial qualification. The
 full 80-page SDL tutorial remains unfinished.
+
+Core/platform header probes compile through `stars_game_headers`, separately
+from desktop probes using `stars_ui_headers`, even in SDL builds. The manifest
+also rejects desktop include paths and `STARS_UI_SDL` on core/host sources and
+core/platform header probes; the negative policy tests exercise these failures.

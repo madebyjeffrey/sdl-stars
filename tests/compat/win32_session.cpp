@@ -1,7 +1,20 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 /* Logoff rejection must not strand the legacy game's exit branches. */
 #include <limits>
-#include <wincompat_calls.h>
-#include <stars_compat.h>
+import stars.win32;
 #include <stdio.h>
 
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "line %d: %s\n", __LINE__, #f); return 1; } } while (0)

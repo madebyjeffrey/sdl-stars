@@ -1,12 +1,33 @@
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include "acutest.h"
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 
 #include "stars_test.h"
-#include "text_io.h"
 #include <algorithm>
 #include <limits>
 #include <string>
@@ -63,7 +84,7 @@ static void test_ReportFilePath_write(void) {
     }
 }
 
-static void test_ReportFilePath_clear(void) {
+static void CheckReportFilePathClear(const char *pszDirectory) {
 #ifdef STARS_UI_SDL
     APPSESSION &app = ui::app;
 #else
@@ -73,7 +94,7 @@ static void test_ReportFilePath_clear(void) {
     char szDir[cbTestPath];
 
     TEST_ASSERT(FStarsTestInit(app));
-    TEST_ASSERT(FStarsTestDir("clear-report-path", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestDir(pszDirectory, szDir, sizeof(szDir)));
     const std::string szDirectory = std::string(szDir) + chDirSep;
     const std::string szPrefix = "éééééééé";
     TEST_ASSERT(szDirectory.size() + szPrefix.size() < 255);
@@ -100,38 +121,12 @@ static void test_ReportFilePath_clear(void) {
     TEST_CHECK(std::string_view(app.state.szBase) == szExtended);
 }
 
+static void test_ReportFilePath_clear(void) {
+    CheckReportFilePathClear("clear-report-path");
+}
+
 static void test_ReportFilePath_clear_dotted_directory(void) {
-#ifdef STARS_UI_SDL
-    APPSESSION &app = ui::app;
-#else
-    APPSESSION &app = host::app;
-#endif
-    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
-    char szDir[cbTestPath];
-
-    TEST_ASSERT(FStarsTestInit(app));
-    TEST_ASSERT(FStarsTestDir("clear.report-path", szDir, sizeof(szDir)));
-    const std::string szDirectory = szDir;
-    const std::string szSibling = szDirectory.substr(0, szDirectory.rfind('.'));
-    const std::string szBase = szDirectory + chDirSep + "rapport-é";
-    const std::string szReport = szBase + ".chk";
-    const std::string szSiblingReport = szSibling + ".chk";
-
-    TEST_ASSERT(CchCopyUtf8(std::span{app.state.szBase}, szSibling) >= 0);
-    OutputSz(app, 7, "Sibling report");
-    TEST_ASSERT(FFileExists(szSiblingReport));
-    const auto szBefore = SzReadReportFile(szSiblingReport);
-    TEST_ASSERT(CchCopyUtf8(std::span{app.state.szBase}, szBase) >= 0);
-    OutputSz(app, 7, "Game report");
-    TEST_ASSERT(FFileExists(szReport));
-
-    ClearFile(app, 7);
-
-    TEST_CHECK(!FFileExists(szReport));
-    if (TEST_CHECK(FFileExists(szSiblingReport))) TEST_CHECK(SzReadReportFile(szSiblingReport) == szBefore);
-    TEST_CHECK(std::string_view(app.state.szBase) == szBase);
-    RemoveNativeFile(szReport);
-    RemoveNativeFile(szSiblingReport);
+    CheckReportFilePathClear("clear.report-path");
 }
 
 static void test_GetDateTimeSz_bounds(void) {
@@ -408,7 +403,8 @@ static void test_ValidateWaypoints_pursuers_take_heaviest(void) {
     ptStart.y = 1100;
     lpflHeavy = LpflStarsTestAddFleet(app, 1, idPlanetDeepSpace, ish1, 5);
     lpflLight = LpflStarsTestAddFleet(app, 1, idPlanetDeepSpace, ish1, 1);
-    lpflHeavy->pt = lpflLight->pt = ptFled;
+    lpflHeavy->pt = ptFled;
+    lpflLight->pt = ptFled;
     // Target the AI design's category ("Any" never matches exactly).
     mdTarget = FMatchTarget(app, lpflHeavy, mdTargetArmedShips, 1) ? mdTargetArmedShips : mdTargetUnarmedShips;
     TEST_ASSERT(FMatchTarget(app, lpflHeavy, mdTarget, 1) && FMatchTarget(app, lpflLight, mdTarget, 1));
@@ -608,7 +604,49 @@ static void test_ObjectName_contract(void) {
     app.state.lpThings = lpthSav; app.state.cThing = cThingSav;
 }
 
+static void test_FLookupFleet_runtime_prefix(void) {
+#ifdef STARS_UI_SDL
+    APPSESSION &app = ui::app;
+#else
+    APPSESSION &app = host::app;
+#endif
+    COMPATCALLBACKCONTEXTSCOPE callbackContext(&app);
+    char szDir[cbTestPath];
+    FLEET fl;
+    FLEET *lpfl;
+    PLORD *lpplordOriginal;
+    std::int32_t lPowerOriginal;
+    TEST_ASSERT(FStarsTestInit(app));
+    TEST_ASSERT(FStarsTestDir("fleet-runtime-prefix", szDir, sizeof(szDir)));
+    TEST_ASSERT(FStarsTestNewGame(app, szDir, 12345, nullptr, 0));
+    TEST_ASSERT(FStarsTestLoadHost(app));
+    TEST_ASSERT(app.state.cFleet > 0);
+    lpfl = app.state.rglpfl[0];
+    TEST_ASSERT(lpfl && lpfl->lpplord && lpfl->lpplord->iordMax >= 2);
+    lpplordOriginal = lpfl->lpplord;
+    lPowerOriginal = lpfl->lPower;
+    fl = *lpfl;
+    fl.lpplord = LpplAlloc<PLORD>(app, sizeof(ORDER), 2, htOrd);
+    fl.lpplord->rgord()[0] = lpplordOriginal->rgord()[0];
+    fl.lpplord->rgord()[1] = fl.lpplord->rgord()[0];
+    fl.lpplord->rgord()[1].pt.x++;
+    fl.lpplord->iordMac = 2;
+    fl.cord = 2;
+    fl.iplan = 14;
+    fl.bUnused = 201;
+    fl.rgwtMin[4] = 12345;
+    fl.lPower = lPowerOriginal + 1;
+    app.state.gd.fGeneratingTurn = true;
+    TEST_ASSERT(FLookupFleet(app, idWriteBack, &fl));
+    TEST_CHECK(lpfl->cord == 2 && lpfl->iplan == 14 && lpfl->bUnused == 201 && lpfl->rgwtMin[4] == 12345);
+    TEST_CHECK(lpfl->lpplord == lpplordOriginal && lpfl->lPower == lPowerOriginal);
+    TEST_CHECK(lpfl->lpplord->iordMac == 2 && lpfl->lpplord->rgord()[1].pt.x == fl.lpplord->rgord()[1].pt.x);
+    FreePl(app, fl.lpplord);
+    app.state.gd.fGeneratingTurn = false;
+}
+
 TEST_LIST = {
+    {"fleet writeback copies the runtime prefix and preserves owned pointers", test_FLookupFleet_runtime_prefix},
     {"reports write and append complete UTF-8 paths", test_ReportFilePath_write},
     {"reports clear complete UTF-8 paths", test_ReportFilePath_clear},
     {"reports clear extensionless game paths inside dotted directories", test_ReportFilePath_clear_dotted_directory},

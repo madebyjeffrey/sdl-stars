@@ -1,6 +1,23 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Scroll state and child controls; standard nonclient bars use separate layout. */
-#include "internal.h"
-#include "cleanup.h"
+import stars.win32;
 #include <limits>
 
 static HWND LpScrollWindow(HWND hwnd, int sb) {

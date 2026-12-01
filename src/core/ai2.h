@@ -2,7 +2,9 @@
 #define STARS_DECOMPILED_AI2_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 extern std::uint8_t vrgISIshAip[];
 extern std::uint8_t vrgISAip[cvrgISAip];

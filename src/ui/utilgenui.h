@@ -2,16 +2,13 @@
 #define STARS_DECOMPILED_UTILGENUI_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
-#include <windows.h>
-
-struct HFONTPRINTERRESULT {
-    HFONT hfont;
-    std::optional<std::int16_t> dyFont;
-};
+#endif
+#include "windows.h"
 
 INT_PTR  RandomSeedDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 void             CtrTextOut(HDC hdc, std::int16_t x, std::int16_t y, std::string_view szText);
@@ -59,6 +56,5 @@ void             ShowProgressGauge(APPSESSION &app);
 void             HideProgressGauge(APPSESSION &app);
 INT_PTR  ProgressGaugeDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 void             DrawProgressGauge(APPSESSION &app, HDC hdcOrig, std::int16_t fFull, std::int16_t iNumOnly);
-HFONTPRINTERRESULT HfontPrinterCreate(APPSESSION &app, HDC hdc, std::int16_t iSize);
 
 #endif

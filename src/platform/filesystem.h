@@ -1,10 +1,12 @@
 #ifndef STARS_FILESYSTEM_H
 #define STARS_FILESYSTEM_H
 #include "fileio.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#endif
 // Paths are strict UTF-8. Create/Remove return true only when they make a change.
 // Returned paths use '/' separators on every platform.
 // TempDir creates a unique directory atomically. Remove never removes recursively.
@@ -42,6 +44,6 @@ using FNativePathEntryProc = std::function<bool(std::string_view)>;
 // Names are borrowed for each synchronous callback. False stops enumeration
 // successfully; IO/UTF-8 errors return false with errno. Callback exceptions
 // propagate after the directory owner closes. Enumeration order is unchanged.
-bool FNativeEnumerateDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry);
+bool FEnumerateNativeDirectory(std::string_view pszDir, const FNativePathEntryProc &pfnEntry);
 
 #endif

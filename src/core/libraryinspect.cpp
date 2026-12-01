@@ -1,9 +1,29 @@
-#include "libraryinspect.h"
-#include "battlecodec.h"
-#include "recordcodec.h"
-#include "streamcodec.h"
-
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+import stars.file_inspection;
 
 std::optional<HDR> FReadLibraryHdr(NATIVEFILE *pf) {
     std::byte rgb[cbWireHdr];
@@ -35,7 +55,11 @@ static std::optional<RTBOF> FReadImportBof(NATIVEFILE *pf, DtFileType dt, int ip
  * binds validation to the active game globals. */
 LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType dt, int iplr,
                                             LIBRARYFILEINSPECTREQUEST request) {
-    NATIVEFILE *pf;
+    NATIVEFILEOWNER file(PfOpenNativeFile(pszFile, NATIVEFILEMODE::read), ICloseNativeFile);
+    return file ? FInspectImportStream(file.get(), dt, iplr, request) : LIBRARYFILEINSPECTRESULT{};
+}
+
+LIBRARYFILEINSPECTRESULT FInspectImportStream(NATIVEFILE *pf, DtFileType dt, int iplr, LIBRARYFILEINSPECTREQUEST request) {
     std::optional<HDR> hdr;
     std::optional<RTBOF> rtbof;
     LIBRARYFILEINSPECTRESULT result;
@@ -48,7 +72,6 @@ LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType
     bool fHasBattle = false;
     std::byte rgbTurn[2];
 
-    pf = PfNativeOpen(pszFile, NATIVEFILEMODE::read);
     if (!pf) return result;
     if (LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::end) < 0 || !(ib = LNativePosition(pf)) || *ib < 22 || LSeekNativeFile(pf, 0, NATIVESEEKORIGIN::begin) < 0) goto LDone;
     cbFile = *ib;
@@ -120,6 +143,5 @@ LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType
         }
     }
 LDone:
-    ICloseNativeFile(pf);
     return result;
 }

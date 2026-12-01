@@ -2,9 +2,11 @@
 #define STARS_DECOMPILED_PRODUCE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <span>
+#endif
 
 void  InitProduction(APPSESSION &app, std::optional<std::span<PROD, 64>> rgprod);
 void  FinishProduction(APPSESSION &app, std::int16_t fWrite);

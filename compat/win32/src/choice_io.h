@@ -1,6 +1,6 @@
 #ifndef STARS_COMPATCHOICEIO_H
 #define STARS_COMPATCHOICEIO_H
-#include <windows.h>
+#include "windows.h"
 
 // Effects belong to this module. Defaults delegate to the original functions;
 // scoped bindings own a snapshot and restore the enclosing thread's binding.

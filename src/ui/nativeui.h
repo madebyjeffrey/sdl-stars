@@ -1,21 +1,23 @@
 #ifndef STARS_DECOMPILED_NATIVEUI_H
 #define STARS_DECOMPILED_NATIVEUI_H
 
-#include <windows.h>
+#include "windows.h"
 #include "../platform/native.h"
 // The Windows interface's native port helpers. See docs/NATIVE-PORT.md.
 
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 // PointFrom16 widens a Stars point to a Win32 point.
-static inline POINT PointFrom16(POINT16 pt) {
+inline POINT PointFrom16(POINT16 pt) {
     POINT out = {pt.x, pt.y};
     return out;
 }
 
 // PointTo16 narrows a Win32 point to a Stars point.
-static inline POINT16 PointTo16(POINT pt) {
+inline POINT16 PointTo16(POINT pt) {
     POINT16 out = {static_cast<std::int16_t>(pt.x), static_cast<std::int16_t>(pt.y)};
     return out;
 }
@@ -26,7 +28,7 @@ struct POINT16CONVERSIONRESULT {
 };
 
 // GetCursorPos16 stores the cursor position in a Stars point.
-static inline POINT16CONVERSIONRESULT GetCursorPos16(BOOL (*pfnCursorPos)(LPPOINT) = win32::GetCursorPos) {
+inline POINT16CONVERSIONRESULT GetCursorPos16(BOOL (*pfnCursorPos)(LPPOINT) = win32::GetCursorPos) {
     // Callers still use the point when a backend cannot report its position.
     POINT pt = {0, 0};
     bool fSuccess = pfnCursorPos(&pt);
@@ -34,14 +36,14 @@ static inline POINT16CONVERSIONRESULT GetCursorPos16(BOOL (*pfnCursorPos)(LPPOIN
 }
 
 // ScreenToClient16 converts a Stars point from screen to client coordinates.
-static inline POINT16CONVERSIONRESULT ScreenToClient16(HWND hwnd, POINT16 pt16) {
+inline POINT16CONVERSIONRESULT ScreenToClient16(HWND hwnd, POINT16 pt16) {
     POINT pt = PointFrom16(pt16);
     bool fSuccess = win32::ScreenToClient(hwnd, &pt);
     return {fSuccess, PointTo16(pt)};
 }
 
 // ClientToScreen16 converts a Stars point from client to screen coordinates.
-static inline POINT16CONVERSIONRESULT ClientToScreen16(HWND hwnd, POINT16 pt16) {
+inline POINT16CONVERSIONRESULT ClientToScreen16(HWND hwnd, POINT16 pt16) {
     POINT pt = PointFrom16(pt16);
     bool fSuccess = win32::ClientToScreen(hwnd, &pt);
     return {fSuccess, PointTo16(pt)};

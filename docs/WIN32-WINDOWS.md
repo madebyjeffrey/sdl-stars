@@ -62,8 +62,9 @@ reference and SHA-256 records are unchanged.
   are cleaned up. The class procedure is copied per window for subclassing.
 - `Get/SetWindowLongPtrA` support `GWLP_USERDATA`, `GWLP_WNDPROC` and
   pointer-sized reads/writes at valid window-extra offsets. Reads also support
-  `GWLP_HINSTANCE`, `GWL_STYLE` and `GWL_EXSTYLE`; writes to those indices are
-  not implemented.
+  `GWLP_HINSTANCE`, `GWL_STYLE` and `GWL_EXSTYLE`. Style writes support static
+  text alignment/wrapping, clipping flags and `WS_EX_CONTROLPARENT`; other
+  native frame-style mutations and instance-handle writes remain unsupported.
 - `DestroyWindow` marks teardown in progress, synchronously sends `WM_DESTROY`
   and `WM_NCDESTROY`, purges queued messages for that handle, and releases its
   SDL window and extra data. Reentrant or repeated destruction returns false.

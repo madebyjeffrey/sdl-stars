@@ -10,6 +10,7 @@ struct TURNIO {
     decltype(&UpdatePopulations)    pfnPopulation = UpdatePopulations;
     decltype(&UpdateResearchStatus) pfnResearch = UpdateResearchStatus;
     decltype(&RandomEvents)         pfnEvents = RandomEvents;
+    decltype(&CreateBackupDir)     pfnCreateBackupDir = CreateBackupDir;
 };
 const TURNIO &TurnIO() noexcept;
 class TURNIOSCOPE {

@@ -1,8 +1,23 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Exercise allocation failure after CopyIcon has allocated its pixel planes. */
-#include "internal.h"
-#include "../../compat/win32/src/render_io.h"
+import stars.win32;
 
-#include <stars_compat.h>
 #include <cstdlib>
 #include <new>
 #include <cstdio>

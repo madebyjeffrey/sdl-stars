@@ -2,7 +2,9 @@
 #define STARS_DECOMPILED_AI_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
+#endif
 
 extern std::uint8_t        vrgAiRobotoidResOrder[];
 extern std::uint8_t        vrgTDAip[cvrgTDAip];

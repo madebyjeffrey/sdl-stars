@@ -1,22 +1,28 @@
 #ifndef STARS_FILEFAMILY_H
 #define STARS_FILEFAMILY_H
+#ifndef STARS_MODULE_INTERFACE
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
-
+#endif
 struct NATIVEFAMILYSTATE;
-// A hosted turn replaces several files and rotates backups. Hold the family
-// lock until every write commits or the previous generation is restored.
+// Cooperating readers hold the same OS lock as writers. A durable undo journal
+// restores an interrupted transaction before any subsequent family access.
 class NATIVEFAMILY {
-    std::unique_ptr<NATIVEFAMILYSTATE> lpState;
+    std::shared_ptr<NATIVEFAMILYSTATE> lpState;
+    bool                               fWriter = false, fOwner = false, fComplete = false;
 
-public:
-    explicit NATIVEFAMILY(std::string_view szBase) noexcept;
+  public:
+    explicit NATIVEFAMILY(std::string_view szBase, bool fWrite = false) noexcept;
     ~NATIVEFAMILY();
-    explicit operator bool() const noexcept { return bool(lpState); }
-    bool Rollback() noexcept;
-    bool Commit() noexcept;
+    NATIVEFAMILY(const NATIVEFAMILY &) = delete;
+    NATIVEFAMILY &operator=(const NATIVEFAMILY &) = delete;
+    explicit      operator bool() const noexcept { return bool(lpState); }
+    bool          Commit() noexcept;
+    bool          Rollback() noexcept;
 };
-// The New Game wizard exclusively reserved this unpublished directory.
-bool FDiscardNativeNewGame(std::string_view szDirectory, std::string_view szName) noexcept;
-bool FCopyNativeFileDurable(std::string_view szSource, std::string_view szTarget) noexcept;
+bool                       FDiscardNativeNewGame(std::string_view szDirectory, std::string_view szName) noexcept;
+bool                       FCopyNativeFileDurable(std::string_view szSource, std::string_view szTarget) noexcept;
+std::optional<std::string> SzNativeFamilyBase(std::string_view szPath);
 #endif

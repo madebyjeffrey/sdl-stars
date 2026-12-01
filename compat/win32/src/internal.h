@@ -1,33 +1,30 @@
 #ifndef STARS_COMPAT_INTERNAL_H
 #define STARS_COMPAT_INTERNAL_H
+#ifndef STARS_MODULE_INTERFACE
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
-#include <windows.h>
-#include <callbackcontext.h>
+#endif
+#include "windows.h"
+#include "callbackcontext.h"
 #include "encoding.h"
 #include "errors.h"
 #include "fileio.h"
 #include "ownership.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <SDL3/SDL.h>
+#endif
 #include "platform.h"
 void CompatAbortCallback(HWND hwnd) noexcept;
 void CompatCaptureCallbackError(HWND hwnd) noexcept;
 
-struct COMPATPRINT;
 
 void CompatConsumeAsyncMessage(const SDL_Event *event);
 void CompatStartAsyncMessages() noexcept;
 void CompatStopAsyncMessages() noexcept;
 inline constexpr auto COMPAT_ASYNC_POST_CODE = 0x53544152;
-HDC HdcCompatPrinter(COMPATPRINT *lpprint, int cx, int cy);
-COMPATPRINT *LpCompatPrinter(HDC hdc);
-SDL_Surface *LpCompatPrinterSurface(HDC hdc);
-int ICompatPrinterCaps(COMPATPRINT *lpprint, int index);
-void CompatDeletePrinter(COMPATPRINT *lpprint) noexcept;
-bool FCompatPrinterBusy(COMPATPRINT *lpprint);
 void CompatSetDialogError(DWORD dw);
 
 struct COMPATFONT;
@@ -41,6 +38,8 @@ struct COMPATTEXTDRAW {
 struct COMPATLIST;
 
 struct COMPATTOOLBAR;
+struct COMPATTAB;
+LRESULT CompatTabProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l);
 
 void CompatDestroyToolbar(HWND hwnd);
 LRESULT  CompatToolbarProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l);
@@ -140,8 +139,10 @@ struct win32::HWND__ {
     LPARAM lScrollPoint;
     // Callback frames retain control storage after immediate logical teardown.
     std::shared_ptr<COMPATTOOLBAR> lptoolbar;
+    std::shared_ptr<COMPATTAB> lptab;
     std::shared_ptr<COMPATLIST> lplist;
     std::shared_ptr<COMPATCOMBO> lpcombo;
+    std::shared_ptr<void> lpControlBinding;
     WPARAM wMouseButtons;
     double dWheelX, dWheelY;
     bool fAlive, fDestroying, fVisible;
@@ -264,7 +265,7 @@ bool FCompatRefreshPresent(HWND hwnd);
 bool FCompatCanvas(HWND hwnd);
 int ICompatCanvasScale(HWND hwnd);
 bool FCompatSetDCScale(HDC hdc, int iScale);
-bool FCompatPaintTree(HWND hwnd);
+bool FCompatPaintTree(HWND hwnd, bool fInvalidate = false);
 void CompatFlushPresent(void);
 bool FCompatPendingDialogSequence(HWND hwndOwner);
 void CompatRestoreOwnerFocus(HWND hwndOwner, HWND hwndSaved);

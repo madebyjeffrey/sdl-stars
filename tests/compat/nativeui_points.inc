@@ -1,10 +1,22 @@
 /* The legacy point adapter must supply safe coordinates after API failure. */
 #include <stdint.h>
-#include <windows.h>
 #ifdef STARS_UI_SDL
-#include "../../src/platform/native.h"
+import stars.win32;
 #else
+#include <windows.h>
+#endif
+#ifdef STARS_UI_SDL
+import stars.native;
+#else
+#ifdef __clang__
+// The frozen C header predates strict prototypes (DwTickCount()).
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wstrict-prototypes"
+#endif
 #include "../reference/cpp-a/native.h"
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 #endif
 #include <stdio.h>
 
@@ -17,7 +29,7 @@ static BOOL FTestGetCursorPos(LPPOINT lppt) {
 }
 
 #ifdef STARS_UI_SDL
-#include "../../src/ui/nativeui.h"
+import stars.ui;
 static BOOL FReadCursor16(POINT16 *lppt) {
     auto result = GetCursorPos16(FTestGetCursorPos);
     *lppt = result.pt;

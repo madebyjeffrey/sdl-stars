@@ -23,12 +23,12 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip
             mingw-w64-ucrt-x86_64-python-yaml
             mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-freetype
-            mingw-w64-ucrt-x86_64-fontconfig mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-fontconfig mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-libwmf
       - name: Build and test the Windows SDL client
         shell: msys2 {0}
@@ -60,8 +60,8 @@ jobs:
     if: github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && github.ref_name != 'latest')
     runs-on: ubuntu-24.04
     env:
-      CC: clang
-      CXX: clang++
+      CC: clang-22
+      CXX: clang++-22
     timeout-minutes: 20
     concurrency:
       group: release-${{ github.ref }}
@@ -77,10 +77,11 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - uses: ./.github/actions/llvm-apt
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang cmake ninja-build \
+          sudo apt-get install -y --no-install-recommends clang-22 clang-tools-22 cmake ninja-build \
             python3-pip python3-venv python3-yaml zlib1g-dev
 
       - uses: actions/download-artifact@v4

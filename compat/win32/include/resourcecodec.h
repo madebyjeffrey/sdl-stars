@@ -1,7 +1,7 @@
 #ifndef STARS_COMPAT_RESOURCECODEC_H
 #define STARS_COMPAT_RESOURCECODEC_H
 
-#include <windows.h>
+#include "windows.h"
 #include "wire.h"
 
 inline constexpr std::size_t cbWireDibHeader = 40;

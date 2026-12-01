@@ -1,7 +1,20 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 // Throw through application callbacks; the dispatcher must finish modal cleanup.
-#include <windows.h>
-#include <stars_compat.h>
-#include "errors.h"
+import stars.win32;
+import stars.errors;
 #include "../../res/resource.h"
 #include <cstdio>
 #include <new>
@@ -18,7 +31,6 @@ struct CallbackGuard { ~CallbackGuard() { ++cDestroyed; } };
 static auto pfnRawDialog = &win32::DialogBoxParamA;
 static auto pfnRawCreateDialog = &win32::CreateDialogParamA;
 static auto pfnRawDispatch = &win32::DispatchMessageA;
-#include <wincompat_calls.h>
 
 static LRESULT  OwnerProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     if (msg == win32::WM_ENABLE && !w && fDisableFailure) StarsThrowError(starsErrorFile, 890);

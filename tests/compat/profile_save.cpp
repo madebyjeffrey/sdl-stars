@@ -1,6 +1,17 @@
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
 /* Independent S02 save-stage vectors against the linked production serializer.
  * I/O providers supply failures and receipts, never a replacement algorithm. */
-#include "profile_io.h"
+import stars.win32;
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>

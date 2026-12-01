@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_REPORT_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <array>
+#endif
 
 extern std::uint16_t mpicolgrbitBU[12];
 

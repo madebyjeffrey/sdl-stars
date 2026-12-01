@@ -1,6 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Higher-density glyphs must preserve logical metrics, spacing and clipping. */
-#include "internal.h"
-#include <stars_compat.h>
+import stars.win32;
 #include <stdio.h>
 #include <string.h>
 

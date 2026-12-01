@@ -2,11 +2,13 @@
 #define STARS_DECOMPILED_FILE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string_view>
 #include <cstddef>
+#endif
 
 extern char mpishdefishTutor[6];
 

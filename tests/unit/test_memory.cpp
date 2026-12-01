@@ -1,15 +1,37 @@
-#include "common.h"
-#include "appstate.h"
-#include <callbackcontext.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+import stars.errors;
 #include <limits>
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "appstate.h"
 #include "acutest.h"
 #include "stars_test.h"
 #ifdef STARS_UI_SDL
-#include "uistate.h"
 
 static void TestCallbackApplicationOwners(void) {
     APPUISESSION first, second;
@@ -406,7 +428,50 @@ static void TestTypedHeapOwner(void) {
     app.state.mphtcbAlloc[htMisc] = cbAllocSav;
 }
 
+static void TestLargePlanetArrays(void) {
+    APPSESSION app;
+    PLANET *lpOriginal;
+    HB *lphbOriginal;
+    app.state.mphtcbAlloc[htPlanets] = 128;
+    app.state.lpPlanets = LpAlloc<PLANET>(app, 800 * sizeof(PLANET), htPlanets);
+    std::fill_n(app.state.lpPlanets, 800, PLANET{});
+    app.state.lpPlanets[799].cMines = 4095;
+    app.state.lpPlanets = LpReAlloc<PLANET>(app, app.state.lpPlanets, 999 * sizeof(PLANET), htPlanets);
+    TEST_CHECK(app.state.lpPlanets[799].cMines == 4095);
+    app.state.lpPlanets[998] = {};
+    app.state.lpPlanets[998].cFactories = 4095;
+    lpOriginal = app.state.lpPlanets;
+    lphbOriginal = LphbFromLpHt(app, lpOriginal, htPlanets);
+    TEST_CHECK(lphbOriginal->cbNativeArray == 999 * sizeof(PLANET));
+    {
+        NATIVEGAMECHECKPOINT checkpoint(app);
+        app.state.lpPlanets = LpReAlloc<PLANET>(app, lpOriginal, 1100 * sizeof(PLANET), htPlanets);
+        app.state.lpPlanets[998].cFactories = 0;
+        app.state.lpPlanets[1099].cMines = 123;
+    }
+    TEST_CHECK(app.state.lpPlanets == lpOriginal && app.state.lpPlanets[998].cFactories == 4095);
+    TEST_CHECK(app.state.rglphb[htPlanets] == lphbOriginal);
+    {
+        NATIVEGAMECHECKPOINT checkpoint(app);
+        app.state.lpPlanets = LpReAlloc<PLANET>(app, lpOriginal, 1100 * sizeof(PLANET), htPlanets);
+        checkpoint.Commit();
+    }
+    TEST_CHECK(app.state.lpPlanets[998].cFactories == 4095);
+    FreeLp(app, app.state.lpPlanets, htPlanets);
+    app.state.lpPlanets = LpAlloc<PLANET>(app, 999 * sizeof(PLANET), htPlanets);
+    ResetHb(app, htPlanets);
+    TEST_CHECK(app.state.rglphb[htPlanets] == nullptr);
+    app.state.lpPlanets = nullptr;
+    try {
+        LpAlloc<PLANET>(app, (std::numeric_limits<std::size_t>::max)(), htPlanets);
+        TEST_CHECK(false);
+    } catch (const StarsError &error) {
+        TEST_CHECK(error.mdError == starsErrorMemory && app.state.rglphb[htPlanets] == nullptr);
+    }
+}
+
 TEST_LIST = {
+             {"large planet arrays preserve capacity and rollback", TestLargePlanetArrays},
 #ifdef STARS_UI_SDL
              {"foreign callbacks use the target application owner", TestCallbackApplicationOwners},
 #endif

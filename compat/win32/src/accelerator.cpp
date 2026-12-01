@@ -1,5 +1,19 @@
+#include <SDL3/SDL.h>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Accelerator handles own copied entries; module-loaded tables are cached. */
-#include "internal.h"
+import stars.win32;
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>

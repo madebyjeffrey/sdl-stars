@@ -1,14 +1,18 @@
 #ifndef STARS_TEST_H
 #define STARS_TEST_H
+#include <array>
+#include <optional>
+#include <cstdint>
+#include <cstddef>
 
 // Helpers for unit tests that link the game code. Acutest runs every test
 // in its own process, so each test starts from the game's initial globals
 // and calls FStarsTestInit first. Helpers return zero on failure.
 
 #ifdef STARS_UI_SDL
-#include "win.h"
+import stars.ui;
 #else
-#include "common.h"
+import stars.core;
 #endif
 
 inline constexpr int cbTestPath = 260;

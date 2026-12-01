@@ -10,8 +10,8 @@ root = Path(__file__).resolve().parents[2]
 
 
 def inspect(path, kind, fields='tg'):
-    result = subprocess.run([str(exe), path.name, kind, fields], cwd=path.parent,
-                            capture_output=True, text=True, check=True, timeout=10)
+    result = subprocess.run([str(exe), str(path), kind, fields], capture_output=True,
+                            text=True, check=True, timeout=10)
     return [int(value) for value in result.stdout.split()]
 
 
@@ -19,9 +19,15 @@ def record(kind, data):
     return struct.pack('<H', (kind << 10) | len(data)) + data
 
 
-def bof(kind, player, multi=False, turn=42, generation=3):
-    return record(8, struct.pack('<4si4H', b'J3J3', 123456, (2 << 12) | (85 << 5),
+def bof(kind, player, multi=False, turn=42, generation=3, game=123456):
+    return record(8, struct.pack('<4si4H', b'J3J3', game, (2 << 12) | (85 << 5),
                                  turn, player & 31, kind | (int(multi) << 10) | (generation << 13)))
+
+
+def segment(turn, *, multi=False, generation=3, game=123456, player=0, kind=3, trailer=None,
+            body=record(6, bytes(12))):
+    return (bof(kind, player, multi, turn, generation, game) + body +
+            record(0, struct.pack('<H', turn if trailer is None else trailer)))
 
 
 with tempfile.TemporaryDirectory(prefix='stars-file-inspection-') as temporary:
@@ -41,19 +47,39 @@ with tempfile.TemporaryDirectory(prefix='stars-file-inspection-') as temporary:
         assert path.read_bytes() == data
         assert inspect(path, 'm2') == [0]
 
-    # Each appended segment carries its own roster, year and generation.
-    def segment(year, generation):
-        return (bof(3, 0, True, year, generation) + record(6, bytes(12)) +
-                record(20, b'payload') + record(0, struct.pack('<H', year)))
+    # Combined turns report the final segment's requested fields. Generation
+    # can change from one year to the next, and an older save can skip a year.
+    first = segment(42, multi=True)
+    player = record(6, bytes(12))
+    second = segment(43, generation=5, body=record(31, bytes(14)) + record(39, b'') + player)
+    last = segment(45, generation=6)
+    path.write_bytes(first)
+    assert inspect(path, 'm1') == [1, 123456, 42, 3, 1]
+    path.write_bytes(first + second + last)
+    for fields, expected in [('', [1, 123456, -1, -1, 1]),
+                             ('t', [1, 123456, 45, -1, 1]),
+                             ('g', [1, 123456, -1, 6, 1]),
+                             ('tg', [1, 123456, 45, 6, 1])]:
+        assert inspect(path, 'm1', fields) == expected
+    assert path.read_bytes() == first + second + last
 
-    earlier = segment(42, 3)
-    latest = segment(99, 4)
-    path.write_bytes(earlier + latest)
-    assert inspect(path, 'm1') == [1, 123456, 99, 4, 1]
-    assert inspect(path, 'm1', 'g') == [1, 123456, -1, 4, 1]
-    for damaged in (earlier + earlier, earlier + latest[:-1], earlier + latest + b'x',
-                    earlier + latest[:-2] + struct.pack('<H', 42)):
+    for damaged in (segment(42) + second, first + second[:-1], first + second + b'extra',
+                    first[:-4] + second, first + segment(43, game=123457),
+                    first + segment(43, player=1), first + segment(43, kind=2),
+                    first + segment(42), first + segment(41), first + segment(43, trailer=44),
+                    segment(42, multi=True, trailer=41) + second,
+                    first + segment(43, body=b''), first + segment(43, body=record(6, b'')),
+                    first + segment(43, body=record(6, bytes(8))),
+                    first + segment(43, body=player + record(20, b'payload') + player),
+                    first + segment(43, body=record(20, b'payload')),
+                    first + segment(43, body=record(39, b'x') + player),
+                    first + second + segment(44, body=record(39, b'x') + player),
+                    first + segment(43, body=player + record(39, b'x')),
+                    first + segment(43, body=player + record(31, bytes(14))),
+                    first + segment(43, body=player + record(6, b'')),
+                    first + segment(43, body=record(31, b'x') + player)):
         path.write_bytes(damaged)
+        assert inspect(path, 'm1', '') == [0]
         assert inspect(path, 'm1') == [0]
 
     invalid = [b'', turn[:17], turn[:-1], turn + b'extra',

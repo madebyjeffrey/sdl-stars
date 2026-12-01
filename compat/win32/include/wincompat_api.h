@@ -7,7 +7,9 @@
 #include "wincompat_types.h"
 #include "wincompat_structs.h"
 #include "nativeformat.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <span>
+#endif
 
 namespace win32 {
 WINBOOL AppendMenuA(HMENU hMenu,UINT uFlags,UINT_PTR uIDNewItem,LPCSTR lpNewItem);
@@ -49,7 +51,6 @@ WINBOOL EnableWindow(HWND hWnd,WINBOOL bEnable);
 WINBOOL EndDialog(HWND hDlg,INT_PTR nResult);
 WINBOOL EndPaint(HWND hWnd,const PAINTSTRUCT *lpPaint);
 WINBOOL EqualRect(const RECT *lprc1,const RECT *lprc2);
-int Escape(HDC hdc,int iEscape,int cjIn,LPCSTR pvIn,LPVOID pvOut);
 int ExcludeClipRect(HDC hdc,int left,int top,int right,int bottom);
 WINBOOL ExitWindowsEx(UINT uFlags,DWORD dwReason);
 WINBOOL ExtTextOutA(HDC hdc,int x,int y,UINT options,const RECT *lprect,LPCSTR lpString,UINT c,const INT *lpDx);
@@ -153,7 +154,6 @@ WINBOOL PatBlt(HDC hdc,int x,int y,int w,int h,DWORD rop);
 WINBOOL PeekMessageA(LPMSG lpMsg,HWND hWnd,UINT wMsgFilterMin,UINT wMsgFilterMax,UINT wRemoveMsg);
 WINBOOL PostMessageA (HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 void PostQuitMessage (int nExitCode);
-WINBOOL PrintDlgA(LPPRINTDLGA);
 WINBOOL PtInRect(const RECT *lprc,POINT pt);
 UINT RealizePalette(HDC hdc);
 UINT GetPaletteEntries(HPALETTE hpal, UINT iStart, UINT cEntries, LPPALETTEENTRY rgpe);

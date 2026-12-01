@@ -1,4 +1,5 @@
-#include "message_alloc_io.h"
+#include <cstdlib>
+import stars.win32;
 
 static thread_local const COMPATMESSAGEALLOCIO *lpIO;
 const COMPATMESSAGEALLOCIO                     &CompatMessageAllocIO() noexcept {

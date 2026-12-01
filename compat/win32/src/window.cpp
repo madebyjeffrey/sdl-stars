@@ -1,14 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* C++20 adaptation of Free API src/winuser_window.cpp and WindowRegistry.
  * Copyright (c) 2026 Robert Vokac. MIT license: ../LICENSE.free-api.
  * Stars adaptation: retained class data, independent handles and reentrant teardown.
  */
-#include "internal.h"
-#include "display_io.h"
-#include "input_io.h"
-#include "window_io.h"
-#include "cleanup.h"
+import stars.win32;
 #include <limits>
-#include <stars_compat.h>
 #include <cstdlib>
 #include <new>
 #include <cstring>
@@ -349,6 +359,7 @@ static void DestroyCompatWindow(HWND lpwin, bool fDestroyMessage, bool fNotify) 
     CompatDestroyList(lpwin);
     CompatDestroyToolbar(lpwin);
     lpwin->lpcombo.reset();
+    lpwin->lpControlBinding.reset();
     SDL_free(lpwin->pszEditComposition); lpwin->pszEditComposition = nullptr;
     lpwin->cchEditComposition = 0;
     SDL_free(lpwin->pszEditUndo);
@@ -404,7 +415,7 @@ HWND win32::CreateWindowExA(DWORD dwExStyle, LPCSTR pszClass, LPCSTR pszTitle, D
         return nullptr;
     lpparent = LpCompatWindow(hwndParent);
     if ((hwndParent && (!lpparent || lpparent->fDestroying)) ||
-        (fChild && !lpparent) || (!fChild && hMenu && !win32::IsMenu(hMenu)) || (dwExStyle & ~(win32::WS_EX_TOPMOST | win32::WS_EX_NOACTIVATE | win32::WS_EX_NOPARENTNOTIFY | win32::WS_EX_CLIENTEDGE))) {
+        (fChild && !lpparent) || (!fChild && hMenu && !win32::IsMenu(hMenu)) || (dwExStyle & ~(win32::WS_EX_TOPMOST | win32::WS_EX_NOACTIVATE | win32::WS_EX_NOPARENTNOTIFY | win32::WS_EX_CLIENTEDGE | win32::WS_EX_CONTROLPARENT))) {
         SDL_SetError("Invalid parent, top-level menu or unsupported extended style");
         return nullptr;
     }
@@ -647,6 +658,13 @@ BOOL win32::DestroyWindow(HWND hwnd) {
     return 1;
 }
 
+std::shared_ptr<void> StarsCompatControlBinding(HWND hwnd, std::shared_ptr<void> lpBinding) {
+    HWND lpwin = LpCompatWindow(hwnd);
+    if (!lpwin) return {};
+    if (!lpwin->lpControlBinding && !lpwin->fDestroying) lpwin->lpControlBinding = std::move(lpBinding);
+    return lpwin->lpControlBinding;
+}
+
 LONG_PTR win32::GetWindowLongPtrA(HWND hwnd, int ib) {
     HWND lpwin = LpCompatWindow(hwnd);
     LONG_PTR l = 0;
@@ -685,6 +703,21 @@ LONG_PTR win32::SetWindowLongPtrA(HWND hwnd, int ib, LONG_PTR lNew) {
 
     if (!lpwin)
         return 0;
+    // Only non-geometric styles used by the control layer can change here.
+    // Visibility, enabled state and native frame styles have dedicated APIs.
+    if (ib == win32::GWL_EXSTYLE && !((static_cast<DWORD>(lNew) ^ lpwin->dwExStyle) & ~win32::WS_EX_CONTROLPARENT)) {
+        lOld = lpwin->dwExStyle; lpwin->dwExStyle = static_cast<DWORD>(lNew); return lOld;
+    }
+    if (ib == win32::GWL_STYLE) {
+        const DWORD mask = win32::WS_CLIPCHILDREN | win32::WS_CLIPSIBLINGS |
+            (lpwin->iControl == 2 ? 0x1f | win32::SS_CENTERIMAGE : 0);
+        const DWORD type = static_cast<DWORD>(lNew) & 0x1f;
+        if (!((static_cast<DWORD>(lNew) ^ lpwin->dwStyle) & ~mask) &&
+            (lpwin->iControl != 2 || type <= win32::SS_RIGHT || type == win32::SS_SIMPLE || type == win32::SS_LEFTNOWORDWRAP)) {
+            lOld = lpwin->dwStyle; lpwin->dwStyle = static_cast<DWORD>(lNew);
+            win32::InvalidateRect(hwnd, nullptr, 1); return lOld;
+        }
+    }
     if (lpwin->fDialog && ib == win32::DWLP_MSGRESULT) { lOld = lpwin->lDlgMsgResult; lpwin->lDlgMsgResult = lNew; return lOld; }
     if (lpwin->fDialog && ib == win32::DWLP_DLGPROC) {
         std::memcpy(&lOld, &lpwin->lpfnDlg, sizeof(lOld)); std::memcpy(&lpwin->lpfnDlg, &lNew, sizeof(lNew)); return lOld;
@@ -838,8 +871,7 @@ static bool ShowCompatWindow(HWND hwnd, int sw, bool fRedraw, bool fNotify) {
         lpwin->dwStyle |= win32::WS_VISIBLE;
         if (fNotify) win32::SendMessageA(hwnd, win32::WM_SHOWWINDOW, 1, 0);
         if (!win32::IsWindow(hwnd) || FStarsErrorPending()) return 0;
-        win32::InvalidateRect(hwnd, nullptr, 1);
-        fOk = FCompatPaintTree(hwnd);
+        fOk = FCompatPaintTree(hwnd, true);
         if (!win32::IsWindow(hwnd) || FStarsErrorPending()) return 0;
         deferPresent.Close();
         if (!fOk || !FCompatPresent(hwnd)) {

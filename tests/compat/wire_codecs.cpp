@@ -1,5 +1,25 @@
+#include <algorithm>
+#include <bit>
+#include <cassert>
+#include <cerrno>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 // Exact wire expectations come from S01's little-endian field table, not from
 // a native struct dump. Exercise unaligned slices and every signed 16-bit value.
+#ifdef STARS_TEST_NATURAL_RECORD_LAYOUT
+// This witness deliberately compiles different packing from production.
 #include "recordcodec.h"
 #include "battlecodec.h"
 #include "battleviews.h"
@@ -7,6 +27,9 @@
 #include "messageviews.h"
 #include "logviews.h"
 #include "streamviews.h"
+#else
+import stars.core;
+#endif
 #include <array>
 #include <cstdio>
 #include <limits>
@@ -143,7 +166,22 @@ int main() {
                 xf.fl().lpplord == static_cast<PLORD *>(pv), xf.pl().lpplprod == static_cast<PLPROD *>(pv), xf.id, xf.grobj};
             std::array<int32_t, 14> expected{};
             ApplyXferReference(op, value, pv, expected.data());
-            return std::equal(expected.begin(), expected.end(), std::begin(got));
+            // Each payload is accessed through its own type. Cross-view aliasing
+            // beyond the common prefix was only an accident of packed storage.
+            switch (op) {
+            case 7: if (xf.pl().rgwtMin[0] != value) return false; break;
+            case 8: if (xf.fl().rgcsh[0] != w) return false; break;
+            case 10: if (xf.fl().rgwtMin[0] != value) return false; break;
+            case 11: if (xf.pl().rgEnvVar[0] != static_cast<int8_t>(static_cast<uint8_t>(value))) return false; break;
+            case 12: if (xf.fl().lpplord != pv) return false; break;
+            case 13: if (xf.pl().lpplprod != pv) return false; break;
+            case 14: if (xf.th().thp().rgwtMin(0) != w || xf.th().turn() != static_cast<uint16_t>(value)) return false; break;
+            case 15: if (xf.fl().rgwtMin[0] != value || xf.fl().rgcsh[0] != w || xf.fl().lpplord != pv) return false; break;
+            }
+            // Runtime payload offsets may change. Only the identity/detail prefix
+            // remains shared between these views; following members are typed.
+            return std::equal(expected.begin(), expected.begin() + 6, std::begin(got)) &&
+                expected[12] == got[12] && expected[13] == got[13];
         };
         for (uint32_t w = 0; w < 65536; w++) for (uint16_t op = 0; op < 18; op++) {
             CHECK(apply(op, std::bit_cast<int32_t>(w * 0x10001u), (w & 1) ? rgbBorrow : nullptr));

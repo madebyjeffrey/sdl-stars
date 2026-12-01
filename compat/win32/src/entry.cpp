@@ -1,17 +1,31 @@
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <type_traits>
+#include <variant>
 /* SDL entry point; the game's WinMain and its command parser stay shared. */
-#include <windows.h>
+import stars.win32;
 #include <SDL3/SDL.h>
-#include <stars_compat.h>
 #include <algorithm>
 #include <cstdio>
 #include <string_view>
 #include "version.h"
 #ifdef _WIN32
-#include "native_process.h"
+import stars.filesystem;
 #include <vector>
 #endif
 
 namespace ui { int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow); }
+
+#ifdef STARS_TEST_UI_HARNESS
+bool FStartUiHarness();
+#endif
 
 static int ICompatMain(int argc, char **argv) {
     char szCmdLine[1024];
@@ -20,6 +34,9 @@ static int ICompatMain(int argc, char **argv) {
     int i, nResult, cArgs = 0;
     BOOL fHeadless = 0;
     HINSTANCE hInstance;
+#ifdef STARS_TEST_UI_HARNESS
+    bool fHarness = false;
+#endif
 
     if (argc == 2 && std::string_view{argv[1]} == "--version") {
         std::printf("stars-sdl %s\n", STARS_VERSION_DISPLAY);
@@ -28,6 +45,9 @@ static int ICompatMain(int argc, char **argv) {
     szCmdLine[0] = 0;
     for (i = 1; i < argc; i++) {
         szArg = argv[i];
+#ifdef STARS_TEST_UI_HARNESS
+        if (szArg == "--ui-harness") { fHarness = true; continue; }
+#endif
         if (szArg == "--headless") { fHeadless = 1; continue; }
         cchArg = szArg.size();
         // ParseCmdLine has no quoting, and its filename destination is 80 bytes.
@@ -66,6 +86,9 @@ static int ICompatMain(int argc, char **argv) {
         StarsCompatProcessExit(); SDL_Quit();
         return 1;
     }
+#ifdef STARS_TEST_UI_HARNESS
+    if (fHarness && !FStartUiHarness()) { StarsCompatProcessExit(); SDL_Quit(); return 2; }
+#endif
     nResult = ui::WinMain(hInstance, nullptr, szCmdLine, win32::SW_SHOWNORMAL);
     StarsCompatProcessExit();
     SDL_Quit();

@@ -1,16 +1,34 @@
-#include "win.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
 #include <algorithm>
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "heap_io.h"
-#include "part_query_io.h"
-#include "alert_io.h"
+import stars.core;
+import stars.errors;
 
-void BattleVCR(APPSESSION &app, std::int16_t iBattle) {
+void BattleVCR(APPSESSION &app, std::int16_t iBattle, const VcrInspector *inspector) {
     HB      *lphb;
     std::uint8_t  cTokAlloc;
 
@@ -49,7 +67,7 @@ void BattleVCR(APPSESSION &app, std::int16_t iBattle) {
         if (app.state.gd.fTutorial) {
             PresentationIO().pfnTutor(app);
         }
-        ControlIO().pfnDialogBox(app.lpui->hInst, win32::MAKEINTRESOURCE(IDD_VCR), app.lpui->hwndFrame, VCRDlg, 0);
+        ControlIO().pfnDialogBox(app.lpui->hInst, win32::MAKEINTRESOURCE(IDD_VCR), app.lpui->hwndFrame, VCRDlg, reinterpret_cast<LPARAM>(inspector));
 
     } catch (const StarsError &) {
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsMemory, {}).data(), win32::MB_ICONHAND);
@@ -271,14 +289,19 @@ INT_PTR  VCRDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     std::int16_t     iStep;
     std::int16_t     dStep;
 
+    const auto *inspector = reinterpret_cast<const VcrInspector *>(win32::GetWindowLongPtrA(hwnd, win32::GWLP_USERDATA));
+    if (message == win32::WM_COMMAND && inspector && inspector->pfnCommand && inspector->pfnCommand(inspector->lpContext, hwnd, wParam, lParam)) return 1;
     switch (message) {
     case win32::WM_INITDIALOG:
+        inspector = reinterpret_cast<const VcrInspector *>(lParam);
+        win32::SetWindowLongPtrA(hwnd, win32::GWLP_USERDATA, lParam);
+        if (inspector) win32::SetWindowLongPtrA(hwnd, win32::GWL_STYLE, win32::GetWindowLongPtrA(hwnd, win32::GWL_STYLE) | win32::WS_CLIPCHILDREN);
         app.lpui->hwndVCRDlg = hwnd;
         win32::GetWindowRect(hwnd, &rcWindow);
         ControlIO().pfnGetClientRect(hwnd, &rc);
         dyFrame = rcWindow.bottom - rcWindow.top - rc.bottom;
         win32::GetWindowRect(ControlIO().pfnGetDlgItem(hwnd, IDC_VCR_REW_ALL), &rc);
-        ControlIO().pfnSetWindowPos(hwnd, nullptr, 0, 0, app.lpui->dxyVCRBoard + 250, dyFrame + 24 + app.lpui->dxyVCRBoard + (rc.bottom - rc.top), win32::SWP_NOMOVE | win32::SWP_NOZORDER);
+        ControlIO().pfnSetWindowPos(hwnd, nullptr, 0, 0, app.lpui->dxyVCRBoard + 250 + (inspector ? inspector->cxPanel : 0), dyFrame + 24 + app.lpui->dxyVCRBoard + (rc.bottom - rc.top), win32::SWP_NOMOVE | win32::SWP_NOZORDER);
         for (i = 0; i < 7; i++) {
             if (i < 5) {
                 ibtn = i + 161;
@@ -302,6 +325,7 @@ INT_PTR  VCRDlg(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
         EnableVCRButtons(app);
         ControlIO().pfnStickyDlgPos(hwnd, &app.lpui->ptStickyVCRDlg, 1);
         app.lpui->fAnimate = 1;
+        if (inspector && inspector->pfnRefresh) inspector->pfnRefresh(inspector->lpContext, hwnd);
         return 1;
     case win32::WM_ERASEBKGND:
         ControlIO().pfnGetClientRect(hwnd, &rc);
@@ -763,7 +787,7 @@ void DrawVCR(APPSESSION &app, HDC hdc, std::int16_t iStart, std::int16_t iEnd) {
                     }
                     c = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsInitiativeD).data(), app.state.vrgtok[app.lpui->viVCRFocus].initMin >= 0xff ? 0 : app.state.vrgtok[app.lpui->viVCRFocus].initMin);
                     win32::TextOutA(hdc, x, y, app.state.szWork, c);
-                    c = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsMovementS).data(), &app.lpui->rgszSpeed[i * 3]);
+                    c = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsMovementS).data(), app.lpui->rgszSpeed[i]);
                     win32::TextOutA(hdc, xT, y, app.state.szWork, c);
                     y += app.state.dyArial8;
                     c = CchSprintf(app.state.szWork, TextIO().pfnCompressed(app, idsArmorLd).data(), dpT);
@@ -898,6 +922,8 @@ void DrawVCR(APPSESSION &app, HDC hdc, std::int16_t iStart, std::int16_t iEnd) {
     if (fCreatedDC) {
         win32::ReleaseDC(app.lpui->hwndVCRDlg, hdc);
     }
+    const auto *inspector = reinterpret_cast<const VcrInspector *>(win32::GetWindowLongPtrA(app.lpui->hwndVCRDlg, win32::GWLP_USERDATA));
+    if (inspector && inspector->pfnRefresh) inspector->pfnRefresh(inspector->lpContext, app.lpui->hwndVCRDlg);
     return;
 }
 

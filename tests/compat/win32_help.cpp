@@ -1,8 +1,15 @@
-#include "../../compat/win32/src/path_io.h"
-#include "../../compat/win32/src/external_io.h"
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+import stars.win32;
 /* Packaged UTF-8 guide selection and launch contracts; no browser is opened. */
 #include <limits>
-#include <windows.h>
 #include <SDL3/SDL.h>
 #include <dirent.h>
 #include <stdio.h>

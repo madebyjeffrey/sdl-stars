@@ -38,6 +38,22 @@ stories describe Observed capabilities with the stated limitations.
 <a id="m14-us04"></a>
 **M14-US04 — Return safely from review.** As a player, I want playback stopped and temporary state released on close so that review does not alter my orders or combat outcome.
 
+<a id="m14-us05"></a>
+**M14-US05 — Reuse workbench tactics.** As an experimenter, I want named independent program copies assigned to fleets or designs so that editing a library entry cannot alter earlier experiments.
+
+<a id="m14-us06"></a>
+**M14-US06 — Compare tactics fairly.** As an experimenter, I want paired seeds, resumable reports and reproducible individual trials so that I can distinguish changes in outcomes from changes in inputs.
+
+<a id="m14-us07"></a>
+**M14-US07 — Explain programmed actions.** As an experimenter, I want decisions synchronized with replay so that I can inspect the observations, rule and tactical state behind an action.
+
+<a id="m14-us08"></a>
+**M14-US08 — Author compound and stateful tactics.** As an experimenter, I want equivalent text, ladder and function-block views with Boolean conditions and bounded states so that I can build behaviours without unrestricted scripting.
+
+The workbench stories use the prerequisites, cancellation/recovery workflows,
+acceptance criteria and interaction boundaries in the
+[Battle Lab companion](M14-battle-lab.md). They do not modify game plan semantics.
+
 ### Story entry and completion conditions
 
 | Story | Trigger and prerequisites | Completion / alternate outcome |
@@ -237,3 +253,6 @@ stateDiagram-v2
 ```
 
 The state diagram has separate plan and review entry contexts. Plan close commits dirty work; replay close releases review resources and can have tutorial side effects. Missing/corrupt record validation and complete token bounds remain S01/E14-2 obligations.
+
+The workbench extension is tracked in the [Battle Lab companion](M14-battle-lab.md),
+with separate [logical semantics](M14-battle-lab-semantics.dfy) and implementation evidence.

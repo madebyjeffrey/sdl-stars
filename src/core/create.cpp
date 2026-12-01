@@ -1,17 +1,30 @@
-#include "common.h"
+#include <array>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
 #include <bit>
 #include <new>
-#include "appstate.h"
-#include "text_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "planet_query_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "random_io.h"
-#include "record_io.h"
 
 std::int16_t vrgvcMax[10] = {16, 18, 4, 19, 28, 49, 29, 87, 7, 47};
 char    rgNG3Width[9][2] = {{-3}, {2, 1}, {5}, {-3}, {3}, {3}, {3}, {1}, {3}};
@@ -35,7 +48,7 @@ void InitBattlePlan(APPSESSION &app, BTLPLAN *lpbtlplan, std::int16_t iplan, std
 }
 
 std::int16_t GenerateWorld(APPSESSION &app, std::int16_t fBatchMode) {
-    std::int32_t      *pl;
+    std::int32_t       pl[3];
     std::int16_t       iBest;
     std::int16_t       cKill;
     char          grUsed[128];
@@ -194,6 +207,7 @@ std::int16_t GenerateWorld(APPSESSION &app, std::int16_t fBatchMode) {
         app.state.rgidPlan[i] = dx;
     }
     app.state.cPlanet = cPlanMax;
+    std::unique_ptr<NATIVEFAMILY> lpFamily;
     StarsRecoveryScope scopeRecovery;
     try {
         app.state.lpPlanets = LpAlloc<PLANET>(app, cPlanMax * sizeof(PLANET), htPlanets);
@@ -494,7 +508,8 @@ RetryAll:
             case 0:
             default:
                 ktLeft = 10 * iT;
-                pl = app.state.lpPlanets[iMin].rgwtMin;
+                // Packed planets can place mineral counts at unaligned addresses.
+                std::memcpy(pl, app.state.lpPlanets[iMin].rgwtMin, sizeof(pl));
                 if (*pl < pl[1]) {
                     if (*pl < pl[2]) {
                         iLow = 0;
@@ -511,6 +526,7 @@ RetryAll:
                 for (j = 0; j < 3; j++) {
                     pl[j] += ktLeft;
                 }
+                std::memcpy(app.state.lpPlanets[iMin].rgwtMin, pl, sizeof(pl));
                 if (app.state.rgplr[i].fAi && app.state.rgplr[i].lvlAi >= lvlAiTough)
                     goto LConcentrations;
                 break;
@@ -918,13 +934,16 @@ RetryAll:
         if (!app.state.game.fTutorial) {
             app.state.game.lid = DwTickCount();
         }
+        lpFamily = std::make_unique<NATIVEFAMILY>(app.state.szBase, true);
+        if (!*lpFamily) StarsThrowError(starsErrorFile, idsCantOpenFile);
         CchSprintf(app.state.szWork, "%s.xy", app.state.szBase);
         if (!RecordIO().pfnFCreateFile(app, dtXY, iplrNone, std::nullopt)) {
             AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableCreateUniverseDefinitionFile, {}).data(), win32::MB_ICONHAND);
             DestroyCurGame(app);
             return 0;
         }
-        FEncodeGame(app.state.game, rgbGame);
+        if (!FEncodeGame(app.state.game, rgbGame))
+            StarsThrowError(starsErrorFile, idsGameFileAppearsCorruptUnableLoadFile);
         RecordIO().pfnWriteRt(app, rtGame, std::as_bytes(std::span{rgbGame}).first(static_cast<std::size_t>(cbWireGame)));
         xOld = 1000;
         for (i = 0; i < cPlanMax; i++) {
@@ -940,8 +959,9 @@ RetryAll:
         WriteRtEof(app, i);
         RecordIO().pfnStreamClose(app);
         for (i = -1; i < app.state.game.cPlayer; i++) {
-            FWriteDataFile(app, app.state.szBase, i, 0);
+            if (!FWriteDataFile(app, app.state.szBase, i, 0)) StarsThrowError(starsErrorFile, idsErrorWritingFile);
         }
+        if (!lpFamily->Commit()) StarsThrowError(starsErrorFile, idsErrorWritingFile);
         if (fBatchMode) {
             return 1;
         }
@@ -962,6 +982,8 @@ RetryAll:
         }
         return 1;
     } catch (const StarsError &) {
+        AbortJsonSaveStream(app);
+        StreamClose(app);
         DestroyCurGame(app);
         return 0;
     }
@@ -1355,8 +1377,7 @@ std::int16_t GenNewGameFromFile(APPSESSION &app, std::string_view pszFile) {
         for (i = 0; i < app.state.game.cPlayer; i++) {
             app.state.rgplr[i].iPlrBmp = rgplrbmp[i];
         }
-        GenerateWorld(app, 1);
-        fSuccess = 1;
+        fSuccess = GenerateWorld(app, 1);
     } catch (const StarsError &) {
     }
 LError:

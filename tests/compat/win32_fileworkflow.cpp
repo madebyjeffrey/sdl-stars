@@ -1,17 +1,37 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Real game/race I/O through the native portal or a portable chooser adapter. */
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "../../src/core/alert_io.h"
-#include "../../src/core/player_choice_io.h"
-#include "../../src/ui/desktop_choice_io.h"
-#include "../../compat/win32/src/choice_io.h"
-#include "../../compat/win32/src/chooser_io.h"
-#include "../../compat/win32/include/file_selection.h"
+import stars.ui;
+import stars.core;
+import stars.errors;
+import stars.win32;
 
-#include "internal.h"
-#include <stars_compat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +40,7 @@ static BOOL fPassed, fRunning, fUsePortal, fUnexpectedMessageBox;
 static BOOL fTypedChooserCancel;
 static UINT_PTR idTimer;
 static int cAlerts, cReplaceChoices;
+static int cUnexpectedMessages;
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "file workflow line %d: %s\n", __LINE__, #f); goto done; } } while (0)
 static int cTypedGameOpens, cTypedUserRaceSaves, cTypedRaceOpens, cTypedLibraryRaceSaves, cTypedOrderSaves;
 
@@ -254,6 +275,7 @@ static void  FileWorkflow(HWND hwnd, UINT msg, UINT_PTR id, DWORD dwTime) {
     CHECK(IRaceChecksum(&app.state.vplr) == IRaceChecksum(&plrManaged));
     fSubmitSav = app.state.gd.fSubmit;
     CHECK(pszExport && pszManagedOrders && pszManagedTurn && pszExportFailure && !FExportLibraryOrders(app, app.lpui->hwndTitle, std::nullopt));
+    CHECK((fUsePortal || cTypedOrderSaves == 1) && cUnexpectedMessages == 0);
     CHECK(app.state.gd.fSubmit == fSubmitSav && app.state.game.lid == lid);
     CHECK(!(cbExport = FNativeFileSize((char *)pszManagedOrders)) && (cbExport = FNativeFileSize((char *)pszManagedTurn)));
     DirtyGame(app, 1);

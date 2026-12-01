@@ -1,8 +1,18 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 /* SetRect and IntersectRect adapted from Free API include/winuser.h.
  * Copyright (c) 2026 Robert Vokac. MIT license: ../LICENSE.free-api.
  * Stars C++20 adaptation and remaining rectangle operations, October 10, 2026.
  */
-#include <windows.h>
+import stars.win32;
 
 BOOL win32::SetRect(LPRECT lprc, int xLeft, int yTop, int xRight, int yBottom) {
     if (!lprc)

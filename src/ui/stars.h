@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_STARS_H
 
 #include "win.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
-#include <windows.h>
+#endif
+#include "windows.h"
 
 namespace ui { int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow); }
 std::int16_t          IPlrAlsoCheater(std::int16_t iplr);

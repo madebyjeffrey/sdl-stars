@@ -28,8 +28,8 @@ The clock currently has SDL's process-relative epoch, rather than Windows'
 system-uptime epoch. Elapsed-time use and rollover conversion are supported;
 the core's `DwTickCount` remains unchanged.
 
-Game code is unchanged. The shared UI now links into the native `stars-sdl`
-preview; `stars-ui-compat-check` remains a separate compile check. See
+Game code is unchanged. The shared UI is built as `stars_ui` and links into
+`stars-sdl` through `stars_desktop`; see [library organization](LIBRARIES.md) and
 [client status](WIN32-CLIENT.md). Only SDL compatibility consumers see
 `stars_win32_headers`, including the Windows SDL client. Independent Windows
 SDK references use the actual SDK, and `stars-host` keeps its SDL-free native
@@ -119,7 +119,7 @@ ctest --test-dir dist/sdl-debug -L compat --output-on-failure
 
 In CLion's SDL Debug profile, `stars_win32` is the library and
 `stars-compat-runtime` is the runtime test executable. The preset builds it
-alongside `stars-compat-abi`, `stars-ui-compat-check` and `stars-compat-smoke`.
+alongside `stars-compat-abi`, `stars_ui` and `stars-compat-smoke`.
 The Release preset builds the same targets.
 
 The geometry test runs unchanged against actual Win32 under Wine as

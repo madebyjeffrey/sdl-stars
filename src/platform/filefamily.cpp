@@ -2,25 +2,30 @@
 #include <array>
 #include <cerrno>
 #include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
+#include <source_location>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
-#include "filefamily.h"
-#include "fileio.h"
-#include "path_utf8.h"
+import stars.filesystem;
 
 namespace fs = std::filesystem;
 namespace {
 std::string Text(const fs::path &path) { return SzFromUtf8(path.u8string()); }
-void        Require(bool f) {
-    if (!f)
+void Require(bool f, const std::source_location &where = std::source_location::current()) {
+    if (!f) {
+        if (std::getenv("STARS_TEST_TRACE_FILE_FAMILY"))
+            std::fprintf(stderr, "save family condition failed at %s:%u (errno %d)\n", where.file_name(), where.line(), errno);
         throw std::runtime_error("game family transaction failed");
+    }
 }
 std::string Fold(std::string sz) {
     for (auto &ch : sz)
@@ -67,21 +72,23 @@ bool Backup(std::string_view sz) {
 }
 std::set<fs::path> Members(const fs::path &root, const fs::path &stem) {
     std::set<fs::path> result;
-    auto               scan = [&](const fs::path &dir) {
+    auto               scan = [&](const fs::path &dir, const fs::path &relative) {
         for (const auto &entry : fs::directory_iterator(dir)) {
             if (Fold(Text(entry.path().stem())) != Fold(Text(stem)) || !Extension(Text(entry.path().extension())))
                 continue;
             Require(entry.symlink_status().type() == fs::file_type::regular);
-            result.insert(entry.path().lexically_relative(root));
+            // An extended Windows path can expose the drive as a filename
+            // component. Build the relative name from its known pieces.
+            result.insert(relative / entry.path().filename());
         }
     };
-    scan(root);
+    scan(root, {});
     for (const auto &entry : fs::directory_iterator(root)) {
         if (!Backup(Fold(Text(entry.path().filename()))))
             continue;
         Require(!entry.is_symlink());
         if (entry.is_directory())
-            scan(entry.path());
+            scan(entry.path(), entry.path().filename());
     }
     return result;
 }
@@ -137,10 +144,12 @@ void Marker(const fs::path &path) {
     Require(ok);
     Sync(path.parent_path());
 }
+thread_local std::map<std::string, std::weak_ptr<NATIVEFAMILYSTATE>> families;
 } // namespace
 struct NATIVEFAMILYSTATE {
     fs::path        base, parent, journal;
     NATIVEFILEOWNER lock{nullptr, ICloseNativeFile};
+    bool            fActive = false, fFailed = false;
 
     void            Cleanup() {
         fs::remove_all(journal);
@@ -215,11 +224,8 @@ struct NATIVEFAMILYSTATE {
         }
         for (const auto &path : Members(parent, base.filename())) {
             const auto copy = journal / "old" / path;
-            std::error_code ec;
-            // Rotation only replaces or unlinks backup entries. A hard link
-            // preserves their original bytes without duplicating the archive.
-            if (path.has_parent_path()) fs::create_hard_link(parent / path, copy, ec);
-            if (!path.has_parent_path() || ec) Copy(parent / path, copy);
+            // Nested writers can modify files in place while the family is open.
+            Copy(parent / path, copy);
             Sync(copy.parent_path());
             const auto receipt = journal / "original" / path;
             fs::create_directories(receipt.parent_path());
@@ -234,8 +240,11 @@ struct NATIVEFAMILYSTATE {
         Sync(journal.parent_path().parent_path());
         Sync(parent);
         Marker(journal / "ready");
+        fActive = true;
+        fFailed = false;
     }
     bool Finish() {
+        if (fFailed) return false;
         for (const auto &path : Members(parent, base.filename())) {
             const auto old = journal / "old" / path, live = parent / path;
             if (fs::exists(old) && fs::equivalent(old, live)) continue;
@@ -250,6 +259,7 @@ struct NATIVEFAMILYSTATE {
             Require(IRenameNativePath(Text(journal / "committed"), Text(journal / "ready"), true, true) == 0);
             return false;
         }
+        fActive = false;
         // Cleanup is retryable; the durable commit marker is authoritative.
         try {
             Cleanup();
@@ -258,42 +268,65 @@ struct NATIVEFAMILYSTATE {
         return true;
     }
 };
-NATIVEFAMILY::NATIVEFAMILY(std::string_view szBase) noexcept {
+NATIVEFAMILY::NATIVEFAMILY(std::string_view szBase, bool fWrite) noexcept : fWriter(fWrite) {
     try {
+        Require(!szBase.empty() && FUtf8Valid(szBase));
         const auto path = PathFromUtf8(szBase);
+        const auto parent = NativeFamilyDirectory(fs::canonical(path.has_parent_path() ? path.parent_path() : fs::path(".")));
         const auto stem = PathFromUtf8(Fold(Text(path.filename())));
-        // The legacy writer strips a suffix on every open. A remaining dot
-        // would redirect a later write outside the locked family.
-        Require(!stem.empty() && Text(stem).find('.') == std::string::npos);
-        auto state = std::make_unique<NATIVEFAMILYSTATE>();
-        state->parent = NativeFamilyDirectory(fs::canonical(path.has_parent_path() ? path.parent_path() : fs::path(".")));
-        state->base = state->parent / stem;
-        const auto control = state->parent / "save-transactions" / stem;
-        Require(!fs::is_symlink(control.parent_path()) && !fs::is_symlink(control));
-        fs::create_directories(control);
-        Require(!fs::is_symlink(control / "lock"));
-        state->lock = NfoNativeLock(Text(control / "lock"));
-        Require(bool(state->lock));
-        state->journal = control / "transaction";
-        state->Recover();
-        try {
-            state->Begin();
-        } catch (...) {
+        Require(!stem.empty() && stem != "." && stem != "..");
+        const auto base = parent / stem;
+        const auto key = Text(base);
+        lpState = families[key].lock();
+        if (!lpState) {
+            auto state = std::make_shared<NATIVEFAMILYSTATE>();
+            state->base = base;
+            state->parent = parent;
+            const auto control = parent / "save-transactions" / base.filename();
+            Require(!fs::is_symlink(control.parent_path()) && !fs::is_symlink(control));
+            fs::create_directories(control);
+            Require(!fs::is_symlink(control / "lock"));
+            state->journal = control / "transaction";
+            state->lock = NfoNativeLock(Text(control / "lock"));
+            Require(bool(state->lock));
             state->Recover();
-            throw;
+            lpState = std::move(state);
+            families[key] = lpState;
         }
-        lpState = std::move(state);
+        // A reader may retain the lock after a writer fails. Recover the
+        // journal before reusing the family, once the failed writer has left.
+        if (!lpState->fActive && lpState->fFailed) {
+            lpState->Recover();
+            lpState->fFailed = false;
+        }
+        if (fWrite && !lpState->fActive) {
+            lpState->Begin();
+            fOwner = true;
+        }
     } catch (...) {
-        // A failed recovery leaves the journal in place for the next writer.
+        if (std::getenv("STARS_TEST_TRACE_FILE_FAMILY")) {
+            try { throw; }
+            catch (const std::exception &err) { std::fprintf(stderr, "save family: %s\n", err.what()); }
+            catch (...) { std::fputs("save family: unexpected error\n", stderr); }
+        }
+        if (lpState)
+            lpState->fFailed = true;
+        lpState.reset();
     }
 }
-
 NATIVEFAMILY::~NATIVEFAMILY() { Rollback(); }
 
 bool NATIVEFAMILY::Rollback() noexcept {
-    if (!lpState) return true;
+    if (!lpState || !fWriter || fComplete)
+        return true;
+    lpState->fFailed = true;
+    if (!fOwner)
+        return false;
+    lpState->fActive = false;
     try {
         lpState->Recover();
+        lpState->fFailed = false;
+        fComplete = true;
         return true;
     } catch (...) {
         return false;
@@ -301,14 +334,24 @@ bool NATIVEFAMILY::Rollback() noexcept {
 }
 
 bool NATIVEFAMILY::Commit() noexcept {
-    if (!lpState) return false;
+    if (!lpState || !fWriter || fComplete)
+        return false;
     try {
-        if (!lpState->Finish()) return false;
-        lpState.reset();
+        if (lpState->fFailed || (fOwner && !lpState->Finish()))
+            return false;
+        fComplete = true;
         return true;
     } catch (...) {
         return false;
     }
+}
+std::optional<std::string> SzNativeFamilyBase(std::string_view szPath) {
+    const auto path = PathFromUtf8(szPath);
+    if (!Extension(Text(path.extension())))
+        return std::nullopt;
+    auto base = path;
+    base.replace_extension();
+    return Text(base);
 }
 
 bool FDiscardNativeNewGame(std::string_view szDirectory, std::string_view szName) noexcept {

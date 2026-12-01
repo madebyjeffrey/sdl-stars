@@ -2,8 +2,10 @@
 #define STARS_DECOMPILED_RACE_H
 
 #include "common.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <cstdint>
 #include <string_view>
+#endif
 
 extern std::int16_t rgRacePrimaryTrait[10];
 extern char    rgRW3Spacing[7];

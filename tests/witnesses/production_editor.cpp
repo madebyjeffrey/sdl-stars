@@ -1,9 +1,35 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 #include <map>
-#include "appstate.h"
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
+import stars.errors;
 #include "ui_fixture.h"
 static int     primary, genesis, warp, maxFactories, maxMines, maxDefenses, terraform, tutorials;
 static SHDEF   baseDefs[10];
@@ -90,7 +116,7 @@ static void TestguardedMemcpy(std::span<std::byte> dst, std::span<const std::byt
     uintptr_t d = reinterpret_cast<uintptr_t>(dst.data()), s = reinterpret_cast<uintptr_t>(src.data());
     if (!dst.empty() && d < s + src.size() && s < d + dst.size()) {
         overlapBytes = dst.size();
-        overlapOffset = (reinterpret_cast<char *>(dst.data()) - reinterpret_cast<char *>(app.state.lpplProdGlob->rgprod())) / 4;
+        overlapOffset = (reinterpret_cast<char *>(dst.data()) - reinterpret_cast<char *>(app.state.lpplProdGlob->rgprod())) / sizeof(PROD);
         throw FIXTUREESCAPE{1};
     }
     std::memcpy(dst.data(), src.data(), dst.size());
@@ -160,7 +186,7 @@ static void reset(APPSESSION &app, unsigned n, int hasQueue) {
     memset(&app.state.sel, 0, sizeof(app.state.sel));
     memset(&app.state.gd, 0, sizeof(app.state.gd));
     if (hasQueue) {
-        app.state.sel.pl.lpplprod = LpplAlloc<PLPROD>(app, 4, n, htOrd);
+        app.state.sel.pl.lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), n, htOrd);
         app.state.sel.pl.lpplprod->iprodMac = n;
     }
     memset(catalog, 0, sizeof(catalog));
@@ -186,7 +212,7 @@ static void reset(APPSESSION &app, unsigned n, int hasQueue) {
 }
 static void working(APPSESSION &app, unsigned n) {
     reset(app, 0, 0);
-    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, 4, n, htOrd);
+    app.state.lpplProdGlob = LpplAlloc<PLPROD>(app, sizeof(PROD), n, htOrd);
     app.state.lpplProdGlob->iprodMac = n;
     allocations = 0;
 }
@@ -240,7 +266,7 @@ int main(void) {
     app.state.idPlayer = 0;
     app.state.rglpshdefSB[0] = baseDefs;
     app.state.pProdGlob = catalog;
-    CHECK(sizeof(PROD) == 4 && sizeof(PLPROD) == 4);
+    CHECK(cbWireProd == 4 && sizeof(PLPROD) == 4);
     reset(app, 0, 0);
     app.state.sel.pl.fNoResearch = 1;
     app.state.gd.fTutorial = 1;
@@ -273,7 +299,7 @@ int main(void) {
         CHECK(catalog[i].grobj == 2 && catalog[i].iItem == (unsigned)(i + 1) && catalog[i].cItem == 1);
     CHECK(catalog[25].iItem == 13 && catalog[26].iItem == 14 && catalog[29].iItem == 17);
     CHECK(catalog[30].iItem == 7 && catalog[30].cItem == 1020 && catalog[31].iItem == 8 && catalog[31].cItem == 1020);
-    CHECK(catalog[32].iItem == 9 && catalog[32].cItem == 0 && catalog[35].iItem == 12 && catalog[35].cItem == 0);
+    CHECK(catalog[32].iItem == 9 && catalog[32].cItem == 1024 && catalog[35].iItem == 12 && catalog[35].cItem == 1024);
     for (i = 43; i < 64; i++)
         CHECK(catalog[i].cItem == 0 && catalog[i].grobj == 0 && catalog[i].pct == 0 && catalog[i].unused == 0);
     reset(app, 0, 0);
@@ -321,7 +347,7 @@ int main(void) {
         CHECK(0);
     } catch (const FIXTUREESCAPE &) {
     }
-    CHECK(overlapBytes == 8 && overlapOffset == 0 && app.state.lpplProdGlob->iprodMac == 3 && catalog[0].cItem == 2);
+    CHECK(overlapBytes == 2 * sizeof(PROD) && overlapOffset == 0 && app.state.lpplProdGlob->iprodMac == 3 && catalog[0].cItem == 2);
     reset(app, 4, 1);
     maxFactories = 2;
     app.state.sel.pl.lpplprod->rgprod()[0] = row(1, 7, 1);
@@ -333,7 +359,7 @@ int main(void) {
         CHECK(0);
     } catch (const FIXTUREESCAPE &) {
     }
-    CHECK(overlapBytes == 8 && overlapOffset == 1 && catalog[0].cItem == 1);
+    CHECK(overlapBytes == 2 * sizeof(PROD) && overlapOffset == 1 && catalog[0].cItem == 1);
     reset(app, 2, 1);
     maxFactories = 5;
     app.state.sel.pl.lpplprod->rgprod()[0] = row(3, 7, 1);
@@ -412,7 +438,7 @@ int main(void) {
     working(app, 0);
     app.state.cProdGlob = 0;
     command(app, IDC_PRODUCTION_ADD);
-    CHECK(app.state.lpplProdGlob->rgprod()[0].cItem == 1 && catalog[0].cItem == 1023); // allocated inactive source slot
+    CHECK(app.state.lpplProdGlob->rgprod()[0].cItem == 1 && catalog[0].cItem == 65535); // allocated inactive source slot
     working(app, 0);
     catalog[0] = row(1023, 3, 1);
     app.state.cProdGlob = 1;
@@ -453,7 +479,7 @@ int main(void) {
             if (request > available)
                 request = available;
             command(app, IDC_PRODUCTION_REMOVE);
-            CHECK(app.state.lpplProdGlob->iprodMac == (available > request) && catalog[0].cItem == (unsigned)((1020 + request) % 1024));
+            CHECK(app.state.lpplProdGlob->iprodMac == (available > request) && catalog[0].cItem == (unsigned)(1020 + request));
             if (available > request)
                 CHECK(app.state.lpplProdGlob->rgprod()[0].cItem == (unsigned)(available - request));
         }
@@ -464,7 +490,7 @@ int main(void) {
     ctrl = 1;
     queueSelection = 1;
     command(app, IDC_PRODUCTION_REMOVE);
-    CHECK(app.state.lpplProdGlob->iprodMac == 0 && catalog[0].cItem == 0 && setSelection == -99 && queueFill == 1 && sourceFill == 0);
+    CHECK(app.state.lpplProdGlob->iprodMac == 0 && catalog[0].cItem == 1024 && setSelection == -99 && queueFill == 1 && sourceFill == 0);
     working(app, 1);
     app.state.lpplProdGlob->rgprod()[0] = row(1023, 3, 1);
     catalog[0] = row(1023, 3, 1);

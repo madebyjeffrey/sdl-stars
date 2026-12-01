@@ -1,15 +1,30 @@
-#include "common.h"
-#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
 #include <cerrno>
-#include "appstate.h"
-#include "text_io.h"
-#include "turn_io.h"
-#include "colony_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "alert_io.h"
-#include "random_io.h"
-#include "record_io.h"
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
+#include <algorithm>
 
 static void WriteRtPassword(APPSESSION &app, std::int32_t lSalt) {
     std::uint8_t rgb[cbWirePassword];
@@ -72,6 +87,15 @@ static bool FAppendWireName(APPSESSION &app, std::span<std::byte> &rgbOut, std::
     return FAppendWireName(app, rgbOut, std::string_view(szName.data(), static_cast<std::size_t>(pchEnd - szName.begin())));
 }
 
+// Runtime fields may now represent values wider than their wire domain. Reject
+// them before a writer publishes bytes or continues with an unencoded buffer.
+static bool FCheckSaveFields(APPSESSION &app, bool fValid) {
+    if (fValid) return true;
+    FileError(app, idsGameFileAppearsCorruptUnableLoadFile);
+    if (FStarsRecoveryActive()) StarsThrowError(starsErrorFile, app.state.idsFileError);
+    return false;
+}
+
 void WriteRtPlr(APPSESSION &app, PLAYER *pplr) {
     std::uint8_t rgb[264];
     std::int16_t i;
@@ -81,7 +105,7 @@ void WriteRtPlr(APPSESSION &app, PLAYER *pplr) {
     if (pplr->fDead) {
         pplr->det = detAll;
     }
-    FEncodePlayer(*pplr, pbStore.first(cbWirePlayer));
+    if (!FCheckSaveFields(app, FEncodePlayer(*pplr, pbStore.first(cbWirePlayer)))) return;
     if (pplr->det == detAll) {
         for (i = 15; i >= 0 && pplr->rgmdRelation[i] == 0; i--) {
         }
@@ -131,38 +155,31 @@ void WriteRtShDef(APPSESSION &app, SHDEF *lpshdef) {
     RecordIO().pfnWriteRt(app, rtShDef, std::as_bytes(std::span{rgb}).first(static_cast<std::size_t>(*cb)));
 }
 
-std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::int16_t iPlayer, std::int16_t fAppend) {
-    PLAYER   plrT;
-    std::int16_t  iMax;
+// This phase intentionally runs before opening the output: visibility can draw
+// randomness, and generated turns update patrol/tracking orders and messages.
+// Retrying it is not equivalent to retrying serialization of prepared state.
+void PrepareDataFile(APPSESSION &app, std::int16_t iPlayer) {
     FLEET   *lpflT;
-    std::int16_t  fNoAutoTrack;
+    std::int16_t fNoAutoTrack;
     BTLPLAN *lpbtlplan;
-    std::int16_t  j;
-    std::int16_t  i;
+    std::int16_t j;
+    std::int16_t i;
     ORDER   *lpord;
     THING   *lpth;
     FLEET   *lpfl;
-    std::int16_t  iord;
-    SHDEF   *lpshdef;
-    THING   *lpthMac;
-    THING    th;
-    std::int16_t  fRet;
-    PLANET  *lpplT;
+    std::int16_t iord;
     SCAN     scan;
     MdTarget mdTarget;
     FLEET   *lpflTarget;
     POINT16  pt;
-    std::int32_t  dy;
-    std::int16_t  iflT;
+    std::int32_t dy;
+    std::int16_t iflT;
     FLEET   *lpflBest;
-    std::int16_t  fFoundIdeal;
-    std::int32_t  dx;
-    std::int32_t  lBest;
-    std::int32_t  l;
-    PLANET   pl;
-    std::byte rgbProd[1024];
+    std::int16_t fFoundIdeal;
+    std::int32_t dx;
+    std::int32_t lBest;
+    std::int32_t l;
 
-    fRet = 1;
     SetVisiblePlanFleet(app, iPlayer);
     if (app.state.gd.fGeneratingTurn && iPlayer != iplrNone) {
         for (i = 0; i < app.state.cFleet; i++) {
@@ -317,6 +334,207 @@ std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::
     }
     MarkPlayersThatSentMsgs(app, iPlayer);
     MarkPlanetsPlayerLost(app, iPlayer);
+}
+
+// These copies apply save-specific disclosure rules. Detail levels still
+// control field omission in the codecs; these are not unrestricted snapshots.
+static PLAYER PlrForDataFile(APPSESSION &app, std::int16_t i, std::int16_t iPlayer) {
+    PLAYER plrT = app.state.rgplr[i];
+
+    /* A Claim Adjuster's file carries other players' habitat, which only a
+       full-detail record holds. Keep tech, research, traits, production and
+       relations out of that full-detail copy; the host sentinel has no race. */
+    if (iPlayer != iplrNone && i != iPlayer && !plrT.fDead && RaceQueryIO().pfnStat(&app.state.rgplr[iPlayer], rsMajorAdv) == raTerra) {
+        std::memset(&plrT.idPlanetHome, 0, reinterpret_cast<std::uint8_t *>(&plrT.szName) - reinterpret_cast<std::uint8_t *>(&plrT.idPlanetHome));
+        std::copy_n(app.state.rgplr[i].rgEnvVar, sizeof(plrT.rgEnvVar), plrT.rgEnvVar);
+        std::copy_n(app.state.rgplr[i].rgEnvVarMin, sizeof(plrT.rgEnvVarMin), plrT.rgEnvVarMin);
+        std::copy_n(app.state.rgplr[i].rgEnvVarMax, sizeof(plrT.rgEnvVarMax), plrT.rgEnvVarMax);
+        plrT.det = detAll;
+    }
+    return plrT;
+}
+
+static PLANET PlForDataFile(const PLANET &plSource) {
+    PLANET pl = plSource;
+
+    // An obscured planet uses the partial record without its starbase. Never
+    // temporarily hide the live starbase across a fallible record write.
+    if (pl.det == detObscure) {
+        pl.fStarbase = 0;
+        pl.det = detSome;
+    }
+    return pl;
+}
+
+static bool FIncludeThingInDataFile(const THING &th, std::int16_t iPlayer) {
+    return iPlayer == iplrNone || (iPlayer == th.iplr() && th.ith() != ithMineralPacket && th.ith() != ithMysteryTrader && th.ith() != ithWormhole) ||
+        (th.ith() == ithMinefield && (1 << iPlayer & th.thm().grbitPlrNow())) || (th.ith() == ithMineralPacket && th.thp().fInclude()) ||
+        (th.ith() == ithMysteryTrader && th.tht().fInclude()) || (th.ith() == ithWormhole && th.thw().fInclude());
+}
+
+static THING ThForDataFile(const THING &thSource, std::int16_t iPlayer) {
+    THING th = thSource;
+
+    if (iPlayer != iplrNone) {
+        // A player may see only their own discovery/travel bits and never the
+        // Mystery Trader's cargo. Host saves retain the complete record.
+        switch (th.ith()) {
+        case ithMinefield:
+            th.thm().SetGrbitPlr(th.thm().grbitPlr() & (1 << iPlayer));
+            th.thm().SetGrbitPlrNow(th.thm().grbitPlrNow() & (1 << iPlayer));
+            break;
+        case ithWormhole:
+            th.thw().SetGrbitPlr(th.thw().grbitPlr() & (1 << iPlayer));
+            th.thw().SetGrbitPlrTrav(th.thw().grbitPlrTrav() & (1 << iPlayer));
+            break;
+        case ithMysteryTrader:
+            th.tht().SetGrbitPlr(th.tht().grbitPlr() & (1 << iPlayer));
+            th.tht().SetGrbitTrader(grbitTraderNone);
+            break;
+        }
+    }
+    return th;
+}
+
+static bool FWriteDataFileRecords(APPSESSION &app, std::int16_t iPlayer) {
+    PLAYER   plrT;
+    std::int16_t iMax;
+    BTLPLAN *lpbtlplan;
+    std::int16_t j;
+    std::int16_t i;
+    THING   *lpth;
+    FLEET   *lpflT;
+    SHDEF   *lpshdef;
+    THING   *lpthMac;
+    THING    th;
+    PLANET  *lpplT;
+    PLANET   pl;
+    std::byte rgbProd[1024];
+
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgplr[i].fInclude || app.state.rgplr[i].fDead) {
+            plrT = PlrForDataFile(app, i, iPlayer);
+            WriteRtPlr(app, &plrT);
+        }
+    }
+    if (iPlayer == iplrNone && app.state.lSaltCur != 0) {
+        WriteRtPassword(app, app.state.lSaltCur);
+    }
+    WritePlayerMessages(app, iPlayer);
+    i = 0;
+    lpplT = app.state.lpPlanets;
+    while (i < app.state.cPlanet) {
+        if (lpplT->fInclude) {
+            pl = PlForDataFile(*lpplT);
+            WritePlanet(app, &pl, pl.det == detAll ? rtPlanet : rtPlanetB, 0);
+            if (pl.det == detAll && pl.lpplprod) {
+                if (!FEncodeProdQueue(std::span(pl.lpplprod->rgprod(), pl.lpplprod->iprodMac), rgbProd)) return false;
+                RecordIO().pfnWriteRt(app, rtProdQ, std::as_bytes(std::span{rgbProd}).first(static_cast<std::size_t>(pl.lpplprod->iprodMac * cbWireProd)));
+            }
+        }
+        i++;
+        lpplT++;
+    }
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgplr[i].fInclude) {
+            lpshdef = app.state.rglpshdef[i];
+            for (j = 0; j < 16; j++) {
+                if (!lpshdef[j].fFree && lpshdef[j].fInclude) {
+                    WriteRtShDef(app, lpshdef + j);
+                }
+            }
+        }
+    }
+    for (i = 0; i < app.state.cFleet; i++) {
+        lpflT = app.state.rglpfl[i];
+        if (!app.state.rglpfl[i])
+            break;
+        if (lpflT->fInclude) {
+            WriteFleet(app, lpflT);
+        }
+    }
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (app.state.rgplr[i].fInclude) {
+            lpshdef = app.state.rglpshdefSB[i];
+            for (j = 0; j < 10; j++) {
+                if (!lpshdef[j].fFree && lpshdef[j].fInclude) {
+                    WriteRtShDef(app, lpshdef + j);
+                }
+            }
+        }
+    }
+    if (iPlayer != iplrNone && app.state.vlprgScoreX) {
+        for (i = 0; i < app.state.game.cPlayer; i++) {
+            if (app.state.gd.fGameOverMan || i == iPlayer || app.state.rgplr[i].fDead || (app.state.game.fVisScores && app.state.game.turn >= 20)) {
+                WriteRtScore(app, app.state.vlprgScoreX + i);
+            }
+        }
+    }
+    i = 0;
+    lpth = app.state.lpThings;
+    lpthMac = app.state.lpThings + app.state.cThing;
+    for (; lpth < lpthMac; lpth++) {
+        if (FIncludeThingInDataFile(*lpth, iPlayer)) {
+            i++;
+        }
+    }
+    if (i > 0) {
+        std::uint8_t rgbThingCount[2];
+        NATIVEBYTEWRITER(std::as_writable_bytes(std::span(rgbThingCount))).FWriteI16Le(i);
+        RecordIO().pfnWriteRt(app, rtThing, std::as_bytes(std::span{rgbThingCount}).first(static_cast<std::size_t>(2)));
+        lpth = app.state.lpThings;
+        lpthMac = app.state.lpThings + app.state.cThing;
+        for (; lpth < lpthMac; lpth++) {
+            if (FIncludeThingInDataFile(*lpth, iPlayer)) {
+                th = ThForDataFile(*lpth, iPlayer);
+                WriteRtThing(app, &th);
+            }
+        }
+    }
+    if (iPlayer == iplrNone) {
+        i = 0;
+        iMax = app.state.game.cPlayer;
+    } else {
+        i = iPlayer;
+        iMax = iPlayer + 1;
+    }
+    for (; i < iMax; i++) {
+        lpbtlplan = app.state.rglpbtlplan[i];
+        j = 0;
+        while (j < app.state.rgcbtlplan[i]) {
+            WriteBattlePlan(app, lpbtlplan, 0);
+            j++;
+            lpbtlplan++;
+        }
+    }
+    WriteRtEof(app, app.state.game.turn);
+    return true;
+}
+
+SAVEDOCUMENT CaptureDataSave(APPSESSION &app, std::int16_t iPlayer) {
+    StarsRecoveryScope recovery;
+    if (iPlayer != iplrNone && (iPlayer < 0 || iPlayer >= app.state.game.cPlayer))
+        StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    try {
+        PrepareDataFile(app, iPlayer);
+        auto document = CaptureSaveDocument(app, [&] {
+            WriteBOF(app, iPlayer, iPlayer == iplrNone ? dtHost : dtTurn, 0);
+            WriteBattles(app, iPlayer);
+            if (!FWriteDataFileRecords(app, iPlayer)) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+        });
+        SetVisiblePlanFleet(app, iplrNone);
+        return document;
+    } catch (...) {
+        SetVisiblePlanFleet(app, iplrNone);
+        throw;
+    }
+}
+
+std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::int16_t iPlayer, std::int16_t fAppend) {
+    std::int16_t fRet;
+
+    fRet = 1;
+    PrepareDataFile(app, iPlayer);
     if (iPlayer == iplrNone) {
         CchSprintf(app.state.szWork, "%s.hst", pszFileBase);
     } else {
@@ -338,160 +556,15 @@ std::int16_t FWriteDataFile(APPSESSION &app, std::string_view pszFileBase, std::
             goto LFail;
 LAppend:
         WriteBattles(app, iPlayer);
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgplr[i].fInclude || app.state.rgplr[i].fDead) {
-                /* A Claim Adjuster's file carries other players' habitat (their
-                   planet values in DrawMineSurvey), which only a full-detail
-                   record holds. The original raised the live record to full
-                   detail, sending tech, research, traits, production template
-                   and relations too, and read rgplr[-1] for the host file. Send a
-                   full-detail copy with only the habitat filled in. */
-                if (iPlayer != iplrNone && i != iPlayer && !app.state.rgplr[i].fDead && RaceQueryIO().pfnStat(&app.state.rgplr[iPlayer], rsMajorAdv) == raTerra) {
-                    plrT = app.state.rgplr[i];
-                    std::memset(&plrT.idPlanetHome, 0, reinterpret_cast<std::uint8_t *>(&plrT.szName) - reinterpret_cast<std::uint8_t *>(&plrT.idPlanetHome));
-                    std::copy_n(app.state.rgplr[i].rgEnvVar, sizeof(plrT.rgEnvVar), plrT.rgEnvVar);
-                    std::copy_n(app.state.rgplr[i].rgEnvVarMin, sizeof(plrT.rgEnvVarMin), plrT.rgEnvVarMin);
-                    std::copy_n(app.state.rgplr[i].rgEnvVarMax, sizeof(plrT.rgEnvVarMax), plrT.rgEnvVarMax);
-                    plrT.det = detAll;
-                    WriteRtPlr(app, &plrT);
-                } else {
-                    WriteRtPlr(app, &app.state.rgplr[i]);
-                }
-            }
-        }
-        if (iPlayer == iplrNone && app.state.lSaltCur != 0) {
-            WriteRtPassword(app, app.state.lSaltCur);
-        }
-        WritePlayerMessages(app, iPlayer);
-        i = 0;
-        lpplT = app.state.lpPlanets;
-        while (i < app.state.cPlanet) {
-            if (lpplT->fInclude) {
-                if (lpplT->det == detAll) {
-                    WritePlanet(app, lpplT, rtPlanet, 0);
-                    if (lpplT->lpplprod) {
-                        if (!FEncodeProdQueue(std::span(lpplT->lpplprod->rgprod(), lpplT->lpplprod->iprodMac), rgbProd)) goto LFail;
-                        RecordIO().pfnWriteRt(app, rtProdQ, std::as_bytes(std::span{rgbProd}).first(static_cast<std::size_t>(lpplT->lpplprod->iprodMac * cbWireProd)));
-                    }
-                } else if (lpplT->det == detObscure) {
-                    pl = *lpplT;
-                    lpplT->fStarbase = 0;
-                    lpplT->det = detSome;
-                    WritePlanet(app, lpplT, rtPlanetB, 0);
-                    *lpplT = pl;
-                } else {
-                    WritePlanet(app, lpplT, rtPlanetB, 0);
-                }
-            }
-            i++;
-            lpplT++;
-        }
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgplr[i].fInclude) {
-                lpshdef = app.state.rglpshdef[i];
-                for (j = 0; j < 16; j++) {
-                    if (!lpshdef[j].fFree && lpshdef[j].fInclude) {
-                        WriteRtShDef(app, lpshdef + j);
-                    }
-                }
-            }
-        }
-        for (i = 0; i < app.state.cFleet; i++) {
-            lpflT = app.state.rglpfl[i];
-            if (!app.state.rglpfl[i])
-                break;
-            if (lpflT->fInclude) {
-                WriteFleet(app, lpflT);
-            }
-        }
-        for (i = 0; i < app.state.game.cPlayer; i++) {
-            if (app.state.rgplr[i].fInclude) {
-                lpshdef = app.state.rglpshdefSB[i];
-                for (j = 0; j < 10; j++) {
-                    if (!lpshdef[j].fFree && lpshdef[j].fInclude) {
-                        WriteRtShDef(app, lpshdef + j);
-                    }
-                }
-            }
-        }
-        if (iPlayer != iplrNone && app.state.vlprgScoreX) {
-            for (i = 0; i < app.state.game.cPlayer; i++) {
-                if (app.state.gd.fGameOverMan || i == iPlayer || app.state.rgplr[i].fDead || (app.state.game.fVisScores && app.state.game.turn >= 20)) {
-                    WriteRtScore(app, app.state.vlprgScoreX + i);
-                }
-            }
-        }
-        i = 0;
-        lpth = app.state.lpThings;
-        lpthMac = app.state.lpThings + app.state.cThing;
-        for (; lpth < lpthMac; lpth++) {
-            if (iPlayer == iplrNone || (iPlayer == lpth->iplr() && lpth->ith() != ithMineralPacket && lpth->ith() != ithMysteryTrader && lpth->ith() != ithWormhole) ||
-                (lpth->ith() == ithMinefield && (1 << iPlayer & lpth->thm().grbitPlrNow())) || (lpth->ith() == ithMineralPacket && lpth->thp().fInclude()) ||
-                (lpth->ith() == ithMysteryTrader && lpth->tht().fInclude()) || (lpth->ith() == ithWormhole && lpth->thw().fInclude())) {
-                i++;
-            }
-        }
-        if (i > 0) {
-            std::uint8_t rgbThingCount[2];
-            NATIVEBYTEWRITER(std::as_writable_bytes(std::span(rgbThingCount))).FWriteI16Le(i);
-            RecordIO().pfnWriteRt(app, rtThing, std::as_bytes(std::span{rgbThingCount}).first(static_cast<std::size_t>(2)));
-            lpth = app.state.lpThings;
-            lpthMac = app.state.lpThings + app.state.cThing;
-            for (; lpth < lpthMac; lpth++) {
-                if (iPlayer == iplrNone || (iPlayer == lpth->iplr() && lpth->ith() != ithMineralPacket && lpth->ith() != ithMysteryTrader && lpth->ith() != ithWormhole) ||
-                    (lpth->ith() == ithMinefield && (1 << iPlayer & lpth->thm().grbitPlrNow())) || (lpth->ith() == ithMineralPacket && lpth->thp().fInclude()) ||
-                    (lpth->ith() == ithMysteryTrader && lpth->tht().fInclude()) || (lpth->ith() == ithWormhole && lpth->thw().fInclude())) {
-                    if (iPlayer == iplrNone) {
-                        WriteRtThing(app, lpth);
-                    } else {
-                        /* A player's file keeps only that player's bit of each
-                           per-player mask, and not the part the Mystery Trader
-                           carries. The original wrote the whole record, telling
-                           every player who else had seen these things. */
-                        th = *lpth;
-                        switch (th.ith()) {
-                        case ithMinefield:
-                            th.thm().SetGrbitPlr(th.thm().grbitPlr() & (1 << iPlayer));
-                            th.thm().SetGrbitPlrNow(th.thm().grbitPlrNow() & (1 << iPlayer));
-                            break;
-                        case ithWormhole:
-                            th.thw().SetGrbitPlr(th.thw().grbitPlr() & (1 << iPlayer));
-                            th.thw().SetGrbitPlrTrav(th.thw().grbitPlrTrav() & (1 << iPlayer));
-                            break;
-                        case ithMysteryTrader:
-                            th.tht().SetGrbitPlr(th.tht().grbitPlr() & (1 << iPlayer));
-                            th.tht().SetGrbitTrader(grbitTraderNone);
-                            break;
-                        }
-                        WriteRtThing(app, &th);
-                    }
-                }
-            }
-        }
-        if (iPlayer == iplrNone) {
-            i = 0;
-            iMax = app.state.game.cPlayer;
-        } else {
-            i = iPlayer;
-            iMax = iPlayer + 1;
-        }
-        for (; i < iMax; i++) {
-            lpbtlplan = app.state.rglpbtlplan[i];
-            j = 0;
-            while (j < app.state.rgcbtlplan[i]) {
-                WriteBattlePlan(app, lpbtlplan, 0);
-                j++;
-                lpbtlplan++;
-            }
-        }
-        WriteRtEof(app, app.state.game.turn);
+        if (!FWriteDataFileRecords(app, iPlayer)) goto LFail;
         RecordIO().pfnStreamClose(app);
     } catch (const StarsError &) {
         goto LFail;
     }
     goto FreeUp;
 LFail:
-    RecordIO().pfnStreamClose(app);
+    AbortJsonSaveStream(app);
+    StreamClose(app);
     app.state.idPlayer = iPlayer;
     if (fAppend) {
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsUnableUpdateTurnFile, {}).data(), win32::MB_ICONHAND);
@@ -518,22 +591,142 @@ std::int16_t FAppendFile(APPSESSION &app, std::int16_t iPlayer) {
     return 1;
 }
 
-void WriteBattles(APPSESSION &app, std::int16_t iPlayer) {
-    std::int16_t  ctok;
-    std::int16_t  cbRec;
-    PLANET  *lppl;
-    std::int16_t  i;
-    FLEET   *lpfl;
-    std::int16_t  cbT;
-    std::uint16_t fPlayerCur;
+// Battle participants disclose designs and surviving fleets before their
+// replay is emitted. Keep this per battle: a failed write must not reveal
+// later battles as a side effect of preparing the whole replay stream.
+static void PrepareBattleForSave(APPSESSION &app, std::int16_t iPlayer, std::uint8_t *lpbtldata) {
+    PLANET *lppl;
+    std::int16_t i;
+    FLEET *lpfl;
+    std::int16_t iplr;
+
+    for (i = 0; i < app.state.game.cPlayer; i++) {
+        if (i != iPlayer && !app.state.rgplr[i].fInclude && (1 << i & BdvFromLp(app, lpbtldata).grfPlr())) {
+            app.state.rgplr[i].fInclude = 1;
+            app.state.rgplr[i].det = detSome;
+        }
+    }
+    for (i = 0; i < BdvFromLp(app, lpbtldata).ctok(); i++) {
+        if (BdvFromLp(app, lpbtldata).rgtok(i).iplr() != iPlayer) {
+            if (BdvFromLp(app, lpbtldata).rgtok(i).grobj() == grobjPlanet) {
+                iplr = BdvFromLp(app, lpbtldata).rgtok(i).iplr();
+                lppl = LpplFromId(app, BdvFromLp(app, lpbtldata).rgtok(i).id());
+                if (!app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].fInclude) {
+                    app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].fInclude = 1;
+                    app.state.rgplr[iplr].cshdefSB++;
+                }
+                app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].det = detAll;
+            } else {
+                lpfl = LpflFromId(app, BdvFromLp(app, lpbtldata).rgtok(i).id());
+                if (lpfl->iPlayer != iPlayer && !app.state.rgplr[lpfl->iPlayer].fInclude) {
+                    app.state.rgplr[lpfl->iPlayer].fInclude = 1;
+                    app.state.rgplr[lpfl->iPlayer].det = detSome;
+                }
+                if (!app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].fInclude) {
+                    app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].fInclude = 1;
+                    app.state.rgplr[lpfl->iPlayer].cShDef = app.state.rgplr[lpfl->iPlayer].cShDef + 1;
+                }
+                app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].det = detAll;
+                if (!lpfl->fDead) {
+                    if (!lpfl->fInclude) {
+                        app.state.rgplr[lpfl->iPlayer].cFleet = app.state.rgplr[lpfl->iPlayer].cFleet + 1;
+                        lpfl->fInclude = 1;
+                        lpfl->det = detNone;
+                    }
+                    if (lpfl->det < detSome) {
+                        lpfl->det = detSome;
+                    }
+                }
+            }
+        }
+    }
+    if (BdvFromLp(app, lpbtldata).idPlanet() != idPlanetNone) {
+        lppl = LpplFromId(app, BdvFromLp(app, lpbtldata).idPlanet());
+        MarkPlanet(app, lppl, iPlayer, detMinimal);
+    }
+}
+
+// Only binary framing lives here; disclosure has already been applied.
+static void WriteBattleRecords(APPSESSION &app, std::uint8_t *lpbtldata) {
+    std::int16_t ctok;
+    std::int16_t cbRec;
+    std::int16_t cbT;
     std::uint8_t *lpbtlrec;
-    std::uint8_t *lpbBattle;
-    HB      *lphb;
-    std::uint8_t *lpbtldata;
-    std::int16_t  cb;
-    std::int16_t  iplr;
+    std::uint8_t *lpbBattle = lpbtldata;
+    std::int16_t cb;
 
     cbT = 0;
+    if (BdvFromLp(app, lpbtldata).cbData() < 0x400) {
+        RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(BdvFromLp(app, lpbtldata).cbData())));
+        lpbBattle += BdvFromLp(app, lpbtldata).cbData();
+    } else {
+        cb = BdvFromLp(app, lpbtldata).ctok() * 29 + 14;
+        lpbtlrec = static_cast<std::uint8_t *>((lpbBattle + cb));
+        if (cb < 1024) {
+            RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(cb)));
+            lpbBattle += cb;
+        } else {
+            ctok = 34;
+            ctok = ctok >= BdvFromLp(app, lpbtldata).ctok() ? BdvFromLp(app, lpbtldata).ctok() : ctok;
+            if (ctok > BdvFromLp(app, lpbtldata).ctok()) {
+                ctok = BdvFromLp(app, lpbtldata).ctok();
+            }
+            RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(ctok * 29 + 14)));
+            lpbBattle += 14 + 29 * ctok;
+            ctok = BdvFromLp(app, lpbtldata).ctok() - ctok;
+            while (ctok > 0) {
+                if (static_cast<std::uint16_t>(ctok) > 35) {
+                    RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(1015)));
+                    lpbBattle += 1015;
+                    ctok -= 35;
+                } else {
+                    RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(ctok * 29)));
+                    lpbBattle += 29 * ctok;
+                    ctok = 0;
+                }
+            }
+        }
+        cb = BdvFromLp(app, lpbtldata).cbData() - 14 - BdvFromLp(app, lpbtldata).ctok() * 29;
+        if (cb < 1024) {
+            RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(cb)));
+            lpbBattle += cb;
+        } else {
+            while (cb != 0) {
+                cbRec = BevFromLp(app, lpbtlrec).ctok() * 8 + 6;
+                if (cbRec >= 1024) {
+                    cb -= cbRec;
+                    for (; cbRec >= 1024; cbRec -= 1023) {
+                        RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(1023)));
+                        lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + 0x3ff));
+                    }
+                    if (cbRec != 0) {
+                        RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(cbRec)));
+                        lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + cbRec));
+                    }
+                } else {
+                    cbT = 0;
+                    do {
+                        cbT += cbRec;
+                        lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + cbRec));
+                        cb -= cbRec;
+                        if (cb != 0) {
+                            cbRec = BevFromLp(app, lpbtlrec).ctok() * 8 + 6;
+                        }
+                    } while (cb != 0 && cbT + cbRec < 1024);
+                    RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(cbT)));
+                }
+                lpbBattle = static_cast<std::uint8_t *>(lpbtlrec);
+            }
+        }
+    }
+}
+
+void WriteBattles(APPSESSION &app, std::int16_t iPlayer) {
+    std::uint16_t fPlayerCur;
+    std::uint8_t *lpbBattle;
+    HB *lphb;
+    std::uint8_t *lpbtldata;
+
     if (iPlayer != iplrNone && app.state.lpbBattleLog != app.state.lpbBattleCur) {
         lphb = app.state.rglphb[11];
         lpbBattle = reinterpret_cast<std::uint8_t *>(lphb) + (sizeof(HB) + 2);
@@ -547,116 +740,10 @@ void WriteBattles(APPSESSION &app, std::int16_t iPlayer) {
                 lpbBattle = reinterpret_cast<std::uint8_t *>(lphb) + (sizeof(HB) + 2);
             }
             if (BdvFromLp(app, lpbtldata).grfPlr() & fPlayerCur) {
-                for (i = 0; i < app.state.game.cPlayer; i++) {
-                    if (i != iPlayer && !app.state.rgplr[i].fInclude && (1 << i & BdvFromLp(app, lpbtldata).grfPlr())) {
-                        app.state.rgplr[i].fInclude = 1;
-                        app.state.rgplr[i].det = detSome;
-                    }
-                }
-                for (i = 0; i < BdvFromLp(app, lpbtldata).ctok(); i++) {
-                    if (BdvFromLp(app, lpbtldata).rgtok(i).iplr() != iPlayer) {
-                        if (BdvFromLp(app, lpbtldata).rgtok(i).grobj() == grobjPlanet) {
-                            iplr = BdvFromLp(app, lpbtldata).rgtok(i).iplr();
-                            lppl = LpplFromId(app, BdvFromLp(app, lpbtldata).rgtok(i).id());
-                            if (!app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].fInclude) {
-                                app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].fInclude = 1;
-                                app.state.rgplr[iplr].cshdefSB++;
-                            }
-                            app.state.rglpshdefSB[iplr][BdvFromLp(app, lpbtldata).rgtok(i).ishdef() - 16].det = detAll;
-                        } else {
-                            lpfl = LpflFromId(app, BdvFromLp(app, lpbtldata).rgtok(i).id());
-                            if (lpfl->iPlayer != iPlayer && !app.state.rgplr[lpfl->iPlayer].fInclude) {
-                                app.state.rgplr[lpfl->iPlayer].fInclude = 1;
-                                app.state.rgplr[lpfl->iPlayer].det = detSome;
-                            }
-                            if (!app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].fInclude) {
-                                app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].fInclude = 1;
-                                app.state.rgplr[lpfl->iPlayer].cShDef = app.state.rgplr[lpfl->iPlayer].cShDef + 1;
-                            }
-                            app.state.rglpshdef[lpfl->iPlayer][BdvFromLp(app, lpbtldata).rgtok(i).ishdef()].det = detAll;
-                            if (!lpfl->fDead) {
-                                if (!lpfl->fInclude) {
-                                    app.state.rgplr[lpfl->iPlayer].cFleet = app.state.rgplr[lpfl->iPlayer].cFleet + 1;
-                                    lpfl->fInclude = 1;
-                                    lpfl->det = detNone;
-                                }
-                                if (lpfl->det < detSome) {
-                                    lpfl->det = detSome;
-                                }
-                            }
-                        }
-                    }
-                }
-                if (BdvFromLp(app, lpbtldata).idPlanet() != idPlanetNone) {
-                    lppl = LpplFromId(app, BdvFromLp(app, lpbtldata).idPlanet());
-                    MarkPlanet(app, lppl, iPlayer, detMinimal);
-                }
-                if (BdvFromLp(app, lpbtldata).cbData() < 0x400) {
-                    RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(BdvFromLp(app, lpbtldata).cbData())));
-                    lpbBattle += BdvFromLp(app, lpbtldata).cbData();
-                } else {
-                    cb = BdvFromLp(app, lpbtldata).ctok() * 29 + 14;
-                    lpbtlrec = static_cast<std::uint8_t *>((lpbBattle + cb));
-                    if (cb < 1024) {
-                        RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(cb)));
-                        lpbBattle += cb;
-                    } else {
-                        ctok = 34;
-                        ctok = ctok >= BdvFromLp(app, lpbtldata).ctok() ? BdvFromLp(app, lpbtldata).ctok() : ctok;
-                        if (ctok > BdvFromLp(app, lpbtldata).ctok()) {
-                            ctok = BdvFromLp(app, lpbtldata).ctok();
-                        }
-                        RecordIO().pfnWriteRt(app, rtBtlData, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(ctok * 29 + 14)));
-                        lpbBattle += 14 + 29 * ctok;
-                        ctok = BdvFromLp(app, lpbtldata).ctok() - ctok;
-                        while (ctok > 0) {
-                            if (static_cast<std::uint16_t>(ctok) > 35) {
-                                RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(1015)));
-                                lpbBattle += 1015;
-                                ctok -= 35;
-                            } else {
-                                RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(ctok * 29)));
-                                lpbBattle += 29 * ctok;
-                                ctok = 0;
-                            }
-                        }
-                    }
-                    cb = BdvFromLp(app, lpbtldata).cbData() - 14 - BdvFromLp(app, lpbtldata).ctok() * 29;
-                    if (cb < 1024) {
-                        RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(cb)));
-                        lpbBattle += cb;
-                    } else {
-                        while (cb != 0) {
-                            cbRec = BevFromLp(app, lpbtlrec).ctok() * 8 + 6;
-                            if (cbRec >= 1024) {
-                                cb -= cbRec;
-                                for (; cbRec >= 1024; cbRec -= 1023) {
-                                    RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(1023)));
-                                    lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + 0x3ff));
-                                }
-                                if (cbRec != 0) {
-                                    RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbtlrec).Rgb()}.first(static_cast<std::size_t>(cbRec)));
-                                    lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + cbRec));
-                                }
-                            } else {
-                                cbT = 0;
-                                do {
-                                    cbT += cbRec;
-                                    lpbtlrec = static_cast<std::uint8_t *>((static_cast<std::uint8_t *>(lpbtlrec) + cbRec));
-                                    cb -= cbRec;
-                                    if (cb != 0) {
-                                        cbRec = BevFromLp(app, lpbtlrec).ctok() * 8 + 6;
-                                    }
-                                } while (cb != 0 && cbT + cbRec < 1024);
-                                RecordIO().pfnWriteRt(app, rtContinue, std::span<const std::byte>{BbwFromLp(app, lpbBattle).Rgb()}.first(static_cast<std::size_t>(cbT)));
-                            }
-                            lpbBattle = static_cast<std::uint8_t *>(lpbtlrec);
-                        }
-                    }
-                }
-            } else {
-                lpbBattle += BdvFromLp(app, lpbtldata).cbData();
+                PrepareBattleForSave(app, iPlayer, lpbtldata);
+                WriteBattleRecords(app, lpbtldata);
             }
+            lpbBattle += BdvFromLp(app, lpbtldata).cbData();
         }
     }
     return;
@@ -669,6 +756,7 @@ void WritePlanet(APPSESSION &app, PLANET *lppl, RecordType rt, std::int16_t fHis
     std::int16_t  i;
     std::uint8_t *pb;
 
+    if (!FCheckSaveFields(app, lppl->FValidFields())) return;
     std::fill_n(rgb, 80, 0);
     PpvFromPrefix(std::as_writable_bytes(std::span(rgb))).SetId(lppl->id);
     PpvFromPrefix(std::as_writable_bytes(std::span(rgb))).SetIPlayer(lppl->iPlayer);
@@ -851,7 +939,7 @@ void WriteBattlePlan(APPSESSION &app, BTLPLAN *lpbtlplan, std::int16_t fLog) {
     std::uint8_t  rgb[cbWireBattlePlan + 32 + 1];
     std::span<std::byte> pb;
 
-    FEncodeBattlePlanPrefix(*lpbtlplan, std::as_writable_bytes(std::span(rgb)).first(cbWireBattlePlan));
+    if (!FCheckSaveFields(app, FEncodeBattlePlanPrefix(*lpbtlplan, std::as_writable_bytes(std::span(rgb)).first(cbWireBattlePlan)))) return;
     if (lpbtlplan->fDelete) {
         pb = std::as_writable_bytes(std::span(rgb)).subspan(2);
     } else {
@@ -940,11 +1028,13 @@ std::int16_t FCreateFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, s
     StarsRecoveryScope scopeRecovery;
     try {
         StarsFileGuard closeStream(app.state.hf);
-        RecordIO().pfnStreamOpen(app, szFile, mdCreate);
+        if (app.state.saveFormat != SAVEFORMAT::binary) OpenJsonSaveStream(app, szFile);
+        else RecordIO().pfnStreamOpen(app, szFile, mdCreate);
         WriteBOF(app, iPlayer, dt, 0);
         closeStream.Release();
         return 1;
     } catch (const StarsError &) {
+        AbortJsonSaveStream(app);
         return 0;
     }
 }
@@ -1057,7 +1147,7 @@ std::int16_t FMarkFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, MdM
                     PlvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).SetIdAi(idAiMaid);
                 }
                 PlvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).SetLSalt(~PlvFromPrefix(std::as_writable_bytes(std::span(app.state.rgbCur))).lSalt());
-                LSeekFile(app.state.hf, static_cast<std::int16_t>(-(app.state.hdrCur.cb + 2)), NATIVESEEKORIGIN::current);
+                LSeekSaveStream(app, static_cast<std::int16_t>(-(app.state.hdrCur.cb + 2)), NATIVESEEKORIGIN::current);
                 SetFileSeeds(app, lSeedSav1, lSeedSav2);
                 RecordIO().pfnWriteRt(app, rtPlr, std::as_bytes(std::span{app.state.rgbCur}).first(static_cast<std::size_t>(app.state.hdrCur.cb)));
                 fChange = dt == dtTurn;
@@ -1066,18 +1156,19 @@ std::int16_t FMarkFile(APPSESSION &app, DtFileType dt, std::int16_t iPlayer, MdM
             break;
         }
         if (fChange) {
-            LSeekFile(app.state.hf, 0, NATIVESEEKORIGIN::begin);
+            LSeekSaveStream(app, 0, NATIVESEEKORIGIN::begin);
             WriteRtBof(app, rtbof);
         }
         fSuccess = 1;
 LBadFile:
         if ((dt & 0x2000) && fSuccess) {
-            LSeekFile(app.state.hf, 0, NATIVESEEKORIGIN::end);
+            LSeekSaveStream(app, 0, NATIVESEEKORIGIN::end);
         } else {
             RecordIO().pfnStreamClose(app);
         }
         return fSuccess;
     } catch (const StarsError &) {
+        AbortJsonSaveStream(app);
         app.state.fFileErrSilent = fSilentSav;
         if (ids != idsUniverseDefinitionFileSeemsMissingCorrupt) {
             FileError(app, ids);
@@ -1096,7 +1187,7 @@ void WriteRtThing(APPSESSION &app, const THING *pth) {
 void WriteRtScore(APPSESSION &app, const SCOREX *psx) {
     std::byte rgb[cbWireScoreX];
 
-    FEncodeScoreX(*psx, rgb);
+    if (!FCheckSaveFields(app, FEncodeScoreX(*psx, rgb))) return;
     RecordIO().pfnWriteRt(app, rtScore, std::as_bytes(std::span{rgb}).first(static_cast<std::size_t>(cbWireScoreX)));
 }
 
@@ -1108,6 +1199,30 @@ void WriteRtEof(APPSESSION &app, std::uint16_t w) {
 }
 
 void WriteRt(APPSESSION &app, RecordType rt, std::span<const std::byte> rg) {
+    if (rg.size() > std::size(app.state.rgbCur)) {
+        AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
+        StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    }
+    WriteBinarySaveRecord(app, CaptureSaveRecord(app, rt, rg));
+}
+
+void WriteBinarySaveRecord(APPSESSION &app, const SAVERECORD &record) {
+    if (FDocumentStream(app)) { WriteDocumentRecord(app, record); return; }
+    const auto encoded = EncodeBinarySaveRecord(app, record);
+    if (!encoded) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+    if (const auto *extended = std::get_if<SAVEEXTENDED>(&record.body); extended && !extended->rgcbParts.empty()) {
+        std::size_t ib = 0;
+        for (auto cb : extended->rgcbParts) {
+            if (cb > 1023 || ib + cb > encoded->size()) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+            const auto rt = ib == 0 ? record.rt : record.rt == rtBtlData ? rtContinue : record.rt;
+            WriteBinarySaveRecord(app, {rt, SAVELEGACY285{{encoded->begin() + ib, encoded->begin() + ib + cb}}});
+            ib += cb;
+        }
+        if (ib != encoded->size()) StarsThrowError(starsErrorFile, idsErrorWritingFile);
+        return;
+    }
+    const auto rg = std::span<const std::byte>(*encoded);
+    const auto rt = record.rt;
     HDR hdr;
     std::int16_t cb;
     std::byte rgbHdr[cbWireHdr];
@@ -1134,6 +1249,7 @@ void WriteRt(APPSESSION &app, RecordType rt, std::span<const std::byte> rg) {
 }
 
 void RgToStream(APPSESSION &app, std::span<const std::byte> rg) {
+    if (FDocumentStream(app)) { WriteDocumentStars(app, rg); return; }
     if (!rg.empty() && CbWriteFile(app.state.hf, rg) != rg.size()) {
         AlertIO().pfnAlertSz(app, TextIO().pfnFormat(app, idsErrorWritingFile, {}).data(), win32::MB_ICONHAND);
         StarsThrowError(starsErrorFile, idsErrorWritingFile);

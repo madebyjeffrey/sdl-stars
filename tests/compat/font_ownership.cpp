@@ -1,5 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Glyph cache eviction, scaled rasters and library restart keep borrowed metrics. */
-#include "internal.h"
+import stars.win32;
 #include <cstdio>
 #include <cstring>
 

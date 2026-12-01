@@ -1,4 +1,5 @@
-#include "libraryzip.h"
+#include <cstdint>
+import stars.archive;
 #include <cstdio>
 #include <string_view>
 

@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from pathlib import Path
 import argparse
 import json
+import os
 import subprocess
 import shutil
 import tempfile
@@ -37,9 +38,21 @@ def pick_file(app, path):
     app.gone(field)
 
 
+def read_published(path):
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except PermissionError:
+        # A published save can still be briefly busy on Windows.
+        if os.name != "nt":
+            raise
+        return None
+
+
 def wait_for_copy(app, destination, source):
-    content = source.read_bytes()
-    app.until(lambda: destination.is_file() and destination.read_bytes() == content,
+    content = app.until(lambda: read_published(source), f"{source.name} to be readable")
+    app.until(lambda: read_published(destination) == content,
               f"{destination.name} to match the delivered file")
 
 
@@ -49,7 +62,7 @@ def submit(app, player, exchange):
     local = app.until(lambda: next((app.directory.parent / "library/Games").glob(f"*/*.x{player}"), None),
                       f"player {player} orders")
     # A saved draft may already exist while the asynchronous submit is publishing.
-    app.until(lambda: bool(int.from_bytes(local.read_bytes()[17:18], "little") & 1),
+    app.until(lambda: bool(int.from_bytes((read_published(local) or b"")[17:18], "little") & 1),
               f"player {player} orders to be marked submitted")
     app.menu(frame, "&File", "Export Orders...")
     outgoing = exchange / f"sent.x{player}"
@@ -104,10 +117,7 @@ def exchange_turn(executable, host_executable, read_inbox, second_year=False, st
 
             def generated():
                 # Generation moves the old save into backup before publishing its replacement.
-                try:
-                    header = family.read_bytes()[:18]
-                except FileNotFoundError:
-                    return False
+                header = (read_published(family) or b"")[:18]
                 return len(header) == 18 and int.from_bytes(header[12:14], "little") == 1
 
             host.until(generated, "automatic generation after the second submission")
@@ -136,7 +146,8 @@ def exchange_turn(executable, host_executable, read_inbox, second_year=False, st
                 verify_production(app)
                 received = records(host_executable, incoming, delivery)
                 messages = [r["data"] for r in received if r["type"] == "playerMessage"]
-                assert [(m["from"], m["to"], m["text"]) for m in messages] == [(0, 2, MESSAGE)]
+                delivered = [(m["from"], m["to"], m["text"]) for m in messages]
+                assert delivered == [(0, 2, MESSAGE)], delivered
                 assert scout_count(received) == initial_ships + 1, "B’s ship order did not complete"
                 if read_inbox:
                     read_message(app)
@@ -275,7 +286,10 @@ def send_message(app):
     assert app.state(recipient)["selected"] == 2, "message must be addressed to player B"
     edit = app.wait(parent=pane, controlKindName="edit")
     app.fill(edit, MESSAGE)
+    app.wait(parent=pane, controlKindName="edit", text=MESSAGE)
+    assert app.state(recipient)["selected"] == 2, "recipient changed while editing"
     app.click(app.button("Done", pane))
+    app.gone(edit)
 
 
 def read_message(app):

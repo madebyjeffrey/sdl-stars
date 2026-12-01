@@ -1,11 +1,33 @@
-#include "appstate.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #ifdef STARS_UI_SDL
-#include "uistate.h"
+import stars.ui;
 #endif
-#include "callbackcontext.h"
-#include "library_publication_io.h"
-#include "librarypublication.h"
-#include "native_publish.h"
+import stars.errors;
+import stars.ui;
+import stars.filesystem;
 #include "ui_fixture.h"
 #include <algorithm>
 #include <string>
@@ -159,7 +181,7 @@ static int removeObject(const char *path, int tree) {
 }
 static int TestRemoveNativeFile(const char *path) { return removeObject(path, 0) ? 0 : -1; }
 static int TestRemoveNativePath(const char *path) { return removeObject(path, 0) ? 0 : -1; }
-static int TestRemoveLibraryGameTree(APPSESSION &, std::string_view path) {
+static int TestRemoveLibraryGameTree(std::string_view path) {
     const std::string szPath{path};
     return removeObject(szPath.c_str(), 1);
 }

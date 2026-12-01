@@ -1,13 +1,32 @@
-#include "win.h"
-#include "appstate.h"
-#include "callbackcontext.h"
-#include "uistate.h"
-#include "text_io.h"
-#include "control_io.h"
-#include "presentation_io.h"
-#include "heap_io.h"
-#include "part_query_io.h"
-#include "record_io.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.ui;
+import stars.core;
+import stars.errors;
 
 static std::int16_t dWheelMessages;
 
@@ -763,11 +782,11 @@ void SetMsgTitle(APPSESSION &app, HWND hwnd) {
     return;
 }
 
-// UpdateMsgTitle refreshes the message window's title bar, as when the
-// game becomes dirty.
+// The compose title shows draft position rather than the game's dirty marker.
+// Rebuilding the composer here would reload its recipient and discard edits.
 void UpdateMsgTitle(APPSESSION &app) {
+    if (app.state.gd.fSendMsgMode) return;
     ControlIO().pfnSetMsgTitle(app, app.lpui->hwndMessage);
-    return;
 }
 
 void ResetMessageInputSession() noexcept { dWheelMessages = 0; }

@@ -1,13 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "fleet_query_io.h"
-#include "production_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "capacity_io.h"
-#include "random_io.h"
 
 void DoMacintiAiTurn(APPSESSION &app, std::span<PROD, 64> rgprod) {
     AISHDEFSTATUSRESULT shdefStatus;
@@ -177,7 +194,7 @@ void DoMacintiAiTurn(APPSESSION &app, std::span<PROD, 64> rgprod) {
         SplitOutShdefs(app, rgSplitShdef);
     }
     EnsureMacintiShdefs(app);
-    EnsureMacintiStarbaseDesigns(app, std::span{rgRecycleSBShdef}.first<4>());
+    EnsureMacintiStarbaseDesigns(app, std::span{rgRecycleSBShdef});
     app.state.vAiMacRecycleSB = rgRecycleSBShdef;
     colonizerBuild = FShouldWeBuildColonizers(app);
     fShouldColonize = colonizerBuild.fShouldBuild;

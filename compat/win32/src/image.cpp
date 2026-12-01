@@ -1,9 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Immutable module images and owned copies; resource reads stay bounded. */
-#include "internal.h"
-#include "input_io.h"
-#include "render_io.h"
-#include "resourcecodec.h"
-#include "ownership.h"
+import stars.win32;
+import stars.foundation;
 #include <limits>
 #include <new>
 #include <cstdlib>

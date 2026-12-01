@@ -1,4 +1,7 @@
 .DEFAULT_GOAL := help
+TURN_WORKFLOWS := $(addprefix test-turn-,accelerated alliances dense contested frontier league)
+ENDURANCE_WORKFLOWS := test-turn-endurance-allied test-turn-endurance-competitive test-turn-endurance-stewardship
+.PHONY: test-bitfields test-ui test-player-campaigns test-campaign-coverage test-turn-coverage endurance-build test-turn-endurance test-turn-endurance-parity $(ENDURANCE_WORKFLOWS) test-workflows test-host-workflows test-coverage $(TURN_WORKFLOWS)
 .PHONY: help all version-header text-header data-header text-unreferenced python-env save-cli compile host test-unit test-host test-precision precision precision-turns scenario run fmt compile-check res resources regression regression-quick regression-host regression-export tutorial tutorial-reject mac-bundle docs docs-serve docs-check test-docs clean
 
 DIST_DIR    ?= dist
@@ -15,6 +18,10 @@ PYTHON_VENV = $(DIST_DIR)/$(HOST_PRESET)/python-venv/bin/python
 endif
 GO          ?= go
 SAVE_CLI    := $(abspath $(DIST_DIR))/stars-save$(if $(filter Windows_NT,$(OS)),.exe,)
+COVERAGE_SDL ?= $(DIST_DIR)/coverage-sdl
+COVERAGE_HOST ?= $(DIST_DIR)/coverage-host
+COVERAGE_PRODUCT ?= $(DIST_DIR)/coverage-product
+COVERAGE_OUT ?= $(DIST_DIR)/coverage-run
 FORMAT_FILES ?= $(wildcard src/core/*.cpp src/core/*.h src/ui/*.cpp src/ui/*.h src/host/*.cpp src/platform/*.cpp src/platform/*.h res/*.h tests/scaffold/*.cpp tests/scaffold/*.c tests/scaffold/*.h)
 SEED        ?= 12345
 # The native regression: a release build, its fixed-seed run, and the
@@ -53,7 +60,15 @@ help:
 	@echo "  save-cli             Build the standalone test save CLI"
 	@echo "  compile              Build the SDL desktop client (CLIENT_PRESET=$(CLIENT_PRESET))"
 	@echo "  host                 Build stars-host with the native compiler (HOST_PRESET=$(HOST_PRESET))"
+	@echo "  test-ui              Run SDL desktop journeys, Battle Lab, and registered UI workflow checks"
+	@echo "  test-campaign-coverage Measure campaign coverage against 80% lines and branches in each game area"
+	@echo "  test-turn-coverage    Measure every outcome in the three turn-generation files"
+	@echo "  test-player-campaigns Run the player and host campaign scenarios"
+	@echo "  test-workflows       Run desktop, host CLI and alternate-universe turn workflows"
+	@echo "  test-turn-endurance  Compare all 16 AI seats across 2,000 turns on SDL and CLI"
+	@echo "  test-coverage        Measure instrumented builds against 90% lines and 80% branches (COVERAGE_OUT must be fresh)"
 	@echo "  test-unit            Build and run the SDL game unit tests"
+	@echo "  test-bitfields       Check frozen field behaviour, coverage and wire compatibility"
 	@echo "  test-host            Build and run the unit tests that need no windows, natively"
 	@echo "  precision            Measure extended versus double intermediates (PRECISION_ARGS to tune)"
 	@echo "  precision-turns      Compare real turns from two temporary host builds (PRECISION_TURN_ARGS)"
@@ -104,8 +119,59 @@ compile:
 	$(CMAKE) --preset $(CLIENT_PRESET)
 	$(CMAKE) --build --preset $(CLIENT_PRESET)
 
+test-ui: compile
+	cd "$(DIST_DIR)/$(CLIENT_PRESET)" && ctest --no-tests=error --output-on-failure -R "^(ui_harness_|battlelab_ui$$|win32_client_.*_dummy$$|win32_native_tutorial_.*dummy$$|win32_sdl_contract_ui_resources$$)" $(CTEST_ARGS)
+
+test-player-campaigns: compile
+	ctest --test-dir "$(DIST_DIR)/$(CLIENT_PRESET)" -L "^player-campaign$$" --no-tests=error --output-on-failure $(CTEST_ARGS)
+
+# -k keeps the independent host, desktop and seeded-turn checks running after a failure.
+test-workflows:
+	$(MAKE) -k test-ui test-host-workflows $(TURN_WORKFLOWS) test-turn-endurance
+
+test-host-workflows: compile
+	ctest --test-dir "$(DIST_DIR)/$(CLIENT_PRESET)" -L host-workflow --no-tests=error --output-on-failure $(CTEST_ARGS)
+
+test-coverage: save-cli
+	$(PYTHON) tests/scaffold/coverage.py --test-build "$(COVERAGE_SDL)" --test-build "$(COVERAGE_HOST)" \
+		--workflow-cli "$(SAVE_CLI)" --product "$(COVERAGE_PRODUCT)/bin/stars-sdl$(EXE_SUFFIX)" \
+		--product "$(COVERAGE_PRODUCT)/bin/stars-host$(EXE_SUFFIX)" --product "$(COVERAGE_PRODUCT)/bin/stars-battle-lab$(EXE_SUFFIX)" \
+		--min-lines 90 --min-branches 80 --jobs 3 --out "$(COVERAGE_OUT)" $(COVERAGE_ARGS)
+
+test-campaign-coverage: CAMPAIGN_TARGETS := --min-lines 80 --min-branches 80
+test-turn-coverage: CAMPAIGN_TARGETS := --turn-outcomes --min-lines 100 --min-branches 100
+test-campaign-coverage test-turn-coverage: save-cli
+	$(PYTHON) tests/scaffold/coverage.py --player-campaigns --test-build "$(COVERAGE_SDL)" \
+		--workflow-cli "$(SAVE_CLI)" --product "$(COVERAGE_PRODUCT)/bin/stars-sdl$(EXE_SUFFIX)" \
+		--product "$(COVERAGE_PRODUCT)/bin/stars-host$(EXE_SUFFIX)" --product "$(COVERAGE_PRODUCT)/bin/stars-battle-lab$(EXE_SUFFIX)" \
+		$(CAMPAIGN_TARGETS) --jobs 2 --out "$(COVERAGE_OUT)" $(COVERAGE_ARGS)
+
+test-turn-endurance:
+	$(MAKE) -k $(ENDURANCE_WORKFLOWS) test-turn-endurance-parity
+
+endurance-build:
+	$(CMAKE) --preset $(CLIENT_RELEASE_PRESET) -B "$(REGRESSION_BUILD)"
+	$(CMAKE) --build "$(REGRESSION_BUILD)" --target stars-host stars-sdl
+
+$(ENDURANCE_WORKFLOWS): endurance-build save-cli
+	$(PYTHON) tests/scaffold/endurance.py "$(REGRESSION_BUILD)/bin/stars-host$(EXE_SUFFIX)" \
+		"$(REGRESSION_BUILD)/bin/stars-sdl$(EXE_SUFFIX)" "$(SAVE_CLI)" --mode "$(@:test-turn-endurance-%=%)" \
+		$(if $(ENDURANCE_OUT),--work "$(ENDURANCE_OUT)/$(@:test-turn-endurance-%=%)")
+
+test-turn-endurance-parity: endurance-build save-cli
+	$(PYTHON) tests/scaffold/endurance.py "$(REGRESSION_BUILD)/bin/stars-host$(EXE_SUFFIX)" \
+		"$(REGRESSION_BUILD)/bin/stars-sdl$(EXE_SUFFIX)" "$(SAVE_CLI)" --mode replay --replay-from 169 --through 170 --replay-runs 8 \
+		$(if $(ENDURANCE_OUT),--work "$(ENDURANCE_OUT)/parity")
+
+$(TURN_WORKFLOWS): compile save-cli
+	$(PYTHON) tests/scaffold/turn_workflows.py "$(DIST_DIR)/$(CLIENT_PRESET)/bin/stars-host$(EXE_SUFFIX)" \
+		"$(DIST_DIR)/$(CLIENT_PRESET)/bin/stars-sdl$(EXE_SUFFIX)" "$(SAVE_CLI)" "$(@:test-turn-%=%)"
+
 test-unit: compile
 	cd "$(DIST_DIR)/$(CLIENT_PRESET)" && ctest --output-on-failure --timeout 300 -R "^sdl_test_" $(CTEST_ARGS)
+
+test-bitfields: compile
+	cd "$(DIST_DIR)/$(CLIENT_PRESET)" && ctest --output-on-failure --timeout 300 -R "^(sdl_test_bitfields|test_bitfield_inventory|test_wire_codecs(_natural)?|test_record_layout)$$" $(CTEST_ARGS)
 
 # The unit tests that need no windows, built with the host preset and run
 # without Wine.

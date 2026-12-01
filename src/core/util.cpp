@@ -1,18 +1,30 @@
-#include "common.h"
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
+import stars.core;
 #include <algorithm>
-#include "appstate.h"
-#include "text_io.h"
-#include "fleet_query_io.h"
-#include "presentation_io.h"
-#include "turn_io.h"
-#include "production_io.h"
-#include "heap_io.h"
-#include "colony_io.h"
-#include "planet_query_io.h"
-#include "research_io.h"
-#include "part_query_io.h"
-#include "race_query_io.h"
-#include "random_io.h"
 #include "version.h"
 
 std::uint32_t rgcrDrawStars2b[5] = {8355711, 127, 32512, 8323072};
@@ -43,7 +55,7 @@ std::int16_t FDupPlanet(APPSESSION &app, PLANET *lppl, PLANET *ppl) {
         return 1;
     }
     if (!ppl->lpplprod) {
-        ppl->lpplprod = LpplAlloc<PLPROD>(app, 4, lppl->lpplprod->iprodMax, htOrd);
+        ppl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), lppl->lpplprod->iprodMax, htOrd);
     } else if (static_cast<std::int16_t>(ppl->lpplprod->iprodMax) < lppl->lpplprod->iprodMac) {
         ppl->lpplprod = LpplReAlloc(app, ppl->lpplprod, lppl->lpplprod->iprodMax);
     }
@@ -152,7 +164,7 @@ std::int16_t FLookupPlanet(APPSESSION &app, std::int16_t iPlanet, PLANET *ppl) {
             if (lpPl->lpplprod != ppl->lpplprod) {
                 if (!lpPl->lpplprod) {
                     if (ppl->lpplprod) {
-                        lpPl->lpplprod = LpplAlloc<PLPROD>(app, 4, ppl->lpplprod->iprodMac, htOrd);
+                        lpPl->lpplprod = LpplAlloc<PLPROD>(app, sizeof(PROD), ppl->lpplprod->iprodMac, htOrd);
                     }
                 } else if (!ppl->lpplprod) {
                     FreePl(app, lpPl->lpplprod);
@@ -166,7 +178,7 @@ std::int16_t FLookupPlanet(APPSESSION &app, std::int16_t iPlanet, PLANET *ppl) {
                 lpPl->lpplprod->iprodMac = ppl->lpplprod->iprodMac;
             }
         FinishCopy:
-            HeapIO().pfnCopy(std::span<std::byte>{reinterpret_cast<std::byte *>(lpPl), std::size_t{52}}, std::span<const std::byte>{reinterpret_cast<const std::byte *>(ppl), std::size_t{52}});
+            HeapIO().pfnCopy(std::span<std::byte>{reinterpret_cast<std::byte *>(lpPl), offsetof(PLANET, lpplprod)}, std::span<const std::byte>{reinterpret_cast<const std::byte *>(ppl), offsetof(PLANET, lpplprod)});
             if (app.state.gd.fTutorial && app.state.idPlayer == 0) {
                 PresentationIO().pfnTutor(app);
             }
@@ -651,7 +663,7 @@ std::int16_t FLookupFleet(APPSESSION &app, std::int16_t idFleet, FLEET *pfl) {
                 HeapIO().pfnCopy(std::as_writable_bytes(std::span{lpfl->lpplord->rgord(), static_cast<std::size_t>(pfl->lpplord->iordMac)}), std::as_bytes(std::span{pfl->lpplord->rgord(), static_cast<std::size_t>(pfl->lpplord->iordMac)}));
                 lpfl->lpplord->iordMac = pfl->lpplord->iordMac;
             }
-            HeapIO().pfnCopy(std::span<std::byte>{reinterpret_cast<std::byte *>(lpfl), std::size_t{100}}, std::span<const std::byte>{reinterpret_cast<const std::byte *>(pfl), std::size_t{100}});
+            HeapIO().pfnCopy(std::span<std::byte>{reinterpret_cast<std::byte *>(lpfl), offsetof(FLEET, lpplord)}, std::span<const std::byte>{reinterpret_cast<const std::byte *>(pfl), offsetof(FLEET, lpplord)});
             if (app.state.gd.fTutorial && app.state.idPlayer == 0) {
                 PresentationIO().pfnTutor(app);
             }

@@ -2,29 +2,36 @@
 
 Run the host, SDL desktop, tutorial, Battle Lab, seeded-world and endurance campaigns locally after opening or updating a pull request. The Python scenarios use real game saves and check the resulting turns.
 
-## Required build
+## Build and run
 
-Use a separate checkout at the PR head when it has the campaign interfaces. Build its platform Debug preset with tests enabled. The host must support binary, JSON and CBOR saves and the `--convert-save` command. The SDL client and Battle Lab must include the opt-in `--ui-harness` driver. The native tutorial executable must support the merge and stargate scenarios.
+The repository contains both the runner and the game source used to build its executables. Follow the [platform build instructions](../../README.md#build-and-run) and install Go 1.25 or later for the save comparison CLI. On Windows run the commands in the MSYS2 UCRT64 shell with `make` and `go` on `PATH`.
 
-For a PR based on a revision that predates those interfaces, run the repository's unit, tutorial and native regression tests at the exact PR head. Apply the PR's changes to a separate compatible local checkout for the campaign run. Record both revisions and any adaptations alongside the results.
+| Platform | Debug preset |
+| --- | --- |
+| Linux | `sdl-debug` |
+| Apple silicon macOS | `macos-sdl-debug` |
+| Windows (MSYS2 UCRT64) | `windows-sdl-debug` |
 
-`tests/ui/driver.cpp` is the test-only driver source used by the compatible build. It needs the SDL wrapper and desktop module interfaces, the test-only menu inspection hook and the executable startup hook.
-
-## Run
-
-Run these commands from the repository containing the campaign sources with CMake 3.23 or later and Python 3.12 or later.
+Run from the repository root, setting `preset` to the value in the table. On Linux, install upstream Clang with matching `clang-scan-deps` as described in the build instructions.
 
 ```sh
+preset=sdl-debug
+cmake --preset "$preset" -DSTARS_BUILD_TESTS=ON
+cmake --build --preset "$preset" --target stars-host stars-sdl stars-battle-lab stars-native-tutorial
 make save-cli
 cmake -S tests/campaigns -B dist/campaigns \
-  -DSTARS_BUILD=/absolute/path/to/compatible/dist/macos-sdl-debug
+  -DSTARS_BUILD="$PWD/dist/$preset"
 ctest --test-dir dist/campaigns -LE '^(seeded-world|endurance)$' \
-  --output-on-failure --parallel 4
+  --no-tests=error --output-on-failure --parallel 4
 ```
 
 The runner resolves the executables in the build's `bin` directory. Set `STARS_HOST`, `STARS_DESKTOP`, `STARS_BATTLE_LAB`, `STARS_TUTORIAL` or `STARS_SAVE_CLI` to an absolute executable path when using another layout. Use a fresh CTest build directory when changing products. The desktop tests use SDL's dummy video and audio drivers.
 
-Use `-L '^player-campaign$'` for the numbered host and player campaigns or `-L ui-harness` for desktop-driver coverage. For the longer runs, configure a fresh CTest directory with a compatible Release build and select `-L 'seeded-world|endurance'`. That selection covers six alternate universes, three 2,000-turn scenarios, the 250-turn Easy Packet Physics variant and two frozen replays. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
+Use `-L '^player-campaign$'` in place of `-LE '^(seeded-world|endurance)$'` for the 164 labelled host and player campaigns. For the longer runs, use `-L 'seeded-world|endurance'`. That selection covers six alternate universes, three 2,000-turn scenarios, the 250-turn Easy Packet Physics variant and two frozen replays. To speed up a long run, configure a platform Release preset with `-DSTARS_BUILD_TESTS=ON` and point a fresh runner build directory at its executables. `STARS_ENDURANCE_THROUGH` sets a shorter endpoint for the fresh worlds when diagnosing a failure. The frozen replays keep their original endpoints.
+
+## Reproducing a PR result
+
+Build the campaign executables at the PR revision and record that commit when reporting results. Run the unit, tutorial and native regression checks at the same revision.
 
 The host permission and file-size failure cases can return CTest's skip status on platforms that cannot impose those faults. CTest reports the skips separately. The full tutorial's completion is outside the native tutorial checkpoints in this runner.
 

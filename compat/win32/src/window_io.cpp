@@ -1,4 +1,5 @@
-#include "window_io.h"
+#include <SDL3/SDL.h>
+import stars.win32;
 
 static thread_local const COMPATWINDOWIO *lpIO;
 const COMPATWINDOWIO                     &CompatWindowIO() noexcept {

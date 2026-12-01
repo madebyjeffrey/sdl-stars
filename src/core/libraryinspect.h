@@ -2,8 +2,10 @@
 #define STARS_LIBRARYINSPECT_H
 
 #include "structs.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <optional>
 #include <string_view>
+#endif
 
 struct LIBRARYFILEINFO {
     std::int32_t lidGame = 0;
@@ -24,6 +26,8 @@ struct LIBRARYFILEINSPECTRESULT {
 // Inspect info only on success; optional fields follow the request flags.
 LIBRARYFILEINSPECTRESULT FInspectImportFile(std::string_view pszFile, DtFileType dt, int iplr,
                                             LIBRARYFILEINSPECTREQUEST request);
+
+LIBRARYFILEINSPECTRESULT FInspectImportStream(NATIVEFILE *pf, DtFileType dt, int iplr, LIBRARYFILEINSPECTREQUEST request);
 
 // Decode the next wire record header/BOF payload at the current stream position.
 // The caller owns the stream; these helpers neither close nor rewind it.

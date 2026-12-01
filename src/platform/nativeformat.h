@@ -6,6 +6,7 @@
 #pragma pack(push)
 #pragma pack()
 
+#ifndef STARS_MODULE_INTERFACE
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -15,6 +16,7 @@
 #include <string_view>
 #include <type_traits>
 #include <variant>
+#endif
 
 // Values and text are borrowed only for the synchronous formatting call.
 // Character pointers stay pointers until the conversion is known: %p must

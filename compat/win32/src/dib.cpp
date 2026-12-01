@@ -1,7 +1,22 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Bounded DIB decoding, shared by embedded resources and GDI input. */
-#include "internal.h"
-#include "render_io.h"
-#include "resourcecodec.h"
+import stars.win32;
 #include <cstring>
 #include <limits>
 

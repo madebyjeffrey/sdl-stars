@@ -1,8 +1,11 @@
 #ifndef STARS_LIBRARY_PUBLICATION_H
 #define STARS_LIBRARY_PUBLICATION_H
 #include "win.h"
+#include "library_storage.h"
 #include "libraryinspect.h"
+#ifndef STARS_MODULE_INTERFACE
 #include <string_view>
+#endif
 struct LIBRARYIMPORT {
     std::string_view pszStem;
     std::string_view pszSource;
@@ -48,14 +51,13 @@ std::int16_t FStageConflictingTurn(std::string_view pszStage, std::string_view p
 std::int16_t FChooseSeparateCopyName(APPSESSION &app, HWND hwnd, std::string_view pszName);
 std::int16_t FLibraryNameAvailable(APPSESSION &app, std::string_view pszDirectory, std::string_view pszName);
 std::int16_t FWriteLibraryMetadata(APPSESSION &app, std::string_view pszDir, std::string_view pszName, int iplr);
-std::int16_t RemoveLibraryGameTree(APPSESSION &app, std::string_view pszDirectory);
 bool CopyImportEntry(APPSESSION &app, LIBRARYIMPORT *pli, std::string_view pszName);
 bool CopyBackupDirectory(APPSESSION &app, LIBRARYIMPORT *pli, std::string_view pszName);
-bool RemoveImportFile(APPSESSION &app, std::string_view pszRoot, std::string_view pszFile);
 std::int16_t FPublishSubsequentTurn(APPSESSION &app, const LIBRARYPATHS &paths, HWND hwnd,
                                     std::string_view pszSource, std::string_view szTarget,
                                     std::string_view pszName, int iplr, std::int32_t lidGame,
                                     std::uint16_t turn, std::int16_t fHasTurn);
 std::int16_t FPublishImportedLibraryGame(APPSESSION &app, const LIBRARYPATHS &paths, LIBRARYIMPORT &li,
                                          std::string_view szDir);
+LIBRARYFILEINSPECTRESULT FInspectSavedFile(std::string_view szPath, DtFileType dt, int iplr, LIBRARYFILEINSPECTREQUEST request);
 #endif

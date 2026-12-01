@@ -1,6 +1,24 @@
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 /* Native surface coordinates and presentation at compositor-selected scale. */
-#include "internal.h"
-#include <stars_compat.h>
+import stars.win32;
 #include <stdio.h>
 #include <string.h>
 #define CHECK(f) do { if (!(f)) { fprintf(stderr, "desktop line %d: %s (%s)\n", __LINE__, #f, SDL_GetError()); return 1; } } while (0)
