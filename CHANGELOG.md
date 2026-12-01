@@ -6,6 +6,8 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+- The mine-laying waypoint message uses a defined text color.
+
 - Empty gauges return zero using a defined scale flag.
 
 - AI freighter targeting initializes its mineral index before the minimum search copies it.

@@ -331,6 +331,8 @@ detail in [WIN16-PARITY.md](WIN16-PARITY.md).
   copies the previous minimum's index.
 - `LDrawGauge` initializes its scale flag so the early return for an empty
   gauge can read it.
+- `DrawShipWayPtOrders` assigns the mine-laying message ID before its
+  shared display path uses the ID to choose a color.
 
 ## Race-bit masks and sanitizer qualification
 
